@@ -13,11 +13,14 @@ import 'package:holybeans/data/repositories/freshness_calendar_data.dart';
 import 'package:holybeans/data/repositories/journal_mutations.dart';
 import 'package:holybeans/data/repositories/journal_queries.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
+import 'package:holybeans/data/repositories/stock.dart' show unfrozenGrams;
 import 'package:holybeans/data/repositories/stock_adjustment_repository.dart';
+import 'package:holybeans/data/services/freeze_reminders.dart';
 import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/domain/app_shortcut.dart';
 import 'package:holybeans/domain/bean_exchange.dart';
 import 'package:holybeans/domain/brew_parameters.dart';
+import 'package:holybeans/domain/freeze_reminder.dart';
 import 'package:holybeans/domain/freshness.dart';
 import 'package:holybeans/domain/frozen_brew.dart';
 import 'package:holybeans/domain/share_template_exchange.dart';
@@ -31,6 +34,7 @@ import 'package:holybeans/ui/beans/bean_import.dart';
 import 'package:holybeans/ui/beans/beans_tab.dart';
 import 'package:holybeans/ui/beans/coffee_details_sheet.dart';
 import 'package:holybeans/ui/beans/coffee_form.dart';
+import 'package:holybeans/ui/beans/freezer_widgets.dart';
 import 'package:holybeans/ui/beans/freshness_calendar_page.dart';
 import 'package:holybeans/ui/beans/loffee_import.dart';
 import 'package:holybeans/ui/beans/loffee_key_dialog.dart';
@@ -61,6 +65,7 @@ import 'package:holybeans/ui/settings/beanconqueror_import_page.dart';
 import 'package:holybeans/ui/settings/pours_from_curves.dart';
 import 'package:holybeans/ui/settings/settings_page.dart';
 import 'package:holybeans/ui/shell/floating_button_state.dart';
+import 'package:holybeans/ui/shell/freeze_reminder_sync.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
 import 'package:holybeans/ui/shell/journal_app_bar.dart';
 import 'package:holybeans/ui/shell/journal_navigation_bar.dart';
@@ -68,6 +73,8 @@ import 'package:holybeans/ui/shell/journal_view_model.dart';
 import 'package:holybeans/ui/shell/retained_journal_tab.dart';
 import 'package:holybeans/ui/shell/system_surfaces.dart';
 import 'package:holybeans/ui/stats/live_stats_page.dart';
+
+part 'journal_reminder_navigation.dart';
 
 /// Hosts the journal tabs, floating action and shared [JournalActions].
 class JournalShell extends StatefulWidget {
@@ -202,10 +209,7 @@ class _JournalShellState extends State<JournalShell>
         );
       }),
     );
-    services.openRate?.addListener(_openRateFromReminder);
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _openRateFromReminder(),
-    );
+    _startReminders();
     backupCenter.start();
     surfaces.start();
     if (services.incoming case final incoming?) {
@@ -220,6 +224,7 @@ class _JournalShellState extends State<JournalShell>
     }
   }
 
+  FreezeReminderSync? _freezeSync;
   StreamSubscription<String>? _arrivals;
 
   /// Imports a card that reached the app, once the journal has loaded so
@@ -292,6 +297,7 @@ class _JournalShellState extends State<JournalShell>
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Shortcuts, widget and notice follow the app's language.
+    _freezeSync?.relabel(AppLocalizations.of(context));
     surfaces.relabel(surfaceLabels(AppLocalizations.of(context)));
   }
 
@@ -299,6 +305,7 @@ class _JournalShellState extends State<JournalShell>
   void dispose() {
     historyFilters.dispose();
     unawaited(_arrivals?.cancel());
+    _freezeSync?.dispose();
     journal.dispose();
     backupCenter.dispose();
     services.openRate?.removeListener(_openRateFromReminder);
@@ -491,18 +498,6 @@ class _JournalShellState extends State<JournalShell>
     Coffee coffee,
     List<CoffeeComponent> components,
   ) => brewActions.shareBrew(brew, coffee, components);
-
-  /// Opens the rate sheet for a brew whose reminder was tapped.
-  Future<void> _openRateFromReminder() async {
-    final brewId = services.openRate?.value;
-    if (brewId == null || !mounted) return;
-    services.openRate!.value = null;
-    final brew = await repository.brew(brewId);
-    if (brew == null || !mounted) return;
-    final coffee = await repository.coffee(brew.coffeeId);
-    if (!mounted) return;
-    await rateBrew(brew, coffee);
-  }
 
   @override
   Future<void> rateBrew(Brew brew, Coffee? coffee) =>

@@ -16,6 +16,7 @@ import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/coffee_form_model.dart';
 import 'package:holybeans/ui/beans/coffee_origin_card.dart';
 import 'package:holybeans/ui/beans/coffee_origin_draft.dart';
+import 'package:holybeans/ui/beans/freeze_reminder_field.dart';
 import 'package:holybeans/ui/beans/freezer_widgets.dart';
 import 'package:holybeans/ui/core/flavor_notes_field.dart';
 import 'package:holybeans/ui/core/form_exit_guard.dart';
@@ -352,7 +353,16 @@ class _CoffeeFormState extends State<CoffeeForm> {
     );
     return [
       _originEditor(context, s),
-      if (!singleBag) restDays,
+      if (!singleBag) ...[
+        restDays,
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: model.restDays,
+          builder: (context, text, _) =>
+              (int.tryParse(text.text.trim()) ?? 0) > 0
+              ? Text(s.freezeReminderPerBag)
+              : const SizedBox.shrink(),
+        ),
+      ],
       if (singleBag) ...[
         // Side by side only on wide screens: on a phone the date, its clear
         // button and the long labels need the full width.
@@ -383,6 +393,18 @@ class _CoffeeFormState extends State<CoffeeForm> {
             ),
           ),
           restDays,
+        ),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: model.restDays,
+          builder: (context, text, _) => FreezeReminderField(
+            roast: model.selectedRoastDate,
+            days: int.tryParse(text.text.trim()),
+            pauseDays: widget.lots.firstOrNull?.frozenPauseDays ?? 0,
+            enabled: model.freezeReminder,
+            onChanged: model.saving
+                ? null
+                : (v) => setState(() => model.freezeReminder = v),
+          ),
         ),
         // What was bought and what it cost, read together.
         FieldPair(

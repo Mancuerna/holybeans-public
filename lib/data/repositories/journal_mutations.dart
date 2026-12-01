@@ -23,6 +23,7 @@ class JournalMutations {
     required double? grams,
     required int? priceCents,
     required String requestId,
+    bool? freezeReminder,
     bool reactivate = false,
     double? freezeGrams,
     String? frozenDate,
@@ -35,6 +36,7 @@ class JournalMutations {
     priceCents: priceCents,
     requestId: requestId,
     reactivate: reactivate,
+    freezeReminder: freezeReminder,
     freezeGrams: freezeGrams,
     frozenDate: frozenDate,
   );

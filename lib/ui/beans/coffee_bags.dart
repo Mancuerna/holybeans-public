@@ -3,6 +3,7 @@ import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/stock.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/bag_label.dart';
+import 'package:holybeans/ui/beans/freeze_reminder_field.dart';
 import 'package:holybeans/ui/beans/freezer_widgets.dart';
 import 'package:holybeans/ui/beans/share_bean_sheet.dart';
 import 'package:holybeans/ui/beans/stock_adjustment_form.dart';
@@ -266,6 +267,7 @@ class _BagEditorState extends State<_BagEditor> {
   final requestId = const Uuid().v4();
   final freezeGrams = TextEditingController();
   bool freeze = false;
+  late bool remind = widget.previous?.freezeReminder == true;
   final form = GlobalKey<FormState>();
   bool busy = false;
   String? error;
@@ -294,6 +296,7 @@ class _BagEditorState extends State<_BagEditor> {
         grams: parseNumber(grams.text),
         priceCents: parsePriceCents(price.text),
         requestId: requestId,
+        freezeReminder: remind,
         freezeGrams: freeze ? parseNumber(freezeGrams.text) : null,
         frozenDate: freeze ? formatIsoCalendarDate(DateTime.now()) : null,
         reactivate: widget.coffee.archivedAtMs != null,
@@ -359,6 +362,13 @@ class _BagEditorState extends State<_BagEditor> {
                 if (widget.coffee.archivedAtMs != null)
                   Text(s.bagReactivatesCoffee),
                 dateField(s.roastDate, roast, (d) => roast = d),
+                FreezeReminderField(
+                  roast: roast,
+                  days: widget.coffee.restDays,
+                  enabled: remind,
+                  pauseDays: widget.previous?.frozenPauseDays ?? 0,
+                  onChanged: busy ? null : (v) => setState(() => remind = v),
+                ),
                 dateField(s.bagPurchaseDate, purchase, (d) => purchase = d),
                 TextFormField(
                   controller: grams,

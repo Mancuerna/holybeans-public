@@ -7,6 +7,7 @@ import 'package:holybeans/data/repositories/freezer_repository.dart';
 import 'package:holybeans/data/repositories/journal_inputs.dart';
 import 'package:holybeans/data/repositories/journal_record_queries.dart';
 import 'package:holybeans/data/repositories/photos_repository.dart';
+import 'package:holybeans/data/repositories/stock.dart' show unfrozenGrams;
 import 'package:holybeans/domain/bean_exchange.dart';
 import 'package:holybeans/domain/coffee_suggestions.dart';
 import 'package:holybeans/domain/flavor_notes.dart';
@@ -208,6 +209,7 @@ class CoffeeRepository with _CoffeeBagWriter {
     bool isDecaf = false,
     String? shopUrl,
     List<String>? photos,
+    bool? freezeReminder,
   }) => database.transaction(() async {
     final coffeeId = await _createCoffee(
       name: name,
@@ -221,6 +223,11 @@ class CoffeeRepository with _CoffeeBagWriter {
       flavorProfile: flavorProfile,
       restDays: restDays,
     );
+    if (freezeReminder == true) {
+      await (database.update(database.coffeeLots)
+            ..where((l) => l.coffeeId.equals(coffeeId)))
+          .write(const CoffeeLotsCompanion(freezeReminder: Value(true)));
+    }
     String? frozenLabel;
     if (freeze != null) {
       final lot = (await _records.coffeeLots(coffeeId)).single;
@@ -504,6 +511,7 @@ class CoffeeRepository with _CoffeeBagWriter {
     bool? isDecaf,
     String? shopUrl,
     List<String>? photos,
+    bool? freezeReminder,
   }) => database.transaction(() async {
     await updateCoffeeProfile(
       id: id,
@@ -526,6 +534,13 @@ class CoffeeRepository with _CoffeeBagWriter {
       updateOrigin: false,
       originComponents: components,
     );
+    if (freezeReminder != null &&
+        (inventoryLotId != null || createInventoryLot)) {
+      final lotId = inventoryLotId ?? (await _records.coffeeLots(id)).single.id;
+      await (database.update(database.coffeeLots)
+            ..where((l) => l.coffeeId.equals(id) & l.id.equals(lotId)))
+          .write(CoffeeLotsCompanion(freezeReminder: Value(freezeReminder)));
+    }
     if (isDecaf != null) {
       await setCoffeeExtras(id, isDecaf: isDecaf, shopUrl: shopUrl);
     }

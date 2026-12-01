@@ -106,7 +106,9 @@ extension CoffeeOperations on JournalRepository {
     bool isDecaf = false,
     String? shopUrl,
     List<String>? photos,
+    bool? freezeReminder,
   }) => coffees.createCoffeeEntry(
+    freezeReminder: freezeReminder,
     name: name,
     roaster: roaster,
     components: components,
@@ -211,8 +213,10 @@ extension CoffeeOperations on JournalRepository {
     bool? isDecaf,
     String? shopUrl,
     List<String>? photos,
+    bool? freezeReminder,
   }) => coffees.updateCoffeeProfileWithComponents(
     id: id,
+    freezeReminder: freezeReminder,
     name: name,
     roaster: roaster,
     paidPriceCents: paidPriceCents,

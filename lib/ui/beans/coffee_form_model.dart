@@ -39,6 +39,8 @@ class CoffeeFormModel extends ChangeNotifier {
   final PhotosDraft photos;
   bool get profileInventory =>
       lots.length <= 1 && !lots.any((l) => l.separatePurchase == true);
+  late bool freezeReminder =
+      lots.length == 1 && lots.single.freezeReminder == true;
   bool saving = false;
   bool _disposed = false;
 
@@ -108,6 +110,7 @@ class CoffeeFormModel extends ChangeNotifier {
     roastLevel,
     isDecaf,
     saveFrozen,
+    freezeReminder,
     frozenContainer,
     formatIsoCalendarDate(frozenDate),
     photos.current,
@@ -168,6 +171,7 @@ class CoffeeFormModel extends ChangeNotifier {
           components: originInputs,
           roastLevel: roastLevel,
           updateRoastLevel: true,
+          freezeReminder: profileInventory ? freezeReminder : null,
           restDays: int.tryParse(restDays.text.trim()),
           updateRestDays: true,
           flavorProfile: flavorProfile.text,
@@ -208,6 +212,7 @@ class CoffeeFormModel extends ChangeNotifier {
           initialGrams: parseNumber(initialGrams.text),
           paidPriceCents: parsePriceCents(paidPrice.text),
           roastLevel: roastLevel,
+          freezeReminder: profileInventory ? freezeReminder : null,
           restDays: int.tryParse(restDays.text.trim()),
           flavorProfile: flavorProfile.text,
           freeze: saveFrozen

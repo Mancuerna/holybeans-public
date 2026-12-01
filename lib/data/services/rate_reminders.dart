@@ -1,9 +1,12 @@
-import 'dart:convert';
 import 'dart:ui' show Color;
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:holybeans/data/services/freeze_reminders.dart';
+import 'package:holybeans/data/services/reminder_id.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
+
+export 'package:holybeans/data/services/reminder_id.dart';
 
 /// Schedules the "how was your brew?" reminders. Kept behind an interface so
 /// widget tests can use a fake instead of the platform plugin.
@@ -21,21 +24,15 @@ abstract class RateReminders {
   Future<void> cancel(String brewId);
 }
 
-/// Stable positive notification id for a brew (FNV-1a of its ID), since
-/// String.hashCode is not guaranteed to be stable across runs.
-int reminderIdFor(String brewId) {
-  var hash = 0x811c9dc5;
-  for (final unit in utf8.encode(brewId)) {
-    hash = ((hash ^ unit) * 0x01000193) & 0x7fffffff;
-  }
-  return hash;
-}
-
 /// [RateReminders] backed by flutter_local_notifications.
-class LocalRateReminders implements RateReminders {
+class LocalRateReminders implements RateReminders, FreezeReminders {
   LocalRateReminders._(this._plugin);
 
   final FlutterLocalNotificationsPlugin _plugin;
+
+  @override
+  Future<void> reconcileFreeze(List<FreezeNotice> wanted) =>
+      AndroidFreezeReminders(_plugin).reconcile(wanted);
 
   static const _channel = AndroidNotificationDetails(
     'rate_reminders',

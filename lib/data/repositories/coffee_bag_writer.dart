@@ -6,6 +6,28 @@ mixin _CoffeeBagWriter {
   CoffeeProfileWriter get _profile;
   FreezerRepository get _freezer;
 
+  /// The single query gives the scheduler a consistent view after stock writes and restores.
+  Stream<List<(Coffee, CoffeeLot)>> watchFreezeReminders() {
+    final lots = database.coffeeLots;
+    final coffees = database.coffees;
+    final query =
+        database.select(lots).join([
+          innerJoin(coffees, coffees.id.equalsExp(lots.coffeeId)),
+        ])..where(
+          lots.freezeReminder.equals(true) &
+              lots.archivedAtMs.isNull() &
+              coffees.archivedAtMs.isNull(),
+        );
+    return query.watch().map(
+      (rows) => [
+        for (final row in rows)
+          if (row.readTable(lots) case final lot
+              when lot.remainingGrams == null || (unfrozenGrams(lot) ?? 0) > 0)
+            (row.readTable(coffees), lot),
+      ],
+    );
+  }
+
   /// An accidental additional purchase may be removed until it has dependants.
   Future<void> deleteUnusedBag(CoffeeLot expected) =>
       database.transaction(() async {
@@ -49,6 +71,7 @@ mixin _CoffeeBagWriter {
     required double? grams,
     required int? priceCents,
     required String requestId,
+    bool? freezeReminder,
     bool reactivate = false,
     double? freezeGrams,
     String? frozenDate,
@@ -87,6 +110,7 @@ mixin _CoffeeBagWriter {
             already.separatePurchase == true &&
             already.initialGrams == grams &&
             already.purchasePriceCents == priceCents &&
+            (already.freezeReminder == true) == (freezeReminder == true) &&
             already.purchaseDate == purchaseDate &&
             already.roastDate == roastDate) {
           return already.id;
@@ -100,6 +124,7 @@ mixin _CoffeeBagWriter {
               id: requestId,
               coffeeId: coffeeId,
               separatePurchase: true,
+              freezeReminder: freezeReminder,
               roastDate: roastDate,
               purchaseDate: purchaseDate,
               purchasePriceCents: priceCents,
@@ -142,6 +167,7 @@ mixin _CoffeeBagWriter {
         database.coffeeLots,
       )..where((l) => l.id.equals(current.id))).write(
         CoffeeLotsCompanion(
+          freezeReminder: Value.absentIfNull(freezeReminder),
           purchaseDate: Value(purchaseDate),
           updatedAtMs: Value(now),
           purchasePriceCents:
