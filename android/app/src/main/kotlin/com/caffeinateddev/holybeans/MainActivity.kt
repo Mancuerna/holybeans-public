@@ -54,13 +54,18 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "holybeans/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "beep" -> {
+                    "beep", "pourTarget" -> {
+                        val target = call.method == "pourTarget"
+                        if (target && (getSystemService(AUDIO_SERVICE) as AudioManager).ringerMode != AudioManager.RINGER_MODE_NORMAL) {
+                            result.success(null)
+                            return@setMethodCallHandler
+                        }
                         val long = call.argument<Boolean>("long") ?: false
                         val generator = tones
                             ?: ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90)
                                 .also { tones = it }
                         generator.startTone(
-                            ToneGenerator.TONE_PROP_BEEP,
+                            if (target) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_BEEP,
                             if (long) 600 else 150,
                         )
                         result.success(null)

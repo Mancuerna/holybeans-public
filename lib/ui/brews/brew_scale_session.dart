@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:holybeans/data/services/device_feedback.dart';
 import 'package:holybeans/data/services/scale.dart';
 import 'package:holybeans/domain/espresso_scale_guard.dart';
 import 'package:holybeans/domain/filter_brew_progress.dart';
 import 'package:holybeans/domain/flow_guide.dart';
+import 'package:holybeans/domain/pour_weight_alert.dart';
 import 'package:holybeans/domain/scale_automation.dart';
 import 'package:holybeans/domain/scale_recording.dart';
 import 'package:holybeans/domain/shot_curve.dart';
@@ -25,6 +27,7 @@ class BrewScaleSession extends ChangeNotifier {
     this.scale, {
     DateTime Function()? clock,
     Stopwatch? stopwatch,
+    this.feedback = const DeviceFeedback(),
     @visibleForTesting ShotEndWatch Function()? shotEnd,
   }) : _clock = clock ?? DateTime.now,
        _watch = stopwatch ?? Stopwatch(),
@@ -78,6 +81,7 @@ class BrewScaleSession extends ChangeNotifier {
     if (connected != _wasConnected) {
       _wasConnected = connected;
       if (!connected) {
+        pourAlert.interrupt();
         flowTrace.breakSegment();
         _scaleTimer.clear();
         _pendingTimerChange = false;
@@ -101,6 +105,16 @@ class BrewScaleSession extends ChangeNotifier {
   }
 
   final Scale scale;
+  final DeviceFeedback feedback;
+  final pourAlert = PourWeightAlert();
+  bool pourAlertEnabled = false;
+
+  void setPourAlert(bool enabled) {
+    pourAlertEnabled = enabled;
+    pourAlert.interrupt();
+    notifyListeners();
+  }
+
   final DateTime Function() _clock;
   final ShotEndWatch Function() _newShotEnd;
   final _recording = WeightRecording();
@@ -277,6 +291,7 @@ class BrewScaleSession extends ChangeNotifier {
         : reading;
     if (_watch.isRunning) {
       if (measured == null) {
+        pourAlert.interrupt();
         flowTrace.breakSegment();
       } else if (_recording.add(_watch.elapsedMilliseconds, measured)) {
         flowTrace.add(
@@ -284,6 +299,12 @@ class BrewScaleSession extends ChangeNotifier {
           measured.grams,
         );
         _flowReadingAt = _clock();
+        if (pourAlertEnabled &&
+            !isEspresso() &&
+            scale.connected &&
+            pourAlert.sample(measured.grams, flowTrace.current)) {
+          unawaited(feedback.pourTarget());
+        }
       }
     }
     if (wasRecording) _followScaleTimer(reading);
@@ -380,6 +401,7 @@ class BrewScaleSession extends ChangeNotifier {
     _dripWatch = null;
     final fresh = fromSeconds == 0 && _watch.elapsedMilliseconds == 0;
     if (fresh) {
+      pourAlert.reset();
       flowTrace.clear();
       _espressoGuard.clear();
       _awaitingTare = source == _Source.app || source == _Source.scaleButton;
@@ -405,6 +427,7 @@ class BrewScaleSession extends ChangeNotifier {
     }
     _flowOffsetMs = fromSeconds * 1000 - _watch.elapsedMilliseconds;
     _flowReadingAt = null;
+    pourAlert.interrupt();
     flowTrace.breakSegment();
     _watch.start();
     notifyListeners();
@@ -415,6 +438,7 @@ class BrewScaleSession extends ChangeNotifier {
     final source = _source;
     _source = _Source.app;
     _watch.stop();
+    pourAlert.interrupt();
     flowTrace.breakSegment();
     _shotEnd?.reset();
     if (source != _Source.scaleButton) {
@@ -433,6 +457,7 @@ class BrewScaleSession extends ChangeNotifier {
       ..stop()
       ..reset();
     _recording.clear();
+    pourAlert.reset();
     flowTrace.clear();
     _flowReadingAt = null;
     _flowOffsetMs = 0;

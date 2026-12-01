@@ -38,6 +38,20 @@ class BrewWaterPlan extends StatefulWidget {
 class _BrewWaterPlanState extends State<BrewWaterPlan> {
   final _readingKey = GlobalKey();
   @override
+  void didUpdateWidget(BrewWaterPlan oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scale != widget.scale) {
+      oldWidget.scale?.pourAlert.configure(const []);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.scale?.pourAlert.configure(const []);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([
       widget.draft,
@@ -56,6 +70,8 @@ class _BrewWaterPlanState extends State<BrewWaterPlan> {
       final plan = draft.waterPlan(dose: dose, water: water);
       final valid = plan != null && plan.problem == null;
       final steps = valid ? plan.steps : <PourStep>[];
+      final scale = widget.scale;
+      scale?.pourAlert.configure([for (final step in steps) step.targetGrams]);
       return _liveTile(
         steps: steps,
         number: number,
@@ -63,6 +79,14 @@ class _BrewWaterPlanState extends State<BrewWaterPlan> {
             ? '${s.waterPlanTitle} · ${number.format(water)} g'
             : s.waterPlanTitle,
         children: [
+          if (valid && scale != null)
+            SwitchListTile(
+              key: const ValueKey('pour-weight-alert'),
+              title: Text(s.pourWeightAlert),
+              subtitle: Text(s.pourWeightAlertHint),
+              value: scale.pourAlertEnabled,
+              onChanged: scale.setPourAlert,
+            ),
           if (blooms != null && blooms > 0)
             DropdownButtonFormField<double>(
               key: const ValueKey('water-plan-bloom-ratio'),

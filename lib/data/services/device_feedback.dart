@@ -10,6 +10,9 @@ class DeviceFeedback {
   /// A short beep for a countdown, or a long one when a step starts.
   Future<void> beep({bool long = false}) => _call('beep', {'long': long});
 
+  /// A distinct acknowledgement for a filter pour target.
+  Future<void> pourTarget() => _call('pourTarget', const {});
+
   /// The "faaah" played when Brazil is picked as an origin (easter egg);
   /// silent when the phone is on silent or vibrate (also with Do Not
   /// Disturb, which Samsung reports as not ringing).
