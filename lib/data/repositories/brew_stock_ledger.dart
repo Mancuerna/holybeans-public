@@ -225,6 +225,12 @@ class BrewStockLedger {
           updatedAtMs: Value(now),
         ),
       );
+      if (entry.value > 0) {
+        await (database.update(database.coffeeLots)..where(
+              (l) => l.id.equals(portion.lotId) & l.archivedAtMs.isNotNull(),
+            ))
+            .write(const CoffeeLotsCompanion(archivedAtMs: Value(null)));
+      }
       lots.update(
         portion.lotId,
         (grams) => grams - entry.value,
@@ -281,6 +287,9 @@ class BrewStockLedger {
         database.coffeeLots,
       )..where((row) => row.id.equals(entry.key))).write(
         CoffeeLotsCompanion(
+          archivedAtMs: entry.value > 0 && nextRemaining > 0
+              ? const Value(null)
+              : const Value.absent(),
           remainingGrams: Value(nextRemaining),
           overdrawGrams: Value(nextOverdraw),
           updatedAtMs: Value(now),

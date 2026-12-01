@@ -11,6 +11,7 @@ import 'package:holybeans/data/services/incoming_shares.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/bean_add_button.dart';
 import 'package:holybeans/ui/beans/blend_form.dart';
+import 'package:holybeans/ui/beans/coffee_bags.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
@@ -128,7 +129,7 @@ Future<bool> confirmBeanImport(
 ) async {
   final s = AppLocalizations.of(context);
   if (existingCoffee(card, coffees) case final mine?) {
-    final choice = await showDialog<bool>(
+    final choice = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         key: const ValueKey('import-duplicate'),
@@ -136,19 +137,37 @@ Future<bool> confirmBeanImport(
         content: Text(s.importAlreadyHaveBody),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
+            onPressed: () => Navigator.pop(dialogContext, 'open'),
             child: Text(s.importOpenMine),
           ),
+          if (mine.mixedAtMs == null)
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, 'bag'),
+              child: Text(s.addBag),
+            ),
           FilledButton(
             key: const ValueKey('import-add-anyway'),
-            onPressed: () => Navigator.pop(dialogContext, true),
+            onPressed: () => Navigator.pop(dialogContext, 'new'),
             child: Text(s.importAddAnyway),
           ),
         ],
       ),
     );
     if (choice == null) return false;
-    if (!choice) {
+    if (choice == 'bag') {
+      if (context.mounted) {
+        await showPurchaseEditor(
+          context,
+          actions,
+          mine,
+          suggestedGrams: card.bagGrams,
+          suggestedPrice: card.priceCents,
+          suggestedRoastDate: card.roastDate,
+        );
+      }
+      return false;
+    }
+    if (choice == 'open') {
       actions.navigation.showCoffeeDetailsById(mine.id);
       return false;
     }

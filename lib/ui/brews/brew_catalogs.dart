@@ -17,7 +17,9 @@ class BrewCatalogs extends ChangeNotifier {
     required this.onRecipients,
     required this.onLots,
     required this.needsPortions,
+    this.historicalLotId,
   });
+  final String? historicalLotId;
   final JournalRepository repository;
   final bool Function(String lotId) needsPortions;
   Map<String, List<FrozenPortion>> portionsByLot = {};
@@ -155,6 +157,13 @@ class BrewCatalogs extends ChangeNotifier {
     final portions = <String, List<FrozenPortion>>{};
     try {
       rows = await repository.coffeeLots(selectedCoffeeId);
+      final original = historicalLotId;
+      if (original != null && !rows.any((l) => l.id == original)) {
+        final historical = await repository.coffeeLot(original);
+        if (historical?.coffeeId == selectedCoffeeId) {
+          rows = [...rows, historical!];
+        }
+      }
       for (final row in rows.where((row) => needsPortions(row.id))) {
         portions[row.id] = await repository.frozenPortionsForLot(row.id);
       }

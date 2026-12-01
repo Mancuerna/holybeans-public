@@ -151,14 +151,34 @@ class BrewFormModel extends ChangeNotifier {
     onGrinders: _grindersChanged,
     onWaterProfiles: _waterProfilesChanged,
     onRecipients: _recipientsChanged,
+    historicalLotId: existing?.lotId,
     needsPortions: (id) =>
         existing != null &&
         existing!.stockReviewPending != true &&
         (editDoseSource || id != existing!.lotId),
     onLots: (rows, preferred) {
-      lotId = rows.any((lot) => lot.id == preferred)
+      if (existing != null &&
+          existing!.coffeeId == coffeeId &&
+          existing!.lotId == null &&
+          preferred == null) {
+        lotId = null;
+        return;
+      }
+      final eligible = rows
+          .where(
+            (l) =>
+                existing?.lotId == l.id ||
+                initialFrozenSource?.lotId == l.id ||
+                rows.length == 1 ||
+                l.remainingGrams == null ||
+                l.remainingGrams! > 0,
+          )
+          .toList();
+      lotId = eligible.any((lot) => lot.id == preferred)
           ? preferred
-          : rows.firstOrNull?.id;
+          : eligible.length == 1
+          ? eligible.single.id
+          : null;
     },
   )..addListener(_notify);
   late final toolSelection = BrewToolsModel(
@@ -354,7 +374,7 @@ class BrewFormModel extends ChangeNotifier {
     if (selectedPreset case final details?) {
       _applyPresetEquipment(details);
     }
-    final preferred = existing?.coffeeId ?? seed?.coffeeId ?? initialCoffeeId;
+    final preferred = existing?.coffeeId ?? initialCoffeeId ?? seed?.coffeeId;
     coffeeId = coffees.any((coffee) => coffee.id == preferred)
         ? preferred
         : repeat
@@ -381,7 +401,7 @@ class BrewFormModel extends ChangeNotifier {
     if (coffeeId != null) {
       _loadLots(
         coffeeId!,
-        preferred: existing?.lotId ?? seed?.lotId ?? initialLotId,
+        preferred: existing?.lotId ?? initialLotId ?? seed?.lotId,
       );
     }
   }
@@ -695,6 +715,13 @@ class BrewFormModel extends ChangeNotifier {
     final method = selectedMethod;
     final coffee = coffeeId;
     if (coffee == null || method == null || busy) return null;
+    if (lots.length > 1 &&
+        lotId == null &&
+        (existing == null ||
+            existing!.lotId != null ||
+            existing!.coffeeId != coffee)) {
+      return null;
+    }
     final grinder = grinders.where((row) => row.id == grinderId).firstOrNull;
     final grinderName = isPreGround
         ? null

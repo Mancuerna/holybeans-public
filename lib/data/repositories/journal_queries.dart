@@ -20,6 +20,7 @@ class JournalQueries {
       _repository.brewCurve(brewId);
   Future<List<CoffeeLot>> coffeeLots(String coffeeId) =>
       _repository.coffeeLots(coffeeId);
+  Future<Coffee?> coffee(String id) => _repository.coffee(id);
   Future<CoffeeLot?> coffeeLot(String lotId) => _repository.coffeeLot(lotId);
   Future<List<CoffeeComponent>> coffeeComponents(String coffeeId) =>
       _repository.coffeeComponents(coffeeId);

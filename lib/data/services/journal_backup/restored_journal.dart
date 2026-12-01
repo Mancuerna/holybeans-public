@@ -35,6 +35,7 @@ class _RestoredJournal {
     required this.coffeePhotoRows,
     required this.brewPhotoRows,
     required this.restoreBrewJugs,
+    required this.restoreBagPrices,
   });
 
   /// Decodes every collection of [data]. Photos are kept only when
@@ -44,6 +45,7 @@ class _RestoredJournal {
     Map<String, dynamic> data, {
     required bool Function(String name) keepPhoto,
     bool restoreBrewJugs = false,
+    bool restoreBagPrices = false,
   }) {
     // Up to v15, the single photo of a coffee or brew, by its ID.
     Map<String, String> legacyPhotos(String key) => {
@@ -241,12 +243,14 @@ class _RestoredJournal {
         legacyBrewPhotos,
       ),
       restoreBrewJugs: restoreBrewJugs,
+      restoreBagPrices: restoreBagPrices,
     );
   }
 
   final _CafeBackup cafeData;
   final _PistonBackup pistonData;
   final bool restoreBrewJugs;
+  final bool restoreBagPrices;
   final List<Recipient> recipients;
   final List<EquipmentPreset> equipmentPresets;
   final List<EquipmentPresetTool> presetTools;
@@ -435,6 +439,10 @@ class _RestoredJournal {
       }
     }
     for (final lot in lots) {
+      final cents = lot.purchasePriceCents;
+      if (cents != null && cents < 0) {
+        throw const FormatException('Invalid bag purchase price');
+      }
       if (!_coffeeIds.contains(lot.coffeeId)) {
         throw const FormatException('Lot references a missing coffee');
       }
@@ -751,6 +759,7 @@ class _RestoredJournal {
       }
     });
     await database.mergeMigratedRecipients();
+    if (restoreBagPrices) await database.backfillBagPrices();
     if (restoreBrewJugs) await database.restoreLegacyBrewRecipients();
   });
 }

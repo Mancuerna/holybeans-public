@@ -340,12 +340,14 @@ class BeanconquerorRepository {
               ),
             );
       }
-      if (await lotOf(localId) case final lotId?) {
+      final originalLot = await lotOf(localId);
+      if (originalLot case final lotId?) {
         await (database.update(
           database.coffeeLots,
         )..where((row) => row.id.equals(lotId))).write(
           CoffeeLotsCompanion(
             roastDate: Value(coffee.lot.roastDate),
+            purchasePriceCents: Value(coffee.paidPriceCents),
             purchaseDate: Value(coffee.lot.purchaseDate),
             openedDate: Value(coffee.lot.openedDate),
             initialGrams: Value(coffee.lot.initialGrams),
@@ -355,7 +357,34 @@ class BeanconquerorRepository {
       }
       // Finished or back in use: its brews follow, as when archiving here.
       final archived = coffee.archivedAtMs;
-      if ((archived != null) != (current.archivedAtMs != null)) {
+      final additional =
+          await (database.select(database.coffeeLots)
+                ..where(
+                  (l) =>
+                      l.coffeeId.equals(localId) &
+                      l.separatePurchase.equals(true),
+                )
+                ..limit(1))
+              .getSingleOrNull();
+      if (additional != null && originalLot != null) {
+        final frozen =
+            await (database.select(database.frozenPortions)
+                  ..where(
+                    (p) =>
+                        p.lotId.equals(originalLot) &
+                        p.remainingGrams.isBiggerThanValue(0),
+                  )
+                  ..limit(1))
+                .getSingleOrNull();
+        await (database.update(
+          database.coffeeLots,
+        )..where((l) => l.id.equals(originalLot))).write(
+          CoffeeLotsCompanion(
+            archivedAtMs: Value(frozen == null ? archived : null),
+          ),
+        );
+      } else if (additional == null &&
+          (archived != null) != (current.archivedAtMs != null)) {
         await (database.update(database.coffees)
               ..where((row) => row.id.equals(localId)))
             .write(CoffeesCompanion(archivedAtMs: Value(archived)));

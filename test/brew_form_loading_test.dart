@@ -62,6 +62,46 @@ void main() {
   });
   tearDown(() => db.close());
 
+  for (final linked in [true, false]) {
+    test(
+      'editing notes preserves the historical dose source (linked: $linked)',
+      () async {
+        final original = (await repository.coffeeLots(coffee)).single;
+        final id = await repository.createBrew(
+          coffeeId: coffee,
+          lotId: linked ? original.id : null,
+          methodId: method,
+          methodName: 'V60',
+          doseGrams: 18,
+        );
+        await (db.update(db.coffeeLots)..where((l) => l.id.equals(original.id)))
+            .write(const CoffeeLotsCompanion(archivedAtMs: Value(1)));
+        await repository.coffees.saveBag(
+          coffee,
+          requestId: 'fresh',
+          roastDate: null,
+          purchaseDate: null,
+          grams: 250,
+          priceCents: 1600,
+        );
+        final model = BrewFormModel(
+          services: AppServices.forJournal(
+            repository,
+            parameterSettings: BrewParameterSettings(db),
+          ),
+          coffees: await repository.allCoffees(),
+          existing: await repository.brew(id),
+        );
+        addTearDown(model.dispose);
+        await _until(() => !model.busy);
+        model.draft.notes.text = 'Notes only';
+        expect(await model.save(), isNotNull);
+        expect((await repository.brew(id))!.lotId, linked ? original.id : null);
+        expect((await repository.coffeeLot('fresh'))!.remainingGrams, 250);
+      },
+    );
+  }
+
   test('recipe water survives a delayed water catalog', () async {
     final water = await repository.createWaterProfile(name: 'Filter water');
     await repository.createBrew(

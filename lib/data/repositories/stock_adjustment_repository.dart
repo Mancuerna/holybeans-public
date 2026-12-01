@@ -53,6 +53,7 @@ class StockAdjustmentRepository {
     required String coffeeId,
     required String reason,
     required double grams,
+    String? lotId,
     String? frozenPortionId,
     String? notes,
   }) => database.transaction(() async {
@@ -130,6 +131,7 @@ class StockAdjustmentRepository {
           : await _records.coffeeLot(portion.lotId);
       if (portion == null ||
           lot == null ||
+          (lotId != null && lotId != lot.id) ||
           lot.coffeeId != coffeeId ||
           lot.archivedAtMs != null) {
         throw const StockAdjustmentException('changed');
@@ -149,6 +151,13 @@ class StockAdjustmentRepository {
       );
     } else {
       var lots = await _records.coffeeLots(coffeeId);
+      if (lotId != null) {
+        lots = lots.where((lot) => lot.id == lotId).toList();
+        if (lots.isEmpty) throw const StockAdjustmentException('changed');
+      } else if (lots.any((lot) => lot.separatePurchase == true) &&
+          lots.length > 1) {
+        throw const StockAdjustmentException('changed');
+      }
       if (lots.isEmpty && reason == 'correction') {
         await _profile.createFirstLot(coffeeId, roastDate: null, grams: null);
         lots = await _records.coffeeLots(coffeeId);

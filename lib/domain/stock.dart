@@ -26,6 +26,7 @@ class LowStock {
     required this.freshGrams,
     required this.frozenGrams,
     required this.dose,
+    required this.doses,
   });
 
   final StockCoffeeFacts coffee;
@@ -34,7 +35,7 @@ class LowStock {
   final double dose;
 
   /// Whole doses left in the unfrozen coffee.
-  int get doses => (freshGrams / dose).floor();
+  final int doses;
 }
 
 /// Active coffees about to run out, fewest doses first. Coffees with no
@@ -46,6 +47,7 @@ List<LowStock> lowStock({
   required Map<String, double> freshGrams,
   required Map<String, double> frozenGrams,
   Map<String, double>? typicalDoses,
+  int Function(String coffeeId, double dose)? dosesFromBags,
 }) {
   final low = <LowStock>[];
   for (final coffee in coffees) {
@@ -53,13 +55,16 @@ List<LowStock> lowStock({
     final fresh = freshGrams[coffee.id];
     if (fresh == null || fresh <= 0) continue;
     final dose = typicalDoses?[coffee.id] ?? typicalDose(coffee.id, brews);
-    if (fresh >= 2 * dose) continue;
+    final doses =
+        dosesFromBags?.call(coffee.id, dose) ?? (fresh / dose).floor();
+    if (doses >= 2) continue;
     low.add(
       LowStock(
         coffee: coffee,
         freshGrams: fresh,
         frozenGrams: frozenGrams[coffee.id] ?? 0,
         dose: dose,
+        doses: doses,
       ),
     );
   }
@@ -258,10 +263,12 @@ class CoffeeStock {
         );
 
   /// Unfrozen grams left, never below zero.
-  double? get remainingGrams => switch (signedRemainingGrams) {
-    final grams? => grams < 0 ? 0 : grams,
-    null => null,
-  };
+  double? get remainingGrams {
+    if (lots.isEmpty || lots.any((lot) => lot.remainingGrams == null)) {
+      return null;
+    }
+    return lots.fold<double>(0, (sum, lot) => sum + unfrozenGrams(lot)!);
+  }
 
   double get frozenGrams =>
       frozen.fold<double>(0, (sum, portion) => sum + portion.remainingGrams);
@@ -309,7 +316,7 @@ class CoffeeStock {
   /// When all that is left is frozen, the oldest age a portion had when it
   /// was frozen: frozen coffee stops ageing. Null otherwise.
   int? get frozenOnlyAge {
-    final remaining = signedRemainingGrams;
+    final remaining = remainingGrams;
     if (remaining == null || remaining > 0) return null;
     int? oldest;
     for (final portion in frozen) {

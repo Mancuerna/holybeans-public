@@ -11,6 +11,7 @@ import 'package:holybeans/domain/brew_pours.dart';
 import 'package:holybeans/domain/extraction_profile.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/brews/brew_pours_fields.dart';
 import 'package:holybeans/ui/brews/brew_pours_from_curve.dart';
 import 'package:holybeans/ui/brews/brew_profile_section.dart';
@@ -328,6 +329,16 @@ class _BrewDetailsSheetState extends State<BrewDetailsSheet> {
                         ),
                   subtitle: [
                     brew.methodName,
+                    if (actions.read.latestLots
+                            .where((l) => l.coffeeId == brew.coffeeId)
+                            .length >
+                        1)
+                      if (actions.read.latestLots
+                              .where((l) => l.id == brew.lotId)
+                              .firstOrNull
+                          case final lot?)
+                        bagLabel(lot, s),
+
                     ?presetName,
                     formatBrewTimestamp(brew, regionalLocale),
                     if (brew.archivedAtMs != null) s.archivedStatus,

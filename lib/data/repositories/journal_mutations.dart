@@ -13,6 +13,31 @@ class JournalMutations {
   ) => _repository.blends.create(name, amounts);
   Future<void> archiveEmptySources(Map<String, double?> ratings) =>
       _repository.blends.archiveEmpty(ratings);
+  Future<void> deleteUnusedBag(CoffeeLot lot) =>
+      _repository.coffees.deleteUnusedBag(lot);
+  Future<String> saveBag(
+    String coffeeId, {
+    CoffeeLot? previous,
+    required String? roastDate,
+    required String? purchaseDate,
+    required double? grams,
+    required int? priceCents,
+    required String requestId,
+    bool reactivate = false,
+    double? freezeGrams,
+    String? frozenDate,
+  }) => _repository.coffees.saveBag(
+    coffeeId,
+    previous: previous,
+    roastDate: roastDate,
+    purchaseDate: purchaseDate,
+    grams: grams,
+    priceCents: priceCents,
+    requestId: requestId,
+    reactivate: reactivate,
+    freezeGrams: freezeGrams,
+    frozenDate: frozenDate,
+  );
   Future<void> setCoffeeFavorite(String id, {required bool favorite}) =>
       _repository.setCoffeeFavorite(id, favorite: favorite);
   Future<void> setCoffeeArchived(

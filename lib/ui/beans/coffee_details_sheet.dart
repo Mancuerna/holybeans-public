@@ -12,6 +12,7 @@ import 'package:holybeans/domain/freshness.dart';
 import 'package:holybeans/domain/frozen_brew.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/blend_composition.dart';
+import 'package:holybeans/ui/beans/coffee_bags.dart';
 import 'package:holybeans/ui/beans/coffee_details_header.dart';
 import 'package:holybeans/ui/beans/freezer_widgets.dart';
 import 'package:holybeans/ui/beans/live_freshness_section.dart';
@@ -61,6 +62,12 @@ class CoffeeDetailsSheet extends StatefulWidget {
 }
 
 class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
+  late Coffee coffee = widget.coffee;
+  Future<void> refreshCoffee() async {
+    final current = await widget.actions.read.queries.coffee(coffee.id);
+    if (mounted && current != null) setState(() => coffee = current);
+  }
+
   // Opened once, so rebuilding the sheet does not resubscribe.
   late final Stream<List<String>> photos = widget.actions.read.queries
       .watchCoffeePhotos(widget.coffee.id);
@@ -86,7 +93,6 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
 
   Widget _build(BuildContext context, List<StockAdjustment> adjustments) {
     final actions = widget.actions;
-    final coffee = widget.coffee;
     final data = widget.data;
     return StreamBuilder<List<CoffeeLot>>(
       stream: lotStream,
@@ -135,6 +141,16 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
                     brewCount: data.brewCount(coffee.id),
                   ),
                 ),
+                if (coffee.mixedAtMs == null)
+                  CoffeeBags(
+                    refresh: refreshCoffee,
+                    portions: portionSnapshot.data ?? const [],
+                    coffee: coffee,
+                    lots: (lotSnapshot.data ?? data.lots)
+                        .where((l) => l.coffeeId == coffee.id)
+                        .toList(),
+                    actions: actions,
+                  ),
                 if (coffee.mixedAtMs != null)
                   BlendComposition(
                     coffee: coffee,
@@ -156,6 +172,7 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
                   allLots: lotSnapshot.data ?? data.lots,
                   methods: actions.read.methods,
                   frozenAge: stock.frozenOnlyAge,
+                  portions: portionSnapshot.data ?? const [],
                 ),
                 _FreezerSection(
                   actions: actions,
@@ -238,12 +255,16 @@ List<StatItem> _coffeeStats(
         s.rating,
         '${formatDecimal(rating, pattern: '0.#', locale: regionalLocale.toString())} / 10',
       ),
-    if (coffee.paidPriceCents case final cents?)
+    if (stock.lots.any((l) => l.separatePurchase == true)
+            ? null
+            : coffee.paidPriceCents
+        case final cents?)
       StatItem(
         beanDetailLabel(s.paidPrice),
         formatEuro(cents / 100, regionalLocale.toString()),
       ),
-    if (pricePerKg != null)
+    if (pricePerKg != null &&
+        !stock.lots.any((l) => l.separatePurchase == true))
       StatItem(
         s.pricePerKg,
         '${formatEuro(pricePerKg, regionalLocale.toString())}/kg',

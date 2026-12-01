@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/core/decimal_format.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 
 /// Date and time of a brew as two chips that open the pickers.
@@ -283,10 +284,8 @@ class IntegerField extends StatelessWidget {
 }
 
 /// "Item n · roast date · grams left" for choosing an inventory record.
-String inventoryLotLabel(CoffeeLot lot, int itemNumber, AppLocalizations s) => [
-  s.inventoryItem(itemNumber),
-  if (lot.roastDate case final roastDate?)
-    formatRegionalDate(DateTime.parse(roastDate), regionalLocale),
+String inventoryLotLabel(CoffeeLot lot, AppLocalizations s) => [
+  bagLabel(lot, s),
   if (lot.remainingGrams case final grams?)
     '${formatDecimal(grams, pattern: '0.#', locale: regionalLocale.toString())} g'
   else

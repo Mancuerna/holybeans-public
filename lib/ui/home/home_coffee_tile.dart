@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:holybeans/core/decimal_format.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/data/repositories/coffee_freshness.dart';
+import 'package:holybeans/data/repositories/stock.dart';
 import 'package:holybeans/domain/freshness.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/beans/freshness_widgets.dart';
 import 'package:holybeans/ui/brews/brew_card.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
@@ -50,6 +53,8 @@ class HomeCoffeeTile extends StatelessWidget {
     );
     final dose = seed?.doseGrams;
     final grams = freshGrams;
+    final bags = data.activeLotsOf(coffee.id);
+    final reference = bags.length > 1 ? referenceFreshnessBag(bags) : null;
     return Card(
       key: ValueKey('home-coffee-${coffee.id}'),
       margin: EdgeInsets.zero,
@@ -100,7 +105,7 @@ class HomeCoffeeTile extends StatelessWidget {
                             ),
                             if (dose != null && dose > 0)
                               Text(
-                                s.dosesLeft((grams / dose + 1e-9).floor()),
+                                s.dosesLeft(bagDoses(bags, dose)),
                                 textAlign: TextAlign.end,
                                 style: muted,
                               ),
@@ -113,6 +118,8 @@ class HomeCoffeeTile extends StatelessWidget {
               ),
               if (freshness case final freshness?) ...[
                 const SizedBox(height: 10),
+                if (reference != null)
+                  Text(bagLabel(reference, s), style: muted),
                 _Freshness(freshness: freshness),
               ],
               const SizedBox(height: 6),

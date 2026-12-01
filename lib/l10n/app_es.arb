@@ -1,4 +1,13 @@
 {
+  "bagReactivatesCoffee": "Al guardar esta compra se reactivará este café.",
+  "deleteBagMessage": "¿Eliminar esta compra y su saldo?",
+  "bagInUse": "No se puede eliminar una bolsa con actividad registrada.",
+  "addBag": "Añadir bolsa",
+  "editBag": "Editar bolsa",
+  "bagPurchaseDate": "Fecha de compra",
+  "coffeeBags": "Bolsas",
+  "chooseBag": "Elige una bolsa",
+  "historicalPurchase": "Importe histórico de compra",
   "doseSourceSummary": "Se devolverán {oldDose} a {oldCoffee} y se descontarán {newDose} de {destination}.",
   "@doseSourceSummary": {"placeholders": {"oldDose": {"type": "String"}, "oldCoffee": {"type": "String"}, "newDose": {"type": "String"}, "destination": {"type": "String"}}},
   "dosePortionTooSmall": "La porción no tiene suficiente café para esta dosis.",

@@ -20,6 +20,7 @@ const coffeeLabelTags = {
   'roast_level',
   'roast_date',
   'days_from_roast',
+  'bag_code',
 };
 const frozenLabelTags = {
   ...coffeeLabelTags,

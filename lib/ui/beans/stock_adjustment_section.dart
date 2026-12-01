@@ -3,6 +3,7 @@ import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/stock.dart';
 import 'package:holybeans/data/repositories/stock_adjustment_repository.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/beans/stock_adjustment_form.dart';
 import 'package:holybeans/ui/beans/stock_adjustment_labels.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
@@ -62,6 +63,7 @@ class StockAdjustmentSection extends StatelessWidget {
                   key: ValueKey(rows.first.operationId),
                   repository: repository,
                   rows: rows,
+                  showBag: stock.lots.length > 1,
                   active: coffee.archivedAtMs == null,
                 ),
             ],
@@ -76,11 +78,13 @@ class _AdjustmentRow extends StatefulWidget {
     super.key,
     required this.repository,
     required this.rows,
+    required this.showBag,
     required this.active,
   });
   final StockAdjustmentRepository repository;
   final List<StockAdjustment> rows;
   final bool active;
+  final bool showBag;
   @override
   State<_AdjustmentRow> createState() => _AdjustmentRowState();
 }
@@ -155,6 +159,11 @@ class _AdjustmentRowState extends State<_AdjustmentRow> {
               regionalLocale,
             ),
           ),
+          if (widget.showBag)
+            for (final allocation in widget.rows)
+              Text(
+                '${s.bag} · ${bagCode(allocation.lotId)} · ${formatGrams(allocation.resultingGrams, regionalLocale.toString())}',
+              ),
           if (row.frozenPortionId != null) Text(s.frozen),
           if (row.notes != null) Text(row.notes!),
           if (row.reversedAtMs != null)

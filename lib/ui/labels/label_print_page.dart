@@ -9,6 +9,7 @@ import 'package:holybeans/data/services/label_printer.dart';
 import 'package:holybeans/domain/label_template.dart';
 import 'package:holybeans/domain/share_template.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/core/form_exit_guard.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/labels/label_editor.dart';
@@ -662,13 +663,8 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
             helperText: lot == null ? s.labelChooseLot : null,
           ),
           items: [
-            for (final (index, item) in widget.lots.indexed)
-              DropdownMenuItem(
-                value: item.id,
-                child: Text(
-                  '${index + 1} · ${_sourceDate(item.roastDate, s.labelNoDate)}',
-                ),
-              ),
+            for (final item in widget.lots)
+              DropdownMenuItem(value: item.id, child: Text(bagLabel(item, s))),
           ],
           onChanged: (id) =>
               setState(() => lot = widget.lots.firstWhere((l) => l.id == id)),

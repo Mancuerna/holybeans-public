@@ -59,7 +59,7 @@ class StatsCostsTab extends StatelessWidget {
             if (boughtGrams > 0)
               StatItem(
                 s.statsAveragePricePerKg,
-                '${euros.format(spent / boughtGrams * 1000)}/kg',
+                '${euros.format(bought.where((bag) => bag.grams > 0).fold<double>(0, (total, bag) => total + bag.price) / boughtGrams * 1000)}/kg',
               ),
             if (stats.costedCount > 0) ...[
               StatItem(

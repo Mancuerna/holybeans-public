@@ -52,12 +52,16 @@ List<BeanShareRow> beanShareRows(
   );
   add('flavor', s.flavorProfile, coffee.flavorProfile);
   final locale = regionalLocale.toString();
+  final latest = ([
+    ...stock.lots,
+  ]..sort((a, b) => b.createdAtMs.compareTo(a.createdAtMs))).firstOrNull;
+  final cents = latest?.separatePurchase == true
+      ? latest!.purchasePriceCents
+      : coffee.paidPriceCents;
   add(
     'price',
     beanDetailLabel(s.paidPrice),
-    coffee.paidPriceCents == null
-        ? null
-        : formatEuro(coffee.paidPriceCents! / 100, locale),
+    cents == null ? null : formatEuro(cents / 100, locale),
     personal: true,
   );
   add(

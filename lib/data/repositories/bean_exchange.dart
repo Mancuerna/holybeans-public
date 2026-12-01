@@ -20,26 +20,46 @@ SharedOrigin sharedOriginFromComponent(CoffeeComponent component) =>
 SharedBean sharedBeanFromCoffee(
   Coffee coffee,
   List<CoffeeComponent> components,
-  List<CoffeeLot> lots,
-) => SharedBean.fromFacts(
-  (
-    name: coffee.name,
-    roaster: coffee.roaster,
-    roastLevel: coffee.roastLevel,
-    isDecaf: coffee.isDecaf,
-    flavorProfile: coffee.flavorProfile,
-    shopUrl: coffee.shopUrl,
-    paidPriceCents: coffee.paidPriceCents,
-  ),
-  [
-    for (final row in components)
-      (position: row.position, origin: sharedOriginFromComponent(row)),
-  ],
-  [
-    for (final row in lots)
-      (initialGrams: row.initialGrams, createdAtMs: row.createdAtMs),
-  ],
-);
+  List<CoffeeLot> lots, {
+  CoffeeLot? selected,
+}) {
+  final sorted = [...lots]
+    ..sort((a, b) => b.createdAtMs.compareTo(a.createdAtMs));
+  if (selected != null &&
+      (selected.coffeeId != coffee.id ||
+          !lots.any((l) => l.id == selected.id))) {
+    throw ArgumentError('Bag does not belong to coffee');
+  }
+  final latest = selected ?? sorted.firstOrNull;
+  final independent = latest?.separatePurchase == true;
+  final historical = lots.where((l) => l.separatePurchase != true);
+  final selectedLegacy = selected != null && !independent;
+  final exactPrice = independent
+      ? latest!.purchasePriceCents
+      : selectedLegacy && historical.length > 1
+      ? null
+      : coffee.paidPriceCents;
+  return SharedBean.fromFacts(
+    (
+      name: coffee.name,
+      roaster: coffee.roaster,
+      roastLevel: coffee.roastLevel,
+      isDecaf: coffee.isDecaf,
+      flavorProfile: coffee.flavorProfile,
+      shopUrl: coffee.shopUrl,
+      paidPriceCents: exactPrice,
+    ),
+    [
+      for (final row in components)
+        (position: row.position, origin: sharedOriginFromComponent(row)),
+    ],
+    [
+      for (final row
+          in (independent || selectedLegacy ? [latest!] : historical))
+        (initialGrams: row.initialGrams, createdAtMs: row.createdAtMs),
+    ],
+  );
+}
 
 Coffee? existingCoffee(SharedBean bean, List<Coffee> coffees) {
   final match = rules.existingCoffee(

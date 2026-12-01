@@ -82,7 +82,11 @@ CoffeeFreshness? coffeeFreshness({
   DateTime? now,
 }) => coffeeFreshnessFacts(
   coffee: _coffee(coffee),
-  lots: lots.map(_lot).toList(),
+  lots: [
+    if (referenceFreshnessBag(lots, frozen: frozenOnlyAge != null)
+        case final lot?)
+      _lot(lot),
+  ],
   coffees: coffees.map(_coffee).toList(),
   brews: [
     for (final brew in brews)
@@ -98,6 +102,30 @@ CoffeeFreshness? coffeeFreshness({
   frozenOnlyAge: frozenOnlyAge,
   now: now ?? DateTime.now(),
 );
+
+CoffeeLot? referenceFreshnessBag(List<CoffeeLot> lots, {bool frozen = false}) {
+  final candidates = frozen ? lots : _freshnessLots(lots);
+  CoffeeLot? newest;
+  for (final lot in candidates) {
+    final date = lot.roastDate;
+    if (date != null &&
+        DateTime.tryParse(date) != null &&
+        (newest == null || date.compareTo(newest.roastDate!) > 0)) {
+      newest = lot;
+    }
+  }
+  return newest;
+}
+
+Iterable<CoffeeLot> _freshnessLots(List<CoffeeLot> lots) {
+  if (!lots.any((l) => l.separatePurchase == true)) return lots;
+  final available = lots
+      .where((l) => l.remainingGrams == null || (unfrozenGrams(l) ?? 0) > 0)
+      .toList();
+  final opened = available.where((l) => l.openedDate != null).toList()
+    ..sort((a, b) => a.openedDate!.compareTo(b.openedDate!));
+  return opened.isEmpty ? available : [opened.first];
+}
 
 FreshnessCoffee _coffee(Coffee row) => (
   id: row.id,

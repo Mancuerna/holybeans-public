@@ -3,6 +3,7 @@ import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/stock.dart';
 import 'package:holybeans/data/repositories/stock_adjustment_repository.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/beans/stock_adjustment_labels.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/form_exit_guard.dart';
@@ -27,12 +28,19 @@ class _StockAdjustmentFormState extends State<StockAdjustmentForm> {
   final amount = TextEditingController();
   final notes = TextEditingController();
   String reason = 'gift';
-  String source = '';
+  late String? source = widget.stock.lots.length > 1 ? null : '';
+  CoffeeLot? get selectedLot => widget.stock.lots
+      .where(
+        (l) =>
+            source == 'lot:${l.id}' ||
+            source == '' && widget.stock.lots.length == 1,
+      )
+      .firstOrNull;
   bool busy = false;
   String? error;
   double? get grams => parseNumber(amount.text);
-  double? get current => source.isEmpty
-      ? widget.stock.remainingGrams
+  double? get current => selectedLot != null
+      ? unfrozenGrams(selectedLot!)
       : [
           ...widget.stock.frozen,
           ...widget.stock.thawed,
@@ -64,7 +72,8 @@ class _StockAdjustmentFormState extends State<StockAdjustmentForm> {
         coffeeId: widget.coffee.id,
         reason: reason,
         grams: value,
-        frozenPortionId: source.isEmpty ? null : source,
+        lotId: selectedLot?.id,
+        frozenPortionId: selectedLot != null || source == '' ? null : source,
         notes: notes.text,
       );
       if (formContext.mounted) {
@@ -131,7 +140,8 @@ class _StockAdjustmentFormState extends State<StockAdjustmentForm> {
                           error = null;
                         }),
                 ),
-                if (widget.stock.frozen.isNotEmpty ||
+                if (widget.stock.lots.length > 1 ||
+                    widget.stock.frozen.isNotEmpty ||
                     widget.stock.thawed.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
@@ -140,10 +150,17 @@ class _StockAdjustmentFormState extends State<StockAdjustmentForm> {
                     isExpanded: true,
                     decoration: InputDecoration(labelText: s.stockAdjustSource),
                     items: [
-                      DropdownMenuItem(
-                        value: '',
-                        child: Text(s.stockAdjustFresh),
-                      ),
+                      if (widget.stock.lots.length > 1)
+                        for (final l in widget.stock.lots)
+                          DropdownMenuItem(
+                            value: 'lot:${l.id}',
+                            child: Text(bagLabel(l, s)),
+                          )
+                      else
+                        DropdownMenuItem(
+                          value: '',
+                          child: Text(s.stockAdjustFresh),
+                        ),
                       for (final p in [
                         ...widget.stock.frozen,
                         ...widget.stock.thawed,
@@ -158,7 +175,7 @@ class _StockAdjustmentFormState extends State<StockAdjustmentForm> {
                     onChanged: busy
                         ? null
                         : (v) => setState(() {
-                            source = v!;
+                            source = v;
                             error = null;
                           }),
                   ),
@@ -217,7 +234,9 @@ class _StockAdjustmentFormState extends State<StockAdjustmentForm> {
                 const SizedBox(height: 16),
                 FilledButton(
                   key: const ValueKey('save-adjustment'),
-                  onPressed: busy ? null : () => save(formContext),
+                  onPressed: busy || source == null
+                      ? null
+                      : () => save(formContext),
                   child: Text(s.save),
                 ),
                 TextButton(

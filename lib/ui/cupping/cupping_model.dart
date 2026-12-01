@@ -225,6 +225,9 @@ class CuppingModel extends ChangeNotifier {
       final active = lots
           .where((l) => l.coffeeId == id && l.archivedAtMs == null)
           .toList();
+      if (active.length > 1 && active.any((l) => l.separatePurchase == true)) {
+        return;
+      }
       final fresh = active
           .where(
             (l) =>

@@ -79,6 +79,10 @@ class CoffeeComponents extends Table {
 }
 
 class CoffeeLots extends Table {
+  /// New purchases carry their own price, including an unknown price.
+  /// Earlier lots share the historical amount recorded on their coffee.
+  BoolColumn get separatePurchase => boolean().nullable()();
+  IntColumn get purchasePriceCents => integer().nullable()();
   TextColumn get id => text()();
   TextColumn get coffeeId =>
       text().references(Coffees, #id, onDelete: KeyAction.restrict)();
@@ -553,7 +557,7 @@ class AppDatabase extends _$AppDatabase {
   late final $BrewsTable displayBrews = _BrewDisplayRows(this);
 
   /// The schema this version of the app writes.
-  static const currentSchema = 41;
+  static const currentSchema = 42;
 
   /// Where the journal lives.
   static Future<File> file() async {
@@ -640,6 +644,17 @@ class AppDatabase extends _$AppDatabase {
                 schema.waterProfiles,
                 schema.waterProfiles.recipeJson,
               );
+            },
+            from41To42: (m, schema) async {
+              await m.addColumn(
+                schema.coffeeLots,
+                schema.coffeeLots.separatePurchase,
+              );
+              await m.addColumn(
+                schema.coffeeLots,
+                schema.coffeeLots.purchasePriceCents,
+              );
+              await backfillBagPrices();
             },
             from40To41: (m, schema) async {
               await m.addColumn(schema.coffees, schema.coffees.mixedAtMs);
@@ -755,6 +770,18 @@ class AppDatabase extends _$AppDatabase {
       await installJournalIndexes(this);
     },
   );
+
+  /// Only a single historical lot can inherit the exact purchase amount.
+  /// The original coffee value remains the basis for unattributed older brews.
+  Future<void> backfillBagPrices() => customStatement('''
+    UPDATE coffee_lots SET purchase_price_cents = (
+      SELECT paid_price_cents FROM coffees WHERE coffees.id = coffee_lots.coffee_id
+    ) WHERE coffee_id IN (
+      SELECT coffee_id FROM coffee_lots GROUP BY coffee_id HAVING COUNT(*) = 1
+    ) AND EXISTS (
+      SELECT 1 FROM coffees WHERE coffees.id = coffee_lots.coffee_id AND paid_price_cents >= 0
+    )
+  ''');
 
   /// Brews marked as favourite or best brew in BeanConqueror before
   /// favourites existed here, kept in their imported JSON.

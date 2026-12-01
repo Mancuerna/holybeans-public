@@ -22,6 +22,7 @@ class CoffeeYear {
     required List<YearMethod> methods,
     List<YearPurchase> purchases = const [],
     Map<String, double> pricePerKg = const {},
+    Map<String, String?> brewLots = const {},
   }) : asOf = now.toLocal() {
     final start = DateTime(year);
     final end = DateTime(year + 1);
@@ -108,6 +109,7 @@ class CoffeeYear {
       brews: entries,
       purchases: purchases,
       pricePerKg: pricePerKg,
+      brewLots: brewLots,
     );
   }
 

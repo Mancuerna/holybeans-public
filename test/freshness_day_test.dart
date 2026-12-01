@@ -9,6 +9,63 @@ import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
 
 void main() {
+  testWidgets('choosing a frozen bag shows its own paused age', (tester) async {
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    final repo = JournalRepository(db);
+    final coffee = await repo.createCoffee(
+      name: 'Roasts',
+      roaster: 'R',
+      roastDate: '2026-03-01',
+      initialGrams: 250,
+    );
+    final second = await repo.coffees.saveBag(
+      coffee,
+      requestId: 'frozen-b',
+      roastDate: '2026-03-04',
+      purchaseDate: null,
+      grams: 100,
+      priceCents: 500,
+      freezeGrams: 100,
+      frozenDate: '2026-03-06',
+    );
+    final data = JournalData(
+      coffees: await repo.allCoffees(),
+      lots: await repo.allLots(),
+      brews: [],
+      components: [],
+    );
+    await tester.pumpWidget(
+      localizedApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: LiveFreshnessSection(
+              data: data,
+              coffee: data.coffees.single,
+              lots: data.lots,
+              allLots: data.lots,
+              methods: const [],
+              frozenAge: null,
+              portions: await repo.frozenPortionsForLot(second),
+              now: DateTime(2026, 3, 10),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    int day() => tester
+        .widget<FreshnessSection>(find.byType(FreshnessSection))
+        .freshness
+        .day;
+    expect(day(), 9);
+    await tester.tap(find.byKey(const ValueKey('freshness-bag')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining(second).last);
+    await tester.pumpAndSettle();
+    expect(day(), 2);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('freshness reuses the same day and refreshes on the next day', (
     tester,
   ) async {

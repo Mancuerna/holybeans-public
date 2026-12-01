@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:holybeans/core/decimal_format.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/data/repositories/coffee_freshness.dart';
 import 'package:holybeans/data/repositories/stock.dart';
 import 'package:holybeans/domain/altitude.dart';
 import 'package:holybeans/domain/coffee_countries.dart';
 import 'package:holybeans/domain/freshness.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/beans/bean_menu.dart';
 import 'package:holybeans/ui/beans/freshness_widgets.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
@@ -68,14 +70,19 @@ class _BeanFacts {
         portions: portions,
         adjustments: data.adjustments,
       ),
+      hasPurchases = data.lots.any(
+        (lot) => lot.coffeeId == coffee.id && lot.separatePurchase == true,
+      ),
       brewCount = data.brewCount(coffee.id);
 
   final Coffee coffee;
   final List<CoffeeComponent> components;
   final CoffeeStock stock;
   final int brewCount;
+  final bool hasPurchases;
 
   bool get canDelete =>
+      !hasPurchases &&
       brewCount == 0 &&
       coffee.mixedAtMs == null &&
       !stock.adjustments.any(
@@ -99,15 +106,8 @@ class _BeanFacts {
       .where((text) => text.isNotEmpty)
       .join(' / ');
 
-  /// The latest roast date among the active bags.
-  DateTime? get roastDate => stock.lots
-      .map((lot) => DateTime.tryParse(lot.roastDate ?? ''))
-      .whereType<DateTime>()
-      .fold<DateTime?>(
-        null,
-        (latest, date) =>
-            latest == null || date.isAfter(latest) ? date : latest,
-      );
+  late final referenceBag = referenceFreshnessBag(stock.lots);
+  DateTime? get roastDate => DateTime.tryParse(referenceBag?.roastDate ?? '');
 
   int? get roastAge => switch (roastDate) {
     final date? => daysSinceRoast(date, DateTime.now()),
@@ -117,7 +117,7 @@ class _BeanFacts {
   /// Stock fill from 0 to 1, when both bought and left are known.
   double? get stockLevel {
     final initial = stock.initialGrams;
-    final remaining = stock.signedRemainingGrams;
+    final remaining = stock.remainingGrams;
     if (initial == null || remaining == null || initial <= 0) return null;
     // All that is left is frozen: an empty bar would read as none left.
     if (remaining <= 0 && stock.frozen.isNotEmpty) return null;
@@ -484,6 +484,9 @@ class _BeanFactChips extends StatelessWidget {
           (most, days) => most == null || days > most ? days : most,
         );
     final roastSummary = [
+      if (facts.referenceBag case final bag?
+          when stock.lots.length > 1 && freshness != null)
+        bagLabel(bag, s),
       if (coffee.roastLevel case final level?) roastLevelLabel(s, level),
       if (frozenOnlyAge != null) ...[
         s.frozenAtAge(frozenOnlyAge),

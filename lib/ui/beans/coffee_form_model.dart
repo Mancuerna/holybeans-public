@@ -37,6 +37,8 @@ class CoffeeFormModel extends ChangeNotifier {
   final List<CoffeeComponent> components;
   final List<CoffeeLot> lots;
   final PhotosDraft photos;
+  bool get profileInventory =>
+      lots.length <= 1 && !lots.any((l) => l.separatePurchase == true);
   bool saving = false;
   bool _disposed = false;
 
@@ -154,6 +156,7 @@ class CoffeeFormModel extends ChangeNotifier {
     try {
       if (existing case final coffee?) {
         final updateRemainingStock =
+            profileInventory &&
             lots.length == 1 &&
             parseNumber(currentGrams.text) != lots.single.remainingGrams;
         await repository.updateCoffeeProfileWithComponents(
@@ -169,14 +172,16 @@ class CoffeeFormModel extends ChangeNotifier {
           updateRestDays: true,
           flavorProfile: flavorProfile.text,
           updateFlavorProfile: true,
-          inventoryLotId: lots.length == 1 ? lots.single.id : null,
+          inventoryLotId: profileInventory && lots.length == 1
+              ? lots.single.id
+              : null,
           createInventoryLot: lots.isEmpty,
-          roastDate: lots.length <= 1
+          roastDate: profileInventory
               ? (selectedRoastDate == null
                     ? null
                     : formatIsoCalendarDate(selectedRoastDate!))
               : null,
-          initialGrams: lots.length <= 1
+          initialGrams: profileInventory
               ? parseNumber(initialGrams.text)
               : null,
           remainingGrams: updateRemainingStock
