@@ -352,60 +352,6 @@ class BrewFormModel extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  void _start({
-    String? initialCoffeeId,
-    String? initialLotId,
-    String? initialMethodId,
-  }) {
-    _aimAt(existing ?? seed);
-    _repeatedRecipientId = existing == null && repeat
-        ? seed?.recipientId
-        : null;
-    _recipientChosen = existing != null || _repeatedRecipientId != null;
-    recipient = historicalRecipient;
-    if (recipient != null && !recipient!.isPortafilter) {
-      draft.fillJugTotal(recipient!.emptyGrams);
-    }
-    methodId = existing?.methodId ?? initialMethodId ?? seed?.methodId;
-    waterProfileId =
-        existing?.waterProfileId ?? (repeat ? seed?.waterProfileId : null);
-    isPreGround = existing?.isPreGround ?? seed?.isPreGround ?? false;
-    grinderId = isPreGround ? null : existing?.grinderId ?? seed?.grinderId;
-    if (selectedPreset case final details?) {
-      _applyPresetEquipment(details);
-    }
-    final preferred = existing?.coffeeId ?? initialCoffeeId ?? seed?.coffeeId;
-    coffeeId = coffees.any((coffee) => coffee.id == preferred)
-        ? preferred
-        : repeat
-        ? null
-        : coffees.firstOrNull?.id;
-    catalogs.prepareLots(loading: coffeeId != null);
-
-    _watchPresets();
-    _subscriptions.add(
-      settings.watchHidden().listen((hidden) {
-        hiddenFields = hidden;
-        _notify();
-      }),
-    );
-    draft.jugTotal.addListener(() => draft.applyTare(jugGrams));
-
-    if (_fresh && methodId != null) {
-      unawaited(_applyMethodMemory(methodId!));
-    }
-    if (isNew) unawaited(_loadDialIn());
-    unawaited(_loadSavedTools());
-    _watchCatalogs();
-    unawaited(_loadProfileSuggestions());
-    if (coffeeId != null) {
-      _loadLots(
-        coffeeId!,
-        preferred: existing?.lotId ?? initialLotId ?? seed?.lotId,
-      );
-    }
-  }
-
   Future<void> _loadDialIn() =>
       _recipes.loadReferences(coffeeId: coffeeId, methodId: methodId);
 

@@ -26,14 +26,14 @@ class StatsCostsTab extends StatelessWidget {
     final number = NumberFormat('0.#', regionalLocale.toString());
     final bought = data.bought;
     final spent = data.spent;
-    final boughtGrams = data.boughtGrams;
+    final averagePrice = data.averagePurchasePricePerKg;
     final rated = data.ratedValues;
     final best = data.bestValues;
     final roasters = data.roasterPrices;
     final spending = data.spending;
     final periodName = data.period.name;
     String perCup(double? cost) => s.statsCupCost(euros.format(cost ?? 0));
-    if (data.pricePerKg.isEmpty) {
+    if (data.pricePerKg.isEmpty && bought.isEmpty) {
       return StatsTabList(
         key: const ValueKey('stats-list-costs'),
         children: [
@@ -56,10 +56,10 @@ class StatsCostsTab extends StatelessWidget {
               euros.format(spent),
               caption: s.statsBags(bought.length),
             ),
-            if (boughtGrams > 0)
+            if (averagePrice != null)
               StatItem(
                 s.statsAveragePricePerKg,
-                '${euros.format(bought.where((bag) => bag.grams > 0).fold<double>(0, (total, bag) => total + bag.price) / boughtGrams * 1000)}/kg',
+                '${euros.format(averagePrice)}/kg',
               ),
             if (stats.costedCount > 0) ...[
               StatItem(

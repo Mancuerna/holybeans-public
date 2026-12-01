@@ -505,9 +505,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(lots);
       await tester.pumpAndSettle();
-      expect(find.text('1 · $roast'), findsWidgets);
+      expect(find.text('Bolsa · l · $roast'), findsWidgets);
       expect(find.textContaining('2026-10-20'), findsNothing);
-      await tester.tap(find.text('1 · $roast').last);
+      await tester.tap(find.text('Bolsa · l · $roast').last);
       await tester.pumpAndSettle();
       final kind = find.byType(DropdownButtonFormField<LabelKind>);
       await Scrollable.ensureVisible(tester.element(kind), alignment: 0.5);
