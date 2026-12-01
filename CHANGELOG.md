@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.23.0](https://github.com/Mancuerna/holybeans-public/compare/v1.22.1...v1.23.0) (2026-12-01)
+
+
+### Features
+
+* **brews:** sound predictive pour target alerts ([#198](https://github.com/Mancuerna/holybeans-public/issues/198)) ([e1eb6c9](https://github.com/Mancuerna/holybeans-public/commit/e1eb6c9fb643a007aca7deffbc65dcdd0d17a3c5))
+* **inventory:** remind users to freeze rested coffee bags ([#199](https://github.com/Mancuerna/holybeans-public/issues/199)) ([f5c0aab](https://github.com/Mancuerna/holybeans-public/commit/f5c0aab4de3519e3607c89fa864af533ae41c606))
+* **inventory:** track repeat coffee purchases as individual bags ([#196](https://github.com/Mancuerna/holybeans-public/issues/196)) ([cf03c3b](https://github.com/Mancuerna/holybeans-public/commit/cf03c3b9878e1f1a653a3d06955f359ad7191657))
+
 ## [1.22.1](https://github.com/Mancuerna/holybeans-public/compare/v1.22.0...v1.22.1) (2026-12-01)
 
 
