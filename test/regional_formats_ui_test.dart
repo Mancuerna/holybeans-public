@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/domain/water_chemistry.dart';
 import 'package:holybeans/ui/brews/brew_form_fields.dart';
 import 'package:holybeans/ui/core/form_widgets.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
@@ -75,10 +76,8 @@ void main() {
       addTearDown(model.dispose);
       expect(fieldExact(7.123456789), comma ? '7,123456789' : '7.123456789');
       expect(model.baseGh.text, isEmpty);
-      expect(
-        model.ions.values.map((c) => c.text),
-        contains(comma ? '12,3456789' : '12.3456789'),
-      );
+      expect(model.ions[WaterIon.calcium]!.text, comma ? '12,346' : '12.346');
+      expect(model.initialComposition![WaterIon.calcium], 12.3456789);
     });
   }
 
