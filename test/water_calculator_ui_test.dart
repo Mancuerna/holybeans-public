@@ -363,7 +363,10 @@ void main() {
             WaterIon.bicarbonate: 21,
           },
         ),
-        grams: {WaterSalt.potassiumBicarbonate: .1717434618447803},
+        grams: {
+          WaterSalt.potassiumBicarbonate: .1717434618447803,
+          WaterSalt.sodiumBicarbonate: .0587888,
+        },
       );
       expect(recipe.result[WaterIon.potassium], isNull);
       expect(recipe.added[WaterIon.potassium], closeTo(11.18, .01));
@@ -405,6 +408,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.text('0,059 g'), findsOneWidget);
       expect(
         tester
             .widget<Text>(find.byKey(const ValueKey('water-potassium-added')))

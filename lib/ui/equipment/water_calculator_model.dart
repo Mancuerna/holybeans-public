@@ -16,7 +16,12 @@ class WaterCalculatorModel extends ChangeNotifier {
       _setBase(compositionOf(initialWater));
     }
     for (final field in fields) {
-      field.addListener(recalculate);
+      field.addListener(() {
+        if (_loadedNumbers[field]?.text != field.text) {
+          _loadedNumbers.remove(field);
+        }
+        recalculate();
+      });
     }
     _manualVolume = seed?.litres ?? 1;
     recalculate();
@@ -107,8 +112,22 @@ class WaterCalculatorModel extends ChangeNotifier {
   bool _settingFields = false;
   double _manualVolume = 1;
 
+  // Keep the original value until the user edits its rounded display text.
+  final _loadedNumbers =
+      <TextEditingController, ({String text, double value})>{};
+
+  void _writeNumber(TextEditingController field, double? value) {
+    final text = value == null ? '' : fieldNumber(value);
+    if (value == null) {
+      _loadedNumbers.remove(field);
+    } else {
+      _loadedNumbers[field] = (text: text, value: value);
+    }
+    field.text = text;
+  }
+
   void _loadRecipe(WaterRecipe seed) {
-    litres.text = fieldExact(seed.litres);
+    _writeNumber(litres, seed.litres);
     calcium = seed.calcium;
     mode = seed.mode;
     preset =
@@ -121,15 +140,15 @@ class WaterCalculatorModel extends ChangeNotifier {
     availableSalts
       ..clear()
       ..addAll(seed.availableSalts ?? WaterSalt.values);
-    calciumPercent.text = fieldExact((seed.calciumGhFraction ?? .5) * 100);
-    targetGh.text = fieldExact(seed.target?.gh ?? 80);
-    targetKh.text = fieldExact(seed.target?.kh ?? 40);
+    _writeNumber(calciumPercent, (seed.calciumGhFraction ?? .5) * 100);
+    _writeNumber(targetGh, seed.target?.gh ?? 80);
+    _writeNumber(targetKh, seed.target?.kh ?? 40);
     for (final salt in WaterSalt.values) {
-      amounts[salt]!.text = fieldExact(seed.grams[salt]);
+      _writeNumber(amounts[salt]!, seed.grams[salt]);
     }
     if (seed.ionTargets) {
       for (final ion in WaterIon.values) {
-        targetIons[ion]!.text = fieldExact(seed.target?[ion]);
+        _writeNumber(targetIons[ion]!, seed.target?[ion]);
       }
     }
     _setBase(seed.base);
@@ -157,7 +176,7 @@ class WaterCalculatorModel extends ChangeNotifier {
   double? _read(TextEditingController field) {
     final text = field.text.trim().replaceAll(',', '.');
     if (text.isEmpty) return null;
-    final value = parseNumber(text);
+    final value = _loadedNumbers[field]?.value ?? parseNumber(text);
     if (value == null || !value.isFinite || value < 0) {
       throw const FormatException('Invalid number');
     }
@@ -166,10 +185,10 @@ class WaterCalculatorModel extends ChangeNotifier {
 
   void _setBase(WaterComposition water) {
     for (final ion in WaterIon.values) {
-      ions[ion]!.text = fieldExact(water[ion]);
+      _writeNumber(ions[ion]!, water[ion]);
     }
-    baseGh.text = fieldExact(water.measuredGh);
-    baseKh.text = fieldExact(water.kh);
+    _writeNumber(baseGh, water.measuredGh);
+    _writeNumber(baseKh, water.kh);
   }
 
   void useWater(WaterProfile profile) {
@@ -197,7 +216,7 @@ class WaterCalculatorModel extends ChangeNotifier {
       availableSalts.add(salt);
     } else {
       availableSalts.remove(salt);
-      amounts[salt]!.text = '0';
+      _writeNumber(amounts[salt]!, 0);
     }
     _settingFields = false;
     recalculate();
@@ -232,7 +251,7 @@ class WaterCalculatorModel extends ChangeNotifier {
     if (value == WaterCalculationMode.quantities && recipe != null) {
       _settingFields = true;
       for (final salt in WaterSalt.values) {
-        amounts[salt]!.text = fieldExact(recipe!.grams[salt]);
+        _writeNumber(amounts[salt]!, recipe!.grams[salt]);
       }
       _manualVolume = recipe!.litres;
       _settingFields = false;
@@ -253,7 +272,7 @@ class WaterCalculatorModel extends ChangeNotifier {
       _settingFields = true;
       for (final salt in availableSalts) {
         values[salt] = values[salt]! * volume / _manualVolume;
-        amounts[salt]!.text = fieldExact(values[salt]);
+        _writeNumber(amounts[salt]!, values[salt]);
       }
       _manualVolume = volume;
       _settingFields = false;
