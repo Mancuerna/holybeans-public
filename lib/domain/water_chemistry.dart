@@ -31,6 +31,8 @@ enum WaterSalt {
 
 enum CalciumForm { anhydrous, dihydrate }
 
+enum WaterBaseSource { distilled, manual, saved }
+
 enum WaterCalculationMode { preset, custom, quantities }
 
 const calciumCarbonateMass = 100.0869;
@@ -232,6 +234,13 @@ class WaterRecipe {
                 salt.index <= WaterSalt.potassiumBicarbonate.index)
               salt: (amounts[salt.name] as num).toDouble(),
         },
+        baseSource: raw['baseSource'] == null
+            ? null
+            : WaterBaseSource.values.byName(raw['baseSource'] as String),
+        baseProfileId: raw['baseProfileId'] as String?,
+        baseProfileName: raw['baseProfileName'] as String?,
+        targetProfileId: raw['targetProfileId'] as String?,
+        targetProfileName: raw['targetProfileName'] as String?,
         presetId: raw['preset'] as String?,
         ghSource: WaterSalt.values.byName(raw['ghSource'] as String),
         khSource: WaterSalt.values.byName(raw['khSource'] as String),
@@ -254,6 +263,11 @@ class WaterRecipe {
     required this.base,
     required Map<WaterSalt, double> grams,
     this.target,
+    this.baseSource,
+    this.baseProfileId,
+    this.baseProfileName,
+    this.targetProfileId,
+    this.targetProfileName,
     this.presetId,
     this.ghSource = WaterSalt.epsom,
     this.khSource = WaterSalt.sodiumBicarbonate,
@@ -310,6 +324,11 @@ class WaterRecipe {
   final WaterComposition base;
   final WaterComposition? target;
   final Map<WaterSalt, double> grams;
+  final WaterBaseSource? baseSource;
+  final String? baseProfileId;
+  final String? baseProfileName;
+  final String? targetProfileId;
+  final String? targetProfileName;
   final String? presetId;
   final WaterSalt ghSource;
   final WaterSalt khSource;
@@ -328,6 +347,11 @@ class WaterRecipe {
     'mode': mode.name,
     'base': base.toMap(),
     'target': target?.toMap(),
+    if (baseSource != null) 'baseSource': baseSource!.name,
+    if (baseProfileId != null) 'baseProfileId': baseProfileId,
+    if (baseProfileName != null) 'baseProfileName': baseProfileName,
+    if (targetProfileId != null) 'targetProfileId': targetProfileId,
+    if (targetProfileName != null) 'targetProfileName': targetProfileName,
     'preset': presetId,
     'ghSource': ghSource.name,
     'khSource': khSource.name,

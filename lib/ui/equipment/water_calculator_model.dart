@@ -12,11 +12,13 @@ class WaterCalculatorModel extends ChangeNotifier {
     if (seed != null) {
       _loadRecipe(seed);
     } else if (initialWater != null) {
-      mineralWater = true;
-      _setBase(compositionOf(initialWater));
+      _setSavedBase(initialWater);
     }
     for (final field in fields) {
+      var previousText = field.text;
       field.addListener(() {
+        if (field.text == previousText) return;
+        previousText = field.text;
         if (_loadedNumbers[field]?.text != field.text) {
           _loadedNumbers.remove(field);
         }
@@ -27,7 +29,17 @@ class WaterCalculatorModel extends ChangeNotifier {
     recalculate();
     if (seed != null) {
       final index = alternatives.indexWhere((r) => sameWaterDoses(r, seed));
-      if (index >= 0) selectAlternative(index);
+      // Even if the current solver proposes different doses, open the exact
+      // stored recipe and keep the other proposals available for editing.
+      alternatives = [...alternatives];
+      if (index < 0) {
+        alternatives.add(seed);
+        selectedAlternative = alternatives.length - 1;
+      } else {
+        alternatives[index] = seed;
+        selectedAlternative = index;
+      }
+      recipe = seed;
     }
   }
 
@@ -67,6 +79,7 @@ class WaterCalculatorModel extends ChangeNotifier {
   bool mineralWater = false;
   bool useSavedWater = false;
   String? savedBaseId;
+  String? savedBaseName;
   bool mixHardness = false;
   bool ionTargets = true;
   bool missingMixtureBase = false;
@@ -139,7 +152,9 @@ class WaterCalculatorModel extends ChangeNotifier {
     ionTargets = seed.ionTargets;
     availableSalts
       ..clear()
-      ..addAll(seed.availableSalts ?? WaterSalt.values);
+      ..addAll(
+        seed.availableSalts ?? seed.grams.keys.where((s) => seed.grams[s]! > 0),
+      );
     _writeNumber(calciumPercent, (seed.calciumGhFraction ?? .5) * 100);
     _writeNumber(targetGh, seed.target?.gh ?? 80);
     _writeNumber(targetKh, seed.target?.kh ?? 40);
@@ -152,10 +167,19 @@ class WaterCalculatorModel extends ChangeNotifier {
       }
     }
     _setBase(seed.base);
-    mineralWater =
+    mineralWater = switch (seed.baseSource) {
+      WaterBaseSource.distilled => false,
+      WaterBaseSource.saved || WaterBaseSource.manual => true,
+      null =>
         seed.base.ions.values.any((v) => v == null || v != 0) ||
-        seed.base.gh != 0 ||
-        seed.base.kh != 0;
+            seed.base.gh != 0 ||
+            seed.base.kh != 0,
+    };
+    useSavedWater = seed.baseSource == WaterBaseSource.saved;
+    savedBaseId = seed.baseProfileId;
+    savedBaseName = seed.baseProfileName;
+    savedTargetId = seed.targetProfileId;
+    savedTargetName = seed.targetProfileName;
     _savedTarget = seed.target;
     // Reopen a current catalog formula with its original salts, even when
     // several combinations can reproduce the same ionic composition.
@@ -193,12 +217,17 @@ class WaterCalculatorModel extends ChangeNotifier {
 
   void useWater(WaterProfile profile) {
     _settingFields = true;
+    _setSavedBase(profile);
+    _settingFields = false;
+    recalculate();
+  }
+
+  void _setSavedBase(WaterProfile profile) {
     mineralWater = true;
     useSavedWater = true;
     savedBaseId = profile.id;
+    savedBaseName = profile.name;
     _setBase(compositionOf(profile));
-    _settingFields = false;
-    recalculate();
   }
 
   void useTarget(WaterProfile profile) {
@@ -404,6 +433,15 @@ class WaterCalculatorModel extends ChangeNotifier {
           mode: mode,
           base: base,
           grams: grams,
+          baseSource: !mineralWater
+              ? WaterBaseSource.distilled
+              : useSavedWater
+              ? WaterBaseSource.saved
+              : WaterBaseSource.manual,
+          baseProfileId: useSavedWater && mineralWater ? savedBaseId : null,
+          baseProfileName: useSavedWater && mineralWater ? savedBaseName : null,
+          targetProfileId: isSavedTarget ? savedTargetId : null,
+          targetProfileName: isSavedTarget ? savedTargetName : null,
           target: target,
           presetId: mode == WaterCalculationMode.preset && !isSavedTarget
               ? preset.name

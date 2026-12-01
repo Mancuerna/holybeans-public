@@ -225,6 +225,7 @@ class _WaterProfilesListState extends State<WaterProfilesList> {
             final preset = WaterPreset.values.singleWhere(
               (p) => point.id == 'preset-${p.name}',
             );
+            final doses = preset.gramsPerLitre(CalciumForm.dihydrate);
             await showWaterCalculator(
               context,
               widget.repository,
@@ -233,9 +234,11 @@ class _WaterProfilesListState extends State<WaterProfilesList> {
                 calcium: CalciumForm.dihydrate,
                 mode: WaterCalculationMode.preset,
                 base: WaterComposition.distilled(),
+                baseSource: WaterBaseSource.distilled,
                 target: preset.composition,
                 presetId: preset.name,
-                grams: preset.gramsPerLitre(CalciumForm.dihydrate),
+                grams: doses,
+                availableSalts: doses.keys.toSet(),
               ),
             );
           }

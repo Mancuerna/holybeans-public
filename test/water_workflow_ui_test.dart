@@ -18,7 +18,7 @@ void main() {
         final db = memoryDatabase();
         addTearDown(db.close);
         final repo = JournalRepository(db);
-        await repo.createWaterProfile(
+        final bottleId = await repo.createWaterProfile(
           name: 'Starting bottle',
           khPpmAsCaCO3: 10,
           minerals: const WaterMinerals(
@@ -126,15 +126,30 @@ void main() {
           (p) => p.name == 'My ion target',
         );
         final recipe = WaterRecipe.fromJson(profile.recipeJson!);
+        expect(recipe.baseProfileId, bottleId);
         expect(recipe.ionTargets, isTrue);
         expect(recipe.target![WaterIon.sodium], isNull);
         expect(recipe.availableSalts, contains(WaterSalt.calciumChloride));
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
+        await repo.deleteUnusedWaterProfile(bottleId);
         await tester.pumpWidget(
           harness(WaterCalculatorPage(repository: repo, seed: recipe)),
         );
         await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<ChoiceChip>(
+                find.byKey(const ValueKey('water-saved-source')),
+              )
+              .selected,
+          isTrue,
+        );
+        expect(
+          find.byKey(ValueKey('water-saved-base-$bottleId')),
+          findsOneWidget,
+        );
+        expect(find.text('Starting bottle'), findsOneWidget);
         await show('water-target-calcium');
         expect(
           tester
