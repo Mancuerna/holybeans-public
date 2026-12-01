@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.22.1](https://github.com/Mancuerna/holybeans-public/compare/v1.22.0...v1.22.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **water:** restore saved recipe doses and profile selections ([#195](https://github.com/Mancuerna/holybeans-public/issues/195)) ([924708d](https://github.com/Mancuerna/holybeans-public/commit/924708dfefe8e1aa6edc64fe89657e5dabdcf1ec))
+* **water:** round displayed calculator values to milligram precision ([#193](https://github.com/Mancuerna/holybeans-public/issues/193)) ([f34530b](https://github.com/Mancuerna/holybeans-public/commit/f34530b591a23ea4b475e33609bbb692bfcfcb80))
+
 ## [1.22.0](https://github.com/Mancuerna/holybeans-public/compare/v1.21.0...v1.22.0) (2026-11-27)
 
 
