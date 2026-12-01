@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/domain/water_adjustment.dart';
 import 'package:holybeans/domain/water_chemistry.dart';
@@ -218,12 +219,13 @@ void main() {
     model.setSalt(WaterSalt.epsom, true);
     expect(model.amounts[WaterSalt.epsom]!.text, '0');
   });
-  test('old recipe without new fields keeps its GH target and salt access', () {
+  test('old recipe without new fields keeps its GH target and restores the dosed salts', () {
     final model = WaterCalculatorModel();
     addTearDown(model.dispose);
     model.ionTargets = false;
     model.chooseMode(WaterCalculationMode.custom);
     final old = jsonDecode(model.recipe!.toJson()) as Map<String, dynamic>;
+    old.remove('baseSource');
     old.remove('availableSalts');
     old.remove('ionTargets');
     for (final salt in [
@@ -234,12 +236,21 @@ void main() {
     ]) {
       (old['grams'] as Map).remove(salt.name);
     }
+    // A historical dose need not match any proposal from today's solver.
+    (old['grams'] as Map)['epsom'] = .123456789;
     final reopened = WaterCalculatorModel(
       seed: WaterRecipe.fromJson(jsonEncode(old)),
     );
     addTearDown(reopened.dispose);
     expect(reopened.ionTargets, isFalse);
-    expect(reopened.availableSalts, WaterSalt.values.toSet());
-    expect(reopened.recipe!.result.gh, closeTo(80, 1e-8));
+    expect(reopened.availableSalts, {
+      WaterSalt.epsom,
+      WaterSalt.sodiumBicarbonate,
+    });
+    expect(reopened.recipe!.grams[WaterSalt.epsom], .123456789);
+    reopened.litres.selection = const TextSelection.collapsed(offset: 1);
+    expect(reopened.recipe!.grams[WaterSalt.epsom], .123456789);
+    reopened.targetGh.text = '90';
+    expect(reopened.recipe!.result.gh, closeTo(90, 1e-8));
   });
 }

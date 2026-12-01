@@ -133,7 +133,8 @@ void main() {
       );
       addTearDown(reopened.dispose);
       expect(reopened.isSavedTarget, isTrue);
-      expect(reopened.targetSelection, 'saved-target');
+      expect(reopened.targetSelection, 'water:$sourceId');
+      expect(reopened.savedTargetName, 'Source');
       expect(reopened.recipe!.target!.toMap(), recipe.target!.toMap());
       for (final salt in WaterSalt.values) {
         expect(

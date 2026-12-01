@@ -140,12 +140,13 @@ class WaterCalculatorInputs extends StatelessWidget {
               model.recalculate();
             },
           ),
-          if (savedProfiles.isNotEmpty)
+          if (savedProfiles.isNotEmpty || model.useSavedWater)
             ChoiceChip(
               key: const ValueKey('water-saved-source'),
               label: Text(s.waterSavedSource),
               selected: model.mineralWater && model.useSavedWater,
               onSelected: (_) {
+                if (model.useSavedWater || savedProfiles.isEmpty) return;
                 final profile =
                     savedProfiles
                         .where((p) => p.id == model.savedBaseId)
@@ -175,11 +176,15 @@ class WaterCalculatorInputs extends StatelessWidget {
           items: [
             for (final p in savedProfiles)
               DropdownMenuItem(value: p.id, child: Text(p.name)),
+            if (!savedProfiles.any((p) => p.id == model.savedBaseId))
+              DropdownMenuItem(
+                value: model.savedBaseId,
+                child: Text(model.savedBaseName ?? s.waterSavedSource),
+              ),
           ],
           onChanged: (id) {
-            if (id != null) {
-              model.useWater(savedProfiles.singleWhere((p) => p.id == id));
-            }
+            final profile = savedProfiles.where((p) => p.id == id).firstOrNull;
+            if (profile != null) model.useWater(profile);
           },
         ),
       ],
