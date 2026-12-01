@@ -10,6 +10,7 @@ void main() {
     model.chooseMode(WaterCalculationMode.quantities);
     model.amounts[WaterSalt.calciumChloride]!.text = '0.12';
     final initial = model.recipe!;
+    expect(model.amounts[WaterSalt.epsom]!.text, '0.197');
     model.litres.text = '5';
     for (final salt in WaterSalt.values) {
       expect(
@@ -28,6 +29,7 @@ void main() {
     final model = WaterCalculatorModel();
     addTearDown(model.dispose);
     model.chooseMode(WaterCalculationMode.quantities);
+    final exactDose = model.recipe!.grams[WaterSalt.epsom]!;
     final epsom = model.amounts[WaterSalt.epsom]!.text;
     model.setSalt(WaterSalt.potassiumBicarbonate, true);
     model.amounts[WaterSalt.potassiumBicarbonate]!.text = '-';
@@ -36,9 +38,6 @@ void main() {
     expect(model.amounts[WaterSalt.epsom]!.text, epsom);
     model.amounts[WaterSalt.potassiumBicarbonate]!.text = '0';
     expect(model.recipe, isNotNull);
-    expect(
-      model.recipe!.grams[WaterSalt.epsom],
-      closeTo(double.parse(epsom) * 5, 1e-10),
-    );
+    expect(model.recipe!.grams[WaterSalt.epsom], closeTo(exactDose * 5, 1e-10));
   });
 }

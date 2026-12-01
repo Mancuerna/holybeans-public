@@ -5,10 +5,8 @@ import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:intl/intl.dart';
 
-String formatDoseGrams(double grams) => NumberFormat(
-  grams < .1 ? '0.000####' : '0.000',
-  regionalLocale.toString(),
-).format(grams);
+String formatDoseGrams(double grams) =>
+    NumberFormat('0.000', regionalLocale.toString()).format(grams);
 
 WaterComposition compositionOf(WaterProfile profile) => WaterComposition(
   measuredGh: profile.ghPpmAsCaCO3,
