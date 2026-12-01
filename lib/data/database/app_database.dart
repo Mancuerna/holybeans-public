@@ -80,6 +80,8 @@ class CoffeeComponents extends Table {
 }
 
 class CoffeeLots extends Table {
+  BoolColumn get freezeReminder => boolean().nullable()();
+
   /// New purchases carry their own price, including an unknown price.
   /// Earlier lots share the historical amount recorded on their coffee.
   BoolColumn get separatePurchase => boolean().nullable()();
@@ -558,7 +560,7 @@ class AppDatabase extends _$AppDatabase {
   late final $BrewsTable displayBrews = _BrewDisplayRows(this);
 
   /// The schema this version of the app writes.
-  static const currentSchema = 42;
+  static const currentSchema = 43;
 
   /// Where the journal lives.
   static Future<File> file() async {
@@ -646,6 +648,10 @@ class AppDatabase extends _$AppDatabase {
                 schema.waterProfiles.recipeJson,
               );
             },
+            from42To43: (m, schema) => m.addColumn(
+              schema.coffeeLots,
+              schema.coffeeLots.freezeReminder,
+            ),
             from41To42: (m, schema) async {
               await m.addColumn(
                 schema.coffeeLots,

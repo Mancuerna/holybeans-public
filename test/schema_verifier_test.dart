@@ -34,10 +34,11 @@ void main() {
       );
       final db = AppDatabase.forTesting(old.newConnection());
       addTearDown(db.close);
-      await verifier.migrateAndValidate(db, 42);
+      await verifier.migrateAndValidate(db, AppDatabase.currentSchema);
       final lots = await db.select(db.coffeeLots).get();
       expect(lots.map((l) => l.id), ['a', 'b']);
       expect(lots.map((l) => l.separatePurchase), [null, null]);
+      expect(lots.map((l) => l.freezeReminder), [null, null]);
       expect(lots.first.overdrawGrams, 2);
       expect(lots.last.remainingGrams, isNull);
       expect((await db.select(db.coffees).getSingle()).paidPriceCents, 1200);
@@ -78,6 +79,7 @@ void main() {
     39,
     40,
     41,
+    42,
   ]) {
     test(
       'dumped schema $from migrates to exactly the current schema',
