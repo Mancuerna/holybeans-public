@@ -38,6 +38,7 @@ List<LowStock> lowStock({
   required Map<String, double> freshGrams,
   required Map<String, double> frozenGrams,
   Map<String, double>? typicalDoses,
+  int Function(String coffeeId, double dose)? dosesFromBags,
 }) {
   final rows = {for (final coffee in coffees) coffee.id: coffee};
   return [
@@ -47,6 +48,7 @@ List<LowStock> lowStock({
       freshGrams: freshGrams,
       frozenGrams: frozenGrams,
       typicalDoses: typicalDoses,
+      dosesFromBags: dosesFromBags,
     ))
       LowStock._(rows[value.coffee.id]!, value),
   ];
@@ -55,6 +57,11 @@ List<LowStock> lowStock({
 int? frozenAtRoastAge(FrozenPortion portion, DateTime? roastDate) =>
     rules.frozenAtRoastAge(stockPortionFacts(portion), roastDate);
 double? unfrozenGrams(CoffeeLot lot) => rules.unfrozenGrams(stockLotFacts(lot));
+int bagDoses(Iterable<CoffeeLot> lots, double dose) => lots.fold<int>(
+  0,
+  (count, lot) => count + (((unfrozenGrams(lot) ?? 0) / dose) + 1e-9).floor(),
+);
+
 Map<String, double> frozenGramsByCoffee(
   List<CoffeeLot> lots,
   List<FrozenPortion> portions,

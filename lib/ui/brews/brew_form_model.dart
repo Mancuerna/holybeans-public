@@ -151,14 +151,34 @@ class BrewFormModel extends ChangeNotifier {
     onGrinders: _grindersChanged,
     onWaterProfiles: _waterProfilesChanged,
     onRecipients: _recipientsChanged,
+    historicalLotId: existing?.lotId,
     needsPortions: (id) =>
         existing != null &&
         existing!.stockReviewPending != true &&
         (editDoseSource || id != existing!.lotId),
     onLots: (rows, preferred) {
-      lotId = rows.any((lot) => lot.id == preferred)
+      if (existing != null &&
+          existing!.coffeeId == coffeeId &&
+          existing!.lotId == null &&
+          preferred == null) {
+        lotId = null;
+        return;
+      }
+      final eligible = rows
+          .where(
+            (l) =>
+                existing?.lotId == l.id ||
+                initialFrozenSource?.lotId == l.id ||
+                rows.length == 1 ||
+                l.remainingGrams == null ||
+                l.remainingGrams! > 0,
+          )
+          .toList();
+      lotId = eligible.any((lot) => lot.id == preferred)
           ? preferred
-          : rows.firstOrNull?.id;
+          : eligible.length == 1
+          ? eligible.single.id
+          : null;
     },
   )..addListener(_notify);
   late final toolSelection = BrewToolsModel(
@@ -330,60 +350,6 @@ class BrewFormModel extends ChangeNotifier {
 
   void _notify() {
     if (!_disposed) notifyListeners();
-  }
-
-  void _start({
-    String? initialCoffeeId,
-    String? initialLotId,
-    String? initialMethodId,
-  }) {
-    _aimAt(existing ?? seed);
-    _repeatedRecipientId = existing == null && repeat
-        ? seed?.recipientId
-        : null;
-    _recipientChosen = existing != null || _repeatedRecipientId != null;
-    recipient = historicalRecipient;
-    if (recipient != null && !recipient!.isPortafilter) {
-      draft.fillJugTotal(recipient!.emptyGrams);
-    }
-    methodId = existing?.methodId ?? initialMethodId ?? seed?.methodId;
-    waterProfileId =
-        existing?.waterProfileId ?? (repeat ? seed?.waterProfileId : null);
-    isPreGround = existing?.isPreGround ?? seed?.isPreGround ?? false;
-    grinderId = isPreGround ? null : existing?.grinderId ?? seed?.grinderId;
-    if (selectedPreset case final details?) {
-      _applyPresetEquipment(details);
-    }
-    final preferred = existing?.coffeeId ?? seed?.coffeeId ?? initialCoffeeId;
-    coffeeId = coffees.any((coffee) => coffee.id == preferred)
-        ? preferred
-        : repeat
-        ? null
-        : coffees.firstOrNull?.id;
-    catalogs.prepareLots(loading: coffeeId != null);
-
-    _watchPresets();
-    _subscriptions.add(
-      settings.watchHidden().listen((hidden) {
-        hiddenFields = hidden;
-        _notify();
-      }),
-    );
-    draft.jugTotal.addListener(() => draft.applyTare(jugGrams));
-
-    if (_fresh && methodId != null) {
-      unawaited(_applyMethodMemory(methodId!));
-    }
-    if (isNew) unawaited(_loadDialIn());
-    unawaited(_loadSavedTools());
-    _watchCatalogs();
-    unawaited(_loadProfileSuggestions());
-    if (coffeeId != null) {
-      _loadLots(
-        coffeeId!,
-        preferred: existing?.lotId ?? seed?.lotId ?? initialLotId,
-      );
-    }
   }
 
   Future<void> _loadDialIn() =>
@@ -695,6 +661,13 @@ class BrewFormModel extends ChangeNotifier {
     final method = selectedMethod;
     final coffee = coffeeId;
     if (coffee == null || method == null || busy) return null;
+    if (lots.length > 1 &&
+        lotId == null &&
+        (existing == null ||
+            existing!.lotId != null ||
+            existing!.coffeeId != coffee)) {
+      return null;
+    }
     final grinder = grinders.where((row) => row.id == grinderId).firstOrNull;
     final grinderName = isPreGround
         ? null

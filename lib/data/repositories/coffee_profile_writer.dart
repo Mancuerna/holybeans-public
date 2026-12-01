@@ -99,6 +99,24 @@ class CoffeeProfileWriter {
       throw StateError('Inventory profile editing requires one active lot');
     }
     final lot = activeLots.single;
+    await editLot(
+      lot,
+      roastDate: roastDate,
+      initialGrams: initialGrams,
+      remainingGrams: remainingGrams,
+      updateRemainingStock: updateRemainingStock,
+    );
+  }
+
+  Future<void> editLot(
+    CoffeeLot lot, {
+    required String? roastDate,
+    required double? initialGrams,
+    double? remainingGrams,
+    bool updateRemainingStock = false,
+  }) async {
+    final coffeeId = lot.coffeeId;
+    final lotId = lot.id;
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
     final quantityChanged = initialGrams != lot.initialGrams;
     if (!quantityChanged &&

@@ -18,6 +18,7 @@ part 'app_database.g.dart';
 part 'brew_equipment_names.dart';
 part 'cafe_tables.dart';
 part 'cupping_tables.dart';
+part 'favorite_brews_migration.dart';
 part 'piston_tables.dart';
 part 'recipient_migration.dart';
 part 'roaster_registry.dart';
@@ -79,6 +80,10 @@ class CoffeeComponents extends Table {
 }
 
 class CoffeeLots extends Table {
+  /// New purchases carry their own price, including an unknown price.
+  /// Earlier lots share the historical amount recorded on their coffee.
+  BoolColumn get separatePurchase => boolean().nullable()();
+  IntColumn get purchasePriceCents => integer().nullable()();
   TextColumn get id => text()();
   TextColumn get coffeeId =>
       text().references(Coffees, #id, onDelete: KeyAction.restrict)();
@@ -553,7 +558,7 @@ class AppDatabase extends _$AppDatabase {
   late final $BrewsTable displayBrews = _BrewDisplayRows(this);
 
   /// The schema this version of the app writes.
-  static const currentSchema = 41;
+  static const currentSchema = 42;
 
   /// Where the journal lives.
   static Future<File> file() async {
@@ -640,6 +645,17 @@ class AppDatabase extends _$AppDatabase {
                 schema.waterProfiles,
                 schema.waterProfiles.recipeJson,
               );
+            },
+            from41To42: (m, schema) async {
+              await m.addColumn(
+                schema.coffeeLots,
+                schema.coffeeLots.separatePurchase,
+              );
+              await m.addColumn(
+                schema.coffeeLots,
+                schema.coffeeLots.purchasePriceCents,
+              );
+              await backfillBagPrices();
             },
             from40To41: (m, schema) async {
               await m.addColumn(schema.coffees, schema.coffees.mixedAtMs);
@@ -756,44 +772,15 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 
-  /// Brews marked as favourite or best brew in BeanConqueror before
-  /// favourites existed here, kept in their imported JSON.
-  Future<void> _favoritesFromBeanconqueror() async {
-    final rows = await customSelect('''
-      SELECT b.id, b.coffee_id, b.method_id, b.rating, b.brewed_at_ms,
-          p.raw_json
-        FROM brews b
-        JOIN import_records r
-          ON r.local_id = b.id AND r.source = 'beanconqueror' AND r.kind = 'brew'
-        JOIN legacy_payloads p ON p.import_record_id = r.id
-        WHERE b.method_id IS NOT NULL
-    ''').get();
-    final candidates = <FavoriteCandidate>[];
-    for (final row in rows) {
-      final Object? json;
-      try {
-        json = jsonDecode(row.read<String>('raw_json'));
-      } on FormatException {
-        continue;
-      }
-      if (json is! Map) continue;
-      final best = json['best_brew'] == true;
-      if (!best && json['favourite'] != true) continue;
-      candidates.add((
-        id: row.read<String>('id'),
-        coffeeId: row.read<String>('coffee_id'),
-        methodId: row.read<String>('method_id'),
-        best: best,
-        rating: row.readNullable<double>('rating'),
-        brewedAtMs: row.read<int>('brewed_at_ms'),
-      ));
-    }
-    for (final id in pickFavorites(candidates)) {
-      await customUpdate(
-        'UPDATE brews SET is_favorite = 1 WHERE id = ?',
-        variables: [Variable.withString(id)],
-        updates: {brews},
-      );
-    }
-  }
+  /// Only a single historical lot can inherit the exact purchase amount.
+  /// The original coffee value remains the basis for unattributed older brews.
+  Future<void> backfillBagPrices() => customStatement('''
+    UPDATE coffee_lots SET purchase_price_cents = (
+      SELECT paid_price_cents FROM coffees WHERE coffees.id = coffee_lots.coffee_id
+    ) WHERE coffee_id IN (
+      SELECT coffee_id FROM coffee_lots GROUP BY coffee_id HAVING COUNT(*) = 1
+    ) AND EXISTS (
+      SELECT 1 FROM coffees WHERE coffees.id = coffee_lots.coffee_id AND paid_price_cents >= 0
+    )
+  ''');
 }

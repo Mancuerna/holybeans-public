@@ -105,17 +105,25 @@ class _BqWriter {
       [for (final name in names) ?photos[name]].take(8).toList();
 
   /// The lot brews of [coffeeId] draw from: the one imported with it, or
-  /// for beans imported earlier, their first lot.
+  /// for beans imported earlier, the historical lot, excluding subsequent purchases.
   Future<String?> lotOf(String coffeeId) async {
     if (_lotOfCoffee[coffeeId] case final lot?) return lot;
-    final first =
+    final candidates =
         await (_database.select(_database.coffeeLots)
-              ..where((row) => row.coffeeId.equals(coffeeId))
-              ..orderBy([(row) => OrderingTerm(expression: row.createdAtMs)])
-              ..limit(1))
-            .getSingleOrNull();
-    if (first != null) _lotOfCoffee[coffeeId] = first.id;
-    return first?.id;
+              ..where(
+                (row) =>
+                    row.coffeeId.equals(coffeeId) &
+                    (row.separatePurchase.isNull() |
+                        row.separatePurchase.equals(false)),
+              )
+              ..limit(2))
+            .get();
+    if (candidates.length > 1) {
+      throw StateError('Multiple historical bags match the imported bean');
+    }
+    final original = candidates.singleOrNull;
+    if (original != null) _lotOfCoffee[coffeeId] = original.id;
+    return original?.id;
   }
 
   /// Adds the methods not reused and their tools; returns how many methods
@@ -315,6 +323,7 @@ class _BqWriter {
         id: lotId,
         coffeeId: id,
         roastDate: Value(lot.roastDate),
+        purchasePriceCents: Value(coffee.paidPriceCents),
         purchaseDate: Value(lot.purchaseDate),
         openedDate: Value(lot.openedDate),
         initialGrams: Value(lot.initialGrams),

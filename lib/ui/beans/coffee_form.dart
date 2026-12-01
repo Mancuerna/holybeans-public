@@ -323,7 +323,22 @@ class _CoffeeFormState extends State<CoffeeForm> {
   ];
 
   List<Widget> _inventoryFields(AppLocalizations s) {
-    final singleBag = widget.existing == null || widget.lots.length <= 1;
+    final singleBag = widget.existing == null || model.profileInventory;
+    final restDays = TextFormField(
+      key: const ValueKey('coffee-rest-days'),
+      controller: model.restDays,
+      keyboardType: TextInputType.number,
+      decoration: InputDecoration(
+        labelText: s.restDays,
+        helperText: s.restDaysHint,
+      ),
+      validator: (value) {
+        final text = value?.trim() ?? '';
+        if (text.isEmpty) return null;
+        final days = int.tryParse(text);
+        return days == null || days < 0 || days > 365 ? s.invalidNumber : null;
+      },
+    );
     final price = TextFormField(
       controller: model.paidPrice,
       inputFormatters: [decimalInputFormatter],
@@ -337,6 +352,7 @@ class _CoffeeFormState extends State<CoffeeForm> {
     );
     return [
       _originEditor(context, s),
+      if (!singleBag) restDays,
       if (singleBag) ...[
         // Side by side only on wide screens: on a phone the date, its clear
         // button and the long labels need the full width.
@@ -366,23 +382,7 @@ class _CoffeeFormState extends State<CoffeeForm> {
               ),
             ),
           ),
-          TextFormField(
-            key: const ValueKey('coffee-rest-days'),
-            controller: model.restDays,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: s.restDays,
-              helperText: s.restDaysHint,
-            ),
-            validator: (value) {
-              final text = value?.trim() ?? '';
-              if (text.isEmpty) return null;
-              final days = int.tryParse(text);
-              return days == null || days < 0 || days > 365
-                  ? s.invalidNumber
-                  : null;
-            },
-          ),
+          restDays,
         ),
         // What was bought and what it cost, read together.
         FieldPair(
@@ -391,7 +391,7 @@ class _CoffeeFormState extends State<CoffeeForm> {
           price,
         ),
       ],
-      if (widget.existing != null && widget.lots.length == 1)
+      if (widget.existing != null && singleBag && widget.lots.length == 1)
         numberField(
           context,
           model.currentGrams,
@@ -402,7 +402,8 @@ class _CoffeeFormState extends State<CoffeeForm> {
         Text(s.inventoryStartsFresh),
       if (widget.existing != null && widget.lots.length > 1)
         Text(s.inventoryMultiLotReadOnly),
-      if (!singleBag) price,
+      if (!singleBag && !widget.lots.any((l) => l.separatePurchase == true))
+        price,
       if (_pricePerKg case final pricePerKg?)
         ListTile(
           contentPadding: EdgeInsets.zero,

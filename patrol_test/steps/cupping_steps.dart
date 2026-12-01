@@ -4,6 +4,7 @@ import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/domain/cupping.dart';
 import 'package:holybeans/main.dart';
+import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/cupping/cupping_page.dart';
 import 'package:patrol/patrol.dart';
@@ -21,6 +22,15 @@ Future<void> checkCupping(
     initialGrams: 250,
   );
   final lot = (await r.coffeeLots(coffee)).single.id;
+  final second = await r.coffees.saveBag(
+    coffee,
+    requestId: 'cupping-second',
+    roastDate: null,
+    purchaseDate: null,
+    grams: 100,
+    priceCents: 500,
+  );
+  final bags = [lot, second];
   final g = await r.createGrinder(name: 'Patrol grinder');
   final w = await r.createWaterProfile(name: 'Patrol water');
   await $.pumpWidgetAndSettle(
@@ -58,6 +68,10 @@ Future<void> checkCupping(
     await $.scrollUntilVisible(finder: field);
     await $.tap(field);
     await $.tap(find.text('Patrol cupping').last);
+    final source = find.byKey(ValueKey('cupping-source-$i'));
+    await $.scrollUntilVisible(finder: source);
+    await $.tap(source);
+    await $.tap(find.textContaining(bagCode(bags[i])).last);
   }
   await $.takeNativeScreenshot('cupping-cup-stock-setup');
   await $.tap(find.byKey(const ValueKey('cupping-pour')));
@@ -65,6 +79,10 @@ Future<void> checkCupping(
   await $.takeNativeScreenshot('cupping-infusion-start');
   await $.platformAutomator.android.pressBack();
   await $.waitUntilVisible(find.text('Cupping sessions'));
+  final recorded = CuppingDraft.fromJson(
+    (await r.cuppingSession(saved.id))!.draftJson,
+  );
+  expect(recorded.cups.map((cup) => cup.lotId), bags);
   await r.discardCuppingDraft(saved.id);
   // Seed elapsed infusion, so the real-device test does not wait four minutes.
   final now = DateTime.now().millisecondsSinceEpoch;
@@ -72,7 +90,7 @@ Future<void> checkCupping(
       CuppingDraft(
           cups: [
             for (var i = 0; i < 2; i++)
-              CuppingCupDraft(coffeeId: coffee, lotId: lot)
+              CuppingCupDraft(coffeeId: coffee, lotId: recorded.cups[i].lotId)
                 ..rating = 8
                 ..scores = [1, 2, 3, 4, 5],
           ],
@@ -101,7 +119,8 @@ Future<void> checkCupping(
   await $.tap(find.byKey(const ValueKey('cupping-finish')));
   await $.waitUntilVisible(find.text('Cupping saved'));
   expect(await r.allBrews(), hasLength(2));
-  expect((await r.coffeeLot(lot))!.remainingGrams, 228);
+  expect((await r.coffeeLot(lot))!.remainingGrams, 239);
+  expect((await r.coffeeLot(second))!.remainingGrams, 89);
   final links = await r.cuppingCups(id);
   expect((await r.brew(links[0].brewId))!.waterProfileId, w);
   expect((await r.brew(links[1].brewId))!.waterProfileId, null);

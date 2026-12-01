@@ -14,12 +14,14 @@ extension StockAdjustmentOperations on JournalRepository {
     required String coffeeId,
     required String reason,
     required double grams,
+    String? lotId,
     String? frozenPortionId,
     String? notes,
   }) => stockEdits.adjustStock(
     coffeeId: coffeeId,
     reason: reason,
     grams: grams,
+    lotId: lotId,
     frozenPortionId: frozenPortionId,
     notes: notes,
   );

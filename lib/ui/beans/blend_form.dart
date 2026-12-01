@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/archive_dialog.dart';
+import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
@@ -193,7 +194,11 @@ class _BlendFormState extends State<_BlendForm> {
                     title: Text(widget.coffees[l.coffeeId]!.name),
                     subtitle: Text(
                       [
-                        if (l.roastDate != null) l.roastDate!,
+                        if (lots.where((b) => b.coffeeId == l.coffeeId).length >
+                            1)
+                          bagLabel(l, s)
+                        else if (l.roastDate != null)
+                          l.roastDate!,
                         formatGrams(l.remainingGrams!, locale),
                       ].join(' · '),
                     ),

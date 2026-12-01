@@ -17,8 +17,9 @@ import 'package:share_plus/share_plus.dart';
 Future<void> showBeanTransferSheet(
   BuildContext context,
   JournalRead actions,
-  Coffee coffee,
-) async {
+  Coffee coffee, {
+  CoffeeLot? bag,
+}) async {
   final repository = actions.queries;
   final s = AppLocalizations.of(context);
   final SharedBean card;
@@ -26,7 +27,10 @@ Future<void> showBeanTransferSheet(
     card = sharedBeanFromCoffee(
       coffee,
       await repository.coffeeComponents(coffee.id),
-      await repository.coffeeLots(coffee.id),
+      (await repository.watchLots().first)
+          .where((l) => l.coffeeId == coffee.id)
+          .toList(),
+      selected: bag,
     );
   } catch (error, stack) {
     reportError(error, stack);

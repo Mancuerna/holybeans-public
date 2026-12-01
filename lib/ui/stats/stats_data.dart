@@ -90,6 +90,13 @@ class StatsData {
     0,
     (sum, bag) => sum + bag.grams,
   );
+  late final averagePurchasePricePerKg = boughtGrams > 0
+      ? bought
+                .where((bag) => bag.grams > 0)
+                .fold<double>(0, (total, bag) => total + bag.price) *
+            1000 /
+            boughtGrams
+      : null;
   late final ratedValues = [
     for (final value in values)
       if (value.costPerCup != null && value.averageRating != null) value,
@@ -149,6 +156,7 @@ class StatsData {
     values,
     spent,
     boughtGrams,
+    averagePurchasePricePerKg,
     ratedValues,
     bestValues,
     costRatingMinimum,

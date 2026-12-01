@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/coffee_freshness.dart';
 import 'package:holybeans/data/repositories/journal_data.dart';
+import 'package:holybeans/data/repositories/stock.dart';
 import 'package:holybeans/domain/coffee_freshness.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/beans/freshness_widgets.dart';
 
 typedef FreshnessRequest = ({
@@ -41,6 +43,7 @@ class LiveFreshnessSection extends StatefulWidget {
     required this.methods,
     required this.frozenAge,
     this.now,
+    this.portions = const [],
   });
   final JournalData data;
   final Coffee coffee;
@@ -49,11 +52,13 @@ class LiveFreshnessSection extends StatefulWidget {
   final List<BrewMethod> methods;
   final int? frozenAge;
   final DateTime? now;
+  final List<FrozenPortion> portions;
   @override
   State<LiveFreshnessSection> createState() => _LiveFreshnessSectionState();
 }
 
 class _LiveFreshnessSectionState extends State<LiveFreshnessSection> {
+  String? selectedBagId;
   late final stream = widget.data.reads?.watchAnalytics(ratedOnly: true);
   @override
   Widget build(BuildContext context) => StreamBuilder<List<Brew>>(
@@ -64,18 +69,56 @@ class _LiveFreshnessSectionState extends State<LiveFreshnessSection> {
         return Text(AppLocalizations.of(context).dataError);
       }
       if (!snapshot.hasData) return const LinearProgressIndicator();
-      return _CalculatedFreshness(
+      final multiple = widget.lots.length > 1;
+      final selected = multiple
+          ? widget.lots.where((l) => l.id == selectedBagId).firstOrNull ??
+                referenceFreshnessBag(widget.lots) ??
+                widget.lots.first
+          : null;
+      final calculation = _CalculatedFreshness(
         request: (
           coffee: widget.coffee,
-          lots: widget.lots,
+          lots: selected == null ? widget.lots : [selected],
           allLots: widget.allLots,
           coffees: widget.data.coffees,
           brews: stream == null ? widget.data.brews : snapshot.data!,
           components: widget.data.components,
           methods: widget.methods,
-          frozenAge: widget.frozenAge,
+          frozenAge: selected == null
+              ? widget.frozenAge
+              : CoffeeStock(
+                  lots: [selected],
+                  portions: widget.portions,
+                ).frozenOnlyAge,
           now: DateUtils.dateOnly(widget.now ?? DateTime.now()),
         ),
+      );
+      if (selected == null) return calculation;
+      final s = AppLocalizations.of(context);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InputDecorator(
+            decoration: InputDecoration(labelText: s.freshness),
+            child: DropdownButton<String>(
+              key: const ValueKey('freshness-bag'),
+              value: selected.id,
+              isExpanded: true,
+              items: [
+                for (final lot in widget.lots)
+                  DropdownMenuItem(
+                    value: lot.id,
+                    child: Text(bagLabel(lot, s)),
+                  ),
+              ],
+              onChanged: (id) => setState(() => selectedBagId = id),
+            ),
+          ),
+          if (selected.roastDate == null)
+            Text(s.freshnessCalendarNoDate)
+          else
+            calculation,
+        ],
       );
     },
   );

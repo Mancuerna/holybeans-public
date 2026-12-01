@@ -35,14 +35,10 @@ CoffeeYear coffeeYearFromJournal({
   List<CoffeeLot> lots = const [],
 }) {
   final prices = pricePerKgByCoffee(coffees, lots);
-  // Invalid imported weights must not make an otherwise unknown price usable.
-  for (final lot in lots) {
-    if (lot.initialGrams == null ||
-        !lot.initialGrams!.isFinite ||
-        lot.initialGrams! < 0) {
-      prices.remove(lot.coffeeId);
-    }
-  }
+  final blends = {
+    for (final c in coffees)
+      if (c.mixedAtMs != null) c.id,
+  };
   return CoffeeYear(
     year: year,
     now: now,
@@ -68,7 +64,11 @@ CoffeeYear coffeeYearFromJournal({
     ],
     methods: [for (final method in methods) (id: method.id, name: method.name)],
     pricePerKg: prices,
-    purchases: yearPurchases(lots, prices),
+    brewLots: {for (final brew in brews) brew.id: brew.lotId},
+    purchases: yearPurchases(
+      lots.where((l) => !blends.contains(l.coffeeId)).toList(),
+      prices,
+    ),
   );
 }
 
@@ -81,9 +81,15 @@ List<YearPurchase> yearPurchases(
       (
         coffeeId: lot.coffeeId,
         atMs: purchaseDate(lot).millisecondsSinceEpoch,
-        euros: prices[lot.coffeeId] == null || lot.initialGrams == null
-            ? null
-            : prices[lot.coffeeId]! * lot.initialGrams! / 1000,
+        euros: switch ((
+          prices is BagPrices ? prices.paidCents[lot.id] : null,
+          sourcePrice(prices, lot.coffeeId, lot.id),
+          lot.initialGrams,
+        )) {
+          (final cents?, _, _) => cents / 100,
+          (_, final rate?, final grams?) => rate * grams / 1000,
+          _ => null,
+        },
         estimatedDate: DateTime.tryParse(lot.purchaseDate ?? '') == null,
       ),
 ];

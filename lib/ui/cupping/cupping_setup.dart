@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/core/decimal_format.dart';
 import 'package:holybeans/domain/cupping.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/brews/coffee_picker.dart';
 import 'package:holybeans/ui/core/form_widgets.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
@@ -274,7 +275,7 @@ class CuppingCupSetup extends StatelessWidget {
               double.infinity,
             );
       sources['lot:${lot.id}'] =
-          '${lots.length > 1 ? "${i + 1}. " : ""}${fresh == null ? s.cuppingUnknownStock : s.cuppingFresh(n.format(fresh))}';
+          '${lots.length > 1 ? "${bagLabel(lot, s)} · " : ""}${fresh == null ? s.cuppingUnknownStock : s.cuppingFresh(n.format(fresh))}';
       for (final p in model.portions.where(
         (p) => p.lotId == lot.id && p.remainingGrams > 0,
       )) {

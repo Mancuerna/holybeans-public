@@ -96,39 +96,45 @@ void main() {
     expect(data.costs.totalEuros, 40);
   });
 
-  test('unknown or invalid costs stay unknown, explicit zero counts', () {
-    final data = review(
-      coffees: [
-        yearCoffee('a', paidPriceCents: 0),
-        yearCoffee('unknown'),
-        yearCoffee('weight', paidPriceCents: 1200),
-        yearCoffee('invalid', paidPriceCents: -50),
-      ],
-      lots: [
-        yearLot('a'),
-        yearLot('unknown', coffee: 'unknown'),
-        yearLot('weight', coffee: 'weight', grams: null),
-        yearLot('invalid', coffee: 'invalid'),
-      ],
-      brews: [
-        yearBrew('free', now, dose: 15),
-        yearBrew('missing-dose', now),
-        yearBrew('bad-dose', now, dose: -1),
-        yearBrew('infinite', now, dose: double.infinity),
-        yearBrew('unknown', now, coffee: 'unknown', dose: 15),
-      ],
-    );
-    expect(data.costs.purchasedCoffees, 4);
-    expect(data.costs.costedCoffees, 1);
-    expect(data.costs.totalEuros, 0);
-    expect(data.costs.cups.single.brew.id, 'free');
-    expect(data.costs.cups.single.euros, 0);
-    expect(moneyStoriesFor(data), contains(YearStory.spending));
-    expect(review(coffees: [yearCoffee('a')]).costs.costedCoffees, 0);
-    for (final grams in [double.nan, double.infinity, -1.0]) {
-      expect(review(lots: [yearLot('a', grams: grams)]).costs.costedCoffees, 0);
-    }
-  });
+  test(
+    'known spend survives missing weight while cup cost requires weight',
+    () {
+      final data = review(
+        coffees: [
+          yearCoffee('a', paidPriceCents: 0),
+          yearCoffee('unknown'),
+          yearCoffee('weight', paidPriceCents: 1200),
+          yearCoffee('invalid', paidPriceCents: -50),
+        ],
+        lots: [
+          yearLot('a'),
+          yearLot('unknown', coffee: 'unknown'),
+          yearLot('weight', coffee: 'weight', grams: null),
+          yearLot('invalid', coffee: 'invalid'),
+        ],
+        brews: [
+          yearBrew('free', now, dose: 15),
+          yearBrew('missing-dose', now),
+          yearBrew('bad-dose', now, dose: -1),
+          yearBrew('infinite', now, dose: double.infinity),
+          yearBrew('unknown', now, coffee: 'unknown', dose: 15),
+        ],
+      );
+      expect(data.costs.purchasedCoffees, 4);
+      expect(data.costs.costedCoffees, 2);
+      expect(data.costs.totalEuros, 12);
+      expect(data.costs.cups.single.brew.id, 'free');
+      expect(data.costs.cups.single.euros, 0);
+      expect(moneyStoriesFor(data), contains(YearStory.spending));
+      expect(review(coffees: [yearCoffee('a')]).costs.costedCoffees, 0);
+      for (final grams in [double.nan, double.infinity, -1.0]) {
+        expect(
+          review(lots: [yearLot('a', grams: grams)]).costs.costedCoffees,
+          0,
+        );
+      }
+    },
+  );
 
   test('fallback dates are disclosed and future purchases excluded', () {
     final data = review(

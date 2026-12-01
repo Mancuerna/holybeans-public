@@ -183,7 +183,12 @@ List<CoffeeValue> coffeeValues(
         () {
           final costs = [
             for (final brew in brews)
-              ?brewCost(brew.coffeeId, brew.doseGrams, pricePerKg),
+              ?brewCost(
+                brew.coffeeId,
+                brew.doseGrams,
+                pricePerKg,
+                lotId: brew.lotId,
+              ),
           ];
           final ratings = [for (final brew in brews) ?brew.rating];
           return CoffeeValue(
@@ -240,15 +245,22 @@ List<Purchase> purchases(
   Iterable<StatsLot> lots,
   Map<String, double> pricePerKg, {
   DateTime? from,
-}) => [
-  for (final lot in lots)
-    if ((pricePerKg[lot.coffeeId], lot.initialGrams) case (
-      final price?,
-      final grams?,
-    ))
-      if (from == null || !statsDay(purchaseDate(lot)).isBefore(statsDay(from)))
-        (date: purchaseDate(lot), price: price * grams / 1000, grams: grams),
-];
+}) {
+  final purchases = <Purchase>[];
+  for (final lot in lots) {
+    final date = purchaseDate(lot);
+    if (from != null && statsDay(date).isBefore(statsDay(from))) continue;
+    final grams = lot.initialGrams;
+    final cents = pricePerKg is BagPrices ? pricePerKg.paidCents[lot.id] : null;
+    final rate = sourcePrice(pricePerKg, lot.coffeeId, lot.id);
+    if (cents != null) {
+      purchases.add((date: date, price: cents / 100, grams: grams ?? 0));
+    } else if (grams != null && rate != null) {
+      purchases.add((date: date, price: grams * rate / 1000, grams: grams));
+    }
+  }
+  return purchases;
+}
 
 /// A roaster's average price per kilo over the bags with a price.
 class RoasterPrice {
@@ -274,7 +286,7 @@ List<RoasterPrice> pricePerKgByRoaster(
   final names = <String, String>{};
   for (final lot in lots) {
     final roaster = roasterOf[lot.coffeeId]?.trim() ?? '';
-    final price = pricePerKg[lot.coffeeId];
+    final price = sourcePrice(pricePerKg, lot.coffeeId, lot.id);
     final weight = lot.initialGrams;
     if (roaster.isEmpty || price == null || weight == null || weight <= 0) {
       continue;

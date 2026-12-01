@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:holybeans/domain/calendar_days.dart';
 import 'package:holybeans/domain/coffee_countries.dart';
 import 'package:holybeans/domain/freshness.dart';
@@ -46,7 +48,7 @@ Map<String, double> pricePerKgByCoffee(
   final unknown = <String>{};
   for (final lot in lots) {
     final grams = lot.initialGrams;
-    if (grams == null) {
+    if (grams == null || !grams.isFinite || grams < 0) {
       unknown.add(lot.coffeeId);
     } else {
       bought[lot.coffeeId] = (bought[lot.coffeeId] ?? 0) + grams;
@@ -62,13 +64,33 @@ Map<String, double> pricePerKgByCoffee(
   };
 }
 
+/// Coffee averages for summaries, with exact bag and pre-purchase rates for cups.
+class BagPrices extends MapView<String, double> {
+  BagPrices(super.averages, this.byLot, this.historical, this.paidCents);
+  final Map<String, double?> byLot;
+  final Map<String, double> historical;
+  final Map<String, int?> paidCents;
+}
+
+double? sourcePrice(
+  Map<String, double> prices,
+  String coffeeId,
+  String? lotId,
+) {
+  if (prices is BagPrices) {
+    return lotId == null ? prices.historical[coffeeId] : prices.byLot[lotId];
+  }
+  return prices[coffeeId];
+}
+
 /// Cost of [dose] grams of [coffeeId], or null without a dose or price.
 double? brewCost(
   String coffeeId,
   double? dose,
-  Map<String, double> pricePerKg,
-) {
-  final price = pricePerKg[coffeeId];
+  Map<String, double> pricePerKg, {
+  String? lotId,
+}) {
+  final price = sourcePrice(pricePerKg, coffeeId, lotId);
   return dose == null || price == null ? null : dose * price / 1000;
 }
 
@@ -293,7 +315,7 @@ class BrewStats {
 
     final costs = [
       for (final brew in inRange)
-        ?brewCost(brew.coffeeId, brew.doseGrams, pricePerKg),
+        ?brewCost(brew.coffeeId, brew.doseGrams, pricePerKg, lotId: brew.lotId),
     ];
 
     return BrewStats._(

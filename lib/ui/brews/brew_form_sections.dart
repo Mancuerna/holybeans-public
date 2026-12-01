@@ -135,14 +135,21 @@ class BrewChoiceSection extends StatelessWidget {
         DropdownButtonFormField<String>(
           key: ValueKey('${model.coffeeId ?? ''}-${model.lotId ?? ''}'),
           initialValue: model.lotId,
+          validator: (id) =>
+              id == null &&
+                  (model.existing == null ||
+                      model.existing!.lotId != null ||
+                      model.existing!.coffeeId != model.coffeeId)
+              ? s.chooseBag
+              : null,
           isExpanded: true,
           decoration: InputDecoration(labelText: s.inventoryLot),
           items: [
-            for (final (index, lot) in model.lots.indexed)
+            for (final lot in model.lots)
               DropdownMenuItem(
                 value: lot.id,
                 child: Text(
-                  inventoryLotLabel(lot, index + 1, s),
+                  inventoryLotLabel(lot, s),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),

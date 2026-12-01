@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/database/app_database.dart';
@@ -17,6 +17,33 @@ void main() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     verifier = SchemaVerifier(GeneratedHelper());
   });
+
+  test(
+    'schema 41 keeps historical allocations and signed balances intact',
+    () async {
+      final old = await verifier.schemaAt(41);
+      final raw = old.rawDatabase;
+      raw.execute(
+        "INSERT INTO coffees(id,name,roaster,paid_price_cents,created_at_ms,updated_at_ms) VALUES('c','Coffee','R',1200,1,1)",
+      );
+      raw.execute(
+        "INSERT INTO coffee_lots(id,coffee_id,initial_grams,remaining_grams,overdraw_grams,created_at_ms,updated_at_ms) VALUES('a','c',250,0,2,1,1),('b','c',NULL,NULL,NULL,2,2)",
+      );
+      raw.execute(
+        "INSERT INTO stock_adjustments(id,operation_id,coffee_id,lot_id,reason,previous_grams,resulting_grams,created_at_ms) VALUES('g','op','c','a','gift',4,0,1)",
+      );
+      final db = AppDatabase.forTesting(old.newConnection());
+      addTearDown(db.close);
+      await verifier.migrateAndValidate(db, 42);
+      final lots = await db.select(db.coffeeLots).get();
+      expect(lots.map((l) => l.id), ['a', 'b']);
+      expect(lots.map((l) => l.separatePurchase), [null, null]);
+      expect(lots.first.overdrawGrams, 2);
+      expect(lots.last.remainingGrams, isNull);
+      expect((await db.select(db.coffees).getSingle()).paidPriceCents, 1200);
+      expect((await db.select(db.stockAdjustments).getSingle()).lotId, 'a');
+    },
+  );
 
   test('the latest dump matches the current tables', () async {
     final db = AppDatabase.forTesting(
@@ -50,6 +77,7 @@ void main() {
     38,
     39,
     40,
+    41,
   ]) {
     test(
       'dumped schema $from migrates to exactly the current schema',

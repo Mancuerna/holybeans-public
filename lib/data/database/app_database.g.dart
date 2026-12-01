@@ -6491,6 +6491,30 @@ class $CoffeeLotsTable extends CoffeeLots
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $CoffeeLotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _separatePurchaseMeta = const VerificationMeta(
+    'separatePurchase',
+  );
+  @override
+  late final GeneratedColumn<bool> separatePurchase = GeneratedColumn<bool>(
+    'separate_purchase',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("separate_purchase" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _purchasePriceCentsMeta =
+      const VerificationMeta('purchasePriceCents');
+  @override
+  late final GeneratedColumn<int> purchasePriceCents = GeneratedColumn<int>(
+    'purchase_price_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
@@ -6626,6 +6650,8 @@ class $CoffeeLotsTable extends CoffeeLots
   );
   @override
   List<GeneratedColumn> get $columns => [
+    separatePurchase,
+    purchasePriceCents,
     id,
     coffeeId,
     roastDate,
@@ -6651,6 +6677,24 @@ class $CoffeeLotsTable extends CoffeeLots
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('separate_purchase')) {
+      context.handle(
+        _separatePurchaseMeta,
+        separatePurchase.isAcceptableOrUnknown(
+          data['separate_purchase']!,
+          _separatePurchaseMeta,
+        ),
+      );
+    }
+    if (data.containsKey('purchase_price_cents')) {
+      context.handle(
+        _purchasePriceCentsMeta,
+        purchasePriceCents.isAcceptableOrUnknown(
+          data['purchase_price_cents']!,
+          _purchasePriceCentsMeta,
+        ),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -6761,6 +6805,14 @@ class $CoffeeLotsTable extends CoffeeLots
   CoffeeLot map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return CoffeeLot(
+      separatePurchase: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}separate_purchase'],
+      ),
+      purchasePriceCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}purchase_price_cents'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -6819,6 +6871,10 @@ class $CoffeeLotsTable extends CoffeeLots
 }
 
 class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
+  /// New purchases carry their own price, including an unknown price.
+  /// Earlier lots share the historical amount recorded on their coffee.
+  final bool? separatePurchase;
+  final int? purchasePriceCents;
   final String id;
   final String coffeeId;
   final String? roastDate;
@@ -6835,6 +6891,8 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   final int updatedAtMs;
   final int? archivedAtMs;
   const CoffeeLot({
+    this.separatePurchase,
+    this.purchasePriceCents,
     required this.id,
     required this.coffeeId,
     this.roastDate,
@@ -6851,6 +6909,12 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (!nullToAbsent || separatePurchase != null) {
+      map['separate_purchase'] = Variable<bool>(separatePurchase);
+    }
+    if (!nullToAbsent || purchasePriceCents != null) {
+      map['purchase_price_cents'] = Variable<int>(purchasePriceCents);
+    }
     map['id'] = Variable<String>(id);
     map['coffee_id'] = Variable<String>(coffeeId);
     if (!nullToAbsent || roastDate != null) {
@@ -6884,6 +6948,12 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
 
   CoffeeLotsCompanion toCompanion(bool nullToAbsent) {
     return CoffeeLotsCompanion(
+      separatePurchase: separatePurchase == null && nullToAbsent
+          ? const Value.absent()
+          : Value(separatePurchase),
+      purchasePriceCents: purchasePriceCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(purchasePriceCents),
       id: Value(id),
       coffeeId: Value(coffeeId),
       roastDate: roastDate == null && nullToAbsent
@@ -6921,6 +6991,8 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return CoffeeLot(
+      separatePurchase: serializer.fromJson<bool?>(json['separatePurchase']),
+      purchasePriceCents: serializer.fromJson<int?>(json['purchasePriceCents']),
       id: serializer.fromJson<String>(json['id']),
       coffeeId: serializer.fromJson<String>(json['coffeeId']),
       roastDate: serializer.fromJson<String?>(json['roastDate']),
@@ -6939,6 +7011,8 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'separatePurchase': serializer.toJson<bool?>(separatePurchase),
+      'purchasePriceCents': serializer.toJson<int?>(purchasePriceCents),
       'id': serializer.toJson<String>(id),
       'coffeeId': serializer.toJson<String>(coffeeId),
       'roastDate': serializer.toJson<String?>(roastDate),
@@ -6955,6 +7029,8 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   }
 
   CoffeeLot copyWith({
+    Value<bool?> separatePurchase = const Value.absent(),
+    Value<int?> purchasePriceCents = const Value.absent(),
     String? id,
     String? coffeeId,
     Value<String?> roastDate = const Value.absent(),
@@ -6968,6 +7044,12 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
     int? updatedAtMs,
     Value<int?> archivedAtMs = const Value.absent(),
   }) => CoffeeLot(
+    separatePurchase: separatePurchase.present
+        ? separatePurchase.value
+        : this.separatePurchase,
+    purchasePriceCents: purchasePriceCents.present
+        ? purchasePriceCents.value
+        : this.purchasePriceCents,
     id: id ?? this.id,
     coffeeId: coffeeId ?? this.coffeeId,
     roastDate: roastDate.present ? roastDate.value : this.roastDate,
@@ -6989,6 +7071,12 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   );
   CoffeeLot copyWithCompanion(CoffeeLotsCompanion data) {
     return CoffeeLot(
+      separatePurchase: data.separatePurchase.present
+          ? data.separatePurchase.value
+          : this.separatePurchase,
+      purchasePriceCents: data.purchasePriceCents.present
+          ? data.purchasePriceCents.value
+          : this.purchasePriceCents,
       id: data.id.present ? data.id.value : this.id,
       coffeeId: data.coffeeId.present ? data.coffeeId.value : this.coffeeId,
       roastDate: data.roastDate.present ? data.roastDate.value : this.roastDate,
@@ -7025,6 +7113,8 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   @override
   String toString() {
     return (StringBuffer('CoffeeLot(')
+          ..write('separatePurchase: $separatePurchase, ')
+          ..write('purchasePriceCents: $purchasePriceCents, ')
           ..write('id: $id, ')
           ..write('coffeeId: $coffeeId, ')
           ..write('roastDate: $roastDate, ')
@@ -7043,6 +7133,8 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
 
   @override
   int get hashCode => Object.hash(
+    separatePurchase,
+    purchasePriceCents,
     id,
     coffeeId,
     roastDate,
@@ -7060,6 +7152,8 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is CoffeeLot &&
+          other.separatePurchase == this.separatePurchase &&
+          other.purchasePriceCents == this.purchasePriceCents &&
           other.id == this.id &&
           other.coffeeId == this.coffeeId &&
           other.roastDate == this.roastDate &&
@@ -7075,6 +7169,8 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
 }
 
 class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
+  final Value<bool?> separatePurchase;
+  final Value<int?> purchasePriceCents;
   final Value<String> id;
   final Value<String> coffeeId;
   final Value<String?> roastDate;
@@ -7089,6 +7185,8 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
   final Value<int?> archivedAtMs;
   final Value<int> rowid;
   const CoffeeLotsCompanion({
+    this.separatePurchase = const Value.absent(),
+    this.purchasePriceCents = const Value.absent(),
     this.id = const Value.absent(),
     this.coffeeId = const Value.absent(),
     this.roastDate = const Value.absent(),
@@ -7104,6 +7202,8 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
     this.rowid = const Value.absent(),
   });
   CoffeeLotsCompanion.insert({
+    this.separatePurchase = const Value.absent(),
+    this.purchasePriceCents = const Value.absent(),
     required String id,
     required String coffeeId,
     this.roastDate = const Value.absent(),
@@ -7122,6 +7222,8 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
        createdAtMs = Value(createdAtMs),
        updatedAtMs = Value(updatedAtMs);
   static Insertable<CoffeeLot> custom({
+    Expression<bool>? separatePurchase,
+    Expression<int>? purchasePriceCents,
     Expression<String>? id,
     Expression<String>? coffeeId,
     Expression<String>? roastDate,
@@ -7137,6 +7239,9 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (separatePurchase != null) 'separate_purchase': separatePurchase,
+      if (purchasePriceCents != null)
+        'purchase_price_cents': purchasePriceCents,
       if (id != null) 'id': id,
       if (coffeeId != null) 'coffee_id': coffeeId,
       if (roastDate != null) 'roast_date': roastDate,
@@ -7154,6 +7259,8 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
   }
 
   CoffeeLotsCompanion copyWith({
+    Value<bool?>? separatePurchase,
+    Value<int?>? purchasePriceCents,
     Value<String>? id,
     Value<String>? coffeeId,
     Value<String?>? roastDate,
@@ -7169,6 +7276,8 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
     Value<int>? rowid,
   }) {
     return CoffeeLotsCompanion(
+      separatePurchase: separatePurchase ?? this.separatePurchase,
+      purchasePriceCents: purchasePriceCents ?? this.purchasePriceCents,
       id: id ?? this.id,
       coffeeId: coffeeId ?? this.coffeeId,
       roastDate: roastDate ?? this.roastDate,
@@ -7188,6 +7297,12 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (separatePurchase.present) {
+      map['separate_purchase'] = Variable<bool>(separatePurchase.value);
+    }
+    if (purchasePriceCents.present) {
+      map['purchase_price_cents'] = Variable<int>(purchasePriceCents.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -7233,6 +7348,8 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
   @override
   String toString() {
     return (StringBuffer('CoffeeLotsCompanion(')
+          ..write('separatePurchase: $separatePurchase, ')
+          ..write('purchasePriceCents: $purchasePriceCents, ')
           ..write('id: $id, ')
           ..write('coffeeId: $coffeeId, ')
           ..write('roastDate: $roastDate, ')
@@ -24681,6 +24798,8 @@ typedef $$CoffeeComponentsTableProcessedTableManager =
       PrefetchHooks Function({bool coffeeId})
     >;
 typedef $$CoffeeLotsTableCreateCompanionBuilder = CoffeeLotsCompanion Function({
+  Value<bool?> separatePurchase,
+  Value<int?> purchasePriceCents,
   required String id,
   required String coffeeId,
   Value<String?> roastDate,
@@ -24696,6 +24815,8 @@ typedef $$CoffeeLotsTableCreateCompanionBuilder = CoffeeLotsCompanion Function({
   Value<int> rowid,
 });
 typedef $$CoffeeLotsTableUpdateCompanionBuilder = CoffeeLotsCompanion Function({
+  Value<bool?> separatePurchase,
+  Value<int?> purchasePriceCents,
   Value<String> id,
   Value<String> coffeeId,
   Value<String?> roastDate,
@@ -24820,6 +24941,16 @@ class $$CoffeeLotsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<bool> get separatePurchase => $composableBuilder(
+    column: $table.separatePurchase,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get purchasePriceCents => $composableBuilder(
+    column: $table.purchasePriceCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -25008,6 +25139,16 @@ class $$CoffeeLotsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<bool> get separatePurchase => $composableBuilder(
+    column: $table.separatePurchase,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get purchasePriceCents => $composableBuilder(
+    column: $table.purchasePriceCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -25096,6 +25237,16 @@ class $$CoffeeLotsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<bool> get separatePurchase => $composableBuilder(
+    column: $table.separatePurchase,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get purchasePriceCents => $composableBuilder(
+    column: $table.purchasePriceCents,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -25305,6 +25456,8 @@ class $$CoffeeLotsTableTableManager
               $$CoffeeLotsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<bool?> separatePurchase = const Value.absent(),
+                Value<int?> purchasePriceCents = const Value.absent(),
                 Value<String> id = const Value.absent(),
                 Value<String> coffeeId = const Value.absent(),
                 Value<String?> roastDate = const Value.absent(),
@@ -25319,6 +25472,8 @@ class $$CoffeeLotsTableTableManager
                 Value<int?> archivedAtMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CoffeeLotsCompanion(
+                separatePurchase: separatePurchase,
+                purchasePriceCents: purchasePriceCents,
                 id: id,
                 coffeeId: coffeeId,
                 roastDate: roastDate,
@@ -25335,6 +25490,8 @@ class $$CoffeeLotsTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<bool?> separatePurchase = const Value.absent(),
+                Value<int?> purchasePriceCents = const Value.absent(),
                 required String id,
                 required String coffeeId,
                 Value<String?> roastDate = const Value.absent(),
@@ -25349,6 +25506,8 @@ class $$CoffeeLotsTableTableManager
                 Value<int?> archivedAtMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CoffeeLotsCompanion.insert(
+                separatePurchase: separatePurchase,
+                purchasePriceCents: purchasePriceCents,
                 id: id,
                 coffeeId: coffeeId,
                 roastDate: roastDate,

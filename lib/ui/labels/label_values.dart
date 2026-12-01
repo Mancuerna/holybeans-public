@@ -2,6 +2,7 @@ import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/domain/freshness.dart';
 import 'package:holybeans/domain/label_template.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
@@ -37,6 +38,7 @@ Map<String, String> coffeeLabelValues({
   }.join(', ');
   return {
     'coffee': coffee.name,
+    'bag_code': lot == null ? '' : bagCode(lot.id),
     'roaster': coffee.roaster,
     'country': parts((c) => c.country),
     'region': parts((c) => c.region),
@@ -62,6 +64,7 @@ Map<String, String> coffeeLabelValues({
 
 Map<String, String> labelTagNames(AppLocalizations s, LabelKind kind) => {
   'coffee': s.beanName,
+  'bag_code': s.bag,
   'roaster': s.roaster,
   'country': s.country,
   'region': s.region,

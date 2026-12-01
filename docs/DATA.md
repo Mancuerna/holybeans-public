@@ -1,8 +1,8 @@
 # Data and compatibility
 
 HolyBeans stores its journal in SQLite through Drift. Photos are stored as files
-and included in exported ZIP backups. The current database schema is **41** and
-the current backup format is **39**. Historical database migrations from schema
+and included in exported ZIP backups. The current database schema is **42** and
+the current backup format is **40**. Historical database migrations from schema
 19 and backup readers from version 5 must remain compatible.
 
 `lib/data/database/` defines tables and migrations. `drift_schemas/` contains
@@ -14,6 +14,20 @@ relationships between coffees, brews, inventory and related records.
 collections, validation and restoration. Restoring a backup replaces the local
 journal after confirmation; importing BeanConqueror is a separate flow that adds
 records and avoids duplicate imports.
+
+Each physical bag is a coffee lot. Additional purchases have a separate price
+in cents, including zero for a gift or null for unknown. A single historical
+lot inherits its coffee's exact price. Multiple historical lots retain the
+shared amount on the coffee and use their combined purchased weight for
+estimates. Adding a bag excludes its weight from the historical price
+calculation. Existing lot IDs, signed balances, frozen portions and adjustments
+survive upgrades and restores.
+
+Buying another bag of an archived coffee reactivates the coffee. Previously
+archived brews retain their archive dates and can be restored individually.
+Explicitly restoring a coffee still restores the brews archived along with it.
+When several bags are active, the freshness detail lets the user choose a bag
+and calculates its age using its own roast date and freezer history.
 
 Bag-end blends have their own coffee and lot. Each source stock adjustment
 records the destination lot and a snapshot of the source roast date. The

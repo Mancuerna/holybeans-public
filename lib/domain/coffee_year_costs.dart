@@ -1,3 +1,4 @@
+import 'package:holybeans/domain/brew_stats.dart' show sourcePrice;
 import 'package:holybeans/domain/coffee_year_inputs.dart';
 
 typedef YearPurchase = ({
@@ -18,6 +19,7 @@ class CoffeeYearCosts {
     required List<YearBrew> brews,
     required List<YearPurchase> purchases,
     required Map<String, double> pricePerKg,
+    Map<String, String?> brewLots = const {},
   }) {
     bool inYear(int ms) {
       final date = DateTime.fromMillisecondsSinceEpoch(ms);
@@ -53,7 +55,7 @@ class CoffeeYearCosts {
     for (final brew in brews.where((b) => inYear(b.brewedAtMs))) {
       brewCount++;
       final dose = brew.doseGrams;
-      final price = pricePerKg[brew.coffeeId];
+      final price = sourcePrice(pricePerKg, brew.coffeeId, brewLots[brew.id]);
       if (dose == null ||
           !dose.isFinite ||
           dose <= 0 ||

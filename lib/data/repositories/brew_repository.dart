@@ -215,6 +215,18 @@ class BrewRepository {
         throw ArgumentError('Recipient use does not match catalog');
       }
       final lot = await _writer.brewLot(input.lotId, input.coffeeId);
+      if (lot?.archivedAtMs != null && lot?.id != previous?.lotId) {
+        throw StateError('Archived bag cannot supply a new brew');
+      }
+      if (input.lotId == null &&
+          (previous == null ||
+              previous.coffeeId != input.coffeeId ||
+              previous.lotId != null)) {
+        final active = await _records.coffeeLots(input.coffeeId);
+        if (active.any((l) => l.separatePurchase == true)) {
+          throw StateError('Select a bag for this brew');
+        }
+      }
       final catalog = await _writer.brewCatalog(input, previous);
       if (input.equipmentPresetId case final presetId?) {
         final details = await EquipmentPresetRepository(database).get(presetId);

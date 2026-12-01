@@ -6,6 +6,7 @@ import 'package:holybeans/data/repositories/stock.dart';
 import 'package:holybeans/domain/freeze_plan.dart';
 import 'package:holybeans/domain/journal_codes.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/beans/freeze_portions_fields.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/form_widgets.dart';
@@ -67,7 +68,10 @@ class _FreezeFormState extends State<_FreezeForm> {
   final formKey = GlobalKey<FormState>();
   late String? lotId =
       widget.existing?.lotId ??
-      widget.lots.where((lot) => (unfrozenGrams(lot) ?? 0) > 0).firstOrNull?.id;
+      widget.lots
+          .where((lot) => (unfrozenGrams(lot) ?? 0) > 0)
+          .singleOrNull
+          ?.id;
   late final grams = TextEditingController(
     text: widget.existing == null
         ? ''
@@ -176,6 +180,7 @@ class _FreezeFormState extends State<_FreezeForm> {
   /// Which bag to freeze from, when the coffee has more than one; bags
   /// with nothing left to freeze cannot be chosen.
   Widget _lotField(AppLocalizations s) => DropdownButtonFormField<String>(
+    key: const ValueKey('freeze-bag'),
     initialValue: lotId,
     isExpanded: true,
     decoration: InputDecoration(labelText: s.inventoryLot),
@@ -186,7 +191,7 @@ class _FreezeFormState extends State<_FreezeForm> {
           enabled: (unfrozenGrams(widget.lots[index]) ?? 0) > 0,
           child: Text(
             [
-              s.inventoryItem(index + 1),
+              bagLabel(widget.lots[index], s),
               if (unfrozenGrams(widget.lots[index]) case final g?)
                 formatGrams(g, regionalLocale.toString()),
             ].join(', '),

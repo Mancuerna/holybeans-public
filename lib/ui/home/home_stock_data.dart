@@ -50,12 +50,19 @@ HomeStockData homeStockData(JournalData data, List<FrozenPortion> portions) {
           }
           return second.createdAtMs.compareTo(first.createdAtMs);
         });
+  final activeBags = <String, List<CoffeeLot>>{};
+  for (final lot in data.lots) {
+    if (lot.archivedAtMs == null) {
+      activeBags.putIfAbsent(lot.coffeeId, () => []).add(lot);
+    }
+  }
   final low = lowStock(
     coffees: data.coffees,
     brews: data.brews,
     freshGrams: freshByCoffee,
     frozenGrams: frozenByCoffee,
     typicalDoses: data.overview?.doses,
+    dosesFromBags: (id, dose) => bagDoses(activeBags[id] ?? const [], dose),
   );
   final brewsByCoffee = <String, List<Brew>>{};
   for (final brew in activeBrews) {

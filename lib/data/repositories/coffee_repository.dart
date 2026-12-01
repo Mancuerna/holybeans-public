@@ -13,8 +13,10 @@ import 'package:holybeans/domain/flavor_notes.dart';
 import 'package:holybeans/domain/web_link.dart';
 import 'package:uuid/uuid.dart';
 
+part 'coffee_bag_writer.dart';
+
 /// Coffee profiles, imported cards and their associated inventory entries.
-class CoffeeRepository {
+class CoffeeRepository with _CoffeeBagWriter {
   CoffeeRepository(
     this.database,
     this._freezer,
@@ -22,10 +24,14 @@ class CoffeeRepository {
     this._profile,
     this._records,
   );
+  @override
   final AppDatabase database;
+  @override
   final FreezerRepository _freezer;
   final PhotoRepository _photos;
+  @override
   final CoffeeProfileWriter _profile;
+  @override
   final JournalRecordQueries _records;
   final Uuid _uuid = const Uuid();
 
@@ -68,6 +74,9 @@ class CoffeeRepository {
       final lots = await (database.select(
         database.coffeeLots,
       )..where((row) => row.coffeeId.equals(id))).get();
+      if (lots.any((lot) => lot.separatePurchase == true)) {
+        throw StateError('Coffee has recorded bag purchases');
+      }
       for (final lot in lots) {
         await (database.delete(
           database.frozenPortions,
@@ -305,6 +314,7 @@ class CoffeeRepository {
               id: _uuid.v4(),
               coffeeId: coffeeId,
               roastDate: roastDate,
+              purchasePriceCents: paidPriceCents,
               initialGrams: initialGrams,
               remainingGrams: initialGrams,
               createdAtMs: now,
@@ -389,6 +399,14 @@ class CoffeeRepository {
         ? null
         : normalizeCoffeeComponents(originComponents);
     await database.transaction(() async {
+      final separate =
+          await (database.select(database.coffeeLots)
+                ..where(
+                  (l) =>
+                      l.coffeeId.equals(id) & l.separatePurchase.equals(true),
+                )
+                ..limit(1))
+              .getSingleOrNull();
       final updated =
           await (database.update(
             database.coffees,
@@ -397,7 +415,9 @@ class CoffeeRepository {
               name: Value(name.trim()),
               roaster: Value(roaster.trim()),
               notes: Value(trimOrNull(notes)),
-              paidPriceCents: Value(paidPriceCents),
+              paidPriceCents: separate == null
+                  ? Value(paidPriceCents)
+                  : const Value.absent(),
               roastLevel: updateRoastLevel
                   ? Value(roastLevel)
                   : const Value.absent(),
@@ -428,6 +448,20 @@ class CoffeeRepository {
         );
       }
 
+      if (separate == null) {
+        final historical =
+            await (database.select(database.coffeeLots)
+                  ..where((l) => l.coffeeId.equals(id))
+                  ..limit(2))
+                .get();
+        if (historical.length == 1) {
+          await (database.update(
+            database.coffeeLots,
+          )..where((l) => l.id.equals(historical.single.id))).write(
+            CoffeeLotsCompanion(purchasePriceCents: Value(paidPriceCents)),
+          );
+        }
+      }
       if (cleanComponents != null) {
         await _replaceCoffeeComponents(id, cleanComponents);
       } else if (updateOrigin) {

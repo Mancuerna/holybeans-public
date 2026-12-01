@@ -86,6 +86,50 @@ void main() {
     );
   });
 
+  test('reimporting an edited BeanConqueror brew keeps a local second bag and its inventory', () async {
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    final repo = JournalRepository(db);
+    final firstExport = BeanconquerorArchive.read(zip());
+    await repo.importBeanconqueror(
+      planBeanconquerorImport(
+        firstExport,
+        await repo.beanconquerorJournal(),
+        now: DateTime.utc(2026),
+      ),
+    );
+    final brew = (await repo.allBrews()).firstWhere(
+      (b) => b.methodName == 'Lelit Bianca',
+    );
+    final originalLot = brew.lotId!;
+    await repo.coffees.saveBag(
+      brew.coffeeId,
+      requestId: 'local-second',
+      grams: 300,
+      priceCents: 1700,
+      roastDate: null,
+      purchaseDate: null,
+      reactivate: true,
+    );
+    final source = exportJson();
+    final shot = (source['BREWS'] as List).first as Map;
+    shot['brew_beverage_quantity'] = 42.9;
+    final edited = BeanconquerorArchive.read(
+      Uint8List.fromList(utf8.encode(jsonEncode(source))),
+    );
+    final plan = planBeanconquerorImport(
+      edited,
+      await repo.beanconquerorJournal(),
+      now: DateTime.utc(2026, 12),
+    );
+    await repo.importBeanconqueror(plan);
+    final saved = (await repo.brew(brew.id))!;
+    expect(saved.lotId, originalLot);
+    expect((await repo.coffeeLot('local-second'))!.remainingGrams, 300);
+    expect((await repo.coffeeLot('local-second'))!.purchasePriceCents, 1700);
+    expect((await repo.coffee(brew.coffeeId))!.archivedAtMs, isNull);
+  });
+
   test('an import adds everything once and keeps the originals', () async {
     final database = memoryDatabase();
     addTearDown(database.close);
