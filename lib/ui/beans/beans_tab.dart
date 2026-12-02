@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/data/repositories/bean_exchange.dart';
 import 'package:holybeans/domain/bean_roaster_groups.dart';
 import 'package:holybeans/domain/freshness_order.dart';
 import 'package:holybeans/domain/list_options.dart';
@@ -9,6 +10,7 @@ import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/bean_card.dart';
 import 'package:holybeans/ui/beans/bean_list_data.dart';
 import 'package:holybeans/ui/beans/roaster_group_header.dart';
+import 'package:holybeans/ui/beans/share_bean_file.dart';
 import 'package:holybeans/ui/core/journal_search_toolbar.dart';
 import 'package:holybeans/ui/core/page_layout.dart';
 import 'package:holybeans/ui/core/swipe_actions.dart';
@@ -49,6 +51,45 @@ class _BeansTabState extends State<BeansTab> {
   (JournalData, List<FrozenPortion>)? _listKey;
   late BeanListData _aggregates;
 
+  Set<String>? _selected;
+  bool _sharing = false;
+
+  void _toggleSelection(String id) => setState(() {
+    final selected = _selected ??= {};
+    if (!selected.remove(id)) selected.add(id);
+  });
+
+  Future<void> _shareSelected() async {
+    final selected = _selected!;
+    setState(() => _sharing = true);
+    try {
+      final data = widget.data;
+      final cards = [
+        for (final coffee in data.coffees)
+          if (selected.contains(coffee.id))
+            sharedBeanFromCoffee(coffee, data.componentsOf(coffee.id), [
+              for (final lot in data.lots)
+                if (lot.coffeeId == coffee.id) lot,
+            ]),
+      ];
+      if (await shareBeanFile(context, cards, 'HolyBeans.$beanFileExtension') &&
+          mounted) {
+        setState(() => _selected = null);
+      }
+    } catch (error, stack) {
+      reportError(error, stack);
+      if (mounted) {
+        showOperationError(
+          context,
+          error,
+          AppLocalizations.of(context).shareFailed,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
   ListOptions get options => widget.options;
   bool get archivedTab => widget.tabs.index == 2;
   bool get frozenTab => widget.tabs.index == 1;
@@ -82,6 +123,9 @@ class _BeansTabState extends State<BeansTab> {
   @override
   void didUpdateWidget(BeansTab oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.data.coffees != widget.data.coffees && _selected != null) {
+      _selected!.retainAll(widget.data.coffees.map((coffee) => coffee.id));
+    }
     if (oldWidget.tabs != widget.tabs) {
       oldWidget.tabs.removeListener(_onTabChanged);
       widget.tabs.addListener(_onTabChanged);
@@ -192,6 +236,24 @@ class _BeansTabState extends State<BeansTab> {
               Tab(child: Text('$label (${counts[index]})', maxLines: 1)),
           ],
         ),
+        if (_selected case final selected?)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              IconButton(
+                tooltip: s.cancel,
+                icon: const Icon(Icons.close),
+                onPressed: _sharing
+                    ? null
+                    : () => setState(() => _selected = null),
+              ),
+              TextButton.icon(
+                onPressed: selected.isEmpty || _sharing ? null : _shareSelected,
+                icon: const Icon(Icons.ios_share_rounded),
+                label: Text('${s.share} (${selected.length})'),
+              ),
+            ],
+          ),
         Expanded(child: _beanList(context, visible, query)),
       ],
     );
@@ -326,6 +388,8 @@ class _BeansTabState extends State<BeansTab> {
           checked: options.beansByRoaster,
           child: Text(s.beansViewRoasters),
         ),
+        if (_selected == null)
+          PopupMenuItem(value: 3, child: Text(s.selectCoffees)),
         const PopupMenuDivider(),
         CheckedPopupMenuItem(
           key: const ValueKey('bean-density-toggle'),
@@ -334,13 +398,19 @@ class _BeansTabState extends State<BeansTab> {
           child: Text(s.compactCards),
         ),
       ],
-      onSelected: (value) => _change(
-        value == 2
-            ? archivedTab
-                  ? options.copyWith(archivedBeansCompact: !compact)
-                  : options.copyWith(beansCompact: !compact)
-            : options.copyWith(beansByRoaster: value == 1),
-      ),
+      onSelected: (value) {
+        if (value == 3) {
+          setState(() => _selected = {});
+          return;
+        }
+        _change(
+          value == 2
+              ? archivedTab
+                    ? options.copyWith(archivedBeansCompact: !compact)
+                    : options.copyWith(beansCompact: !compact)
+              : options.copyWith(beansByRoaster: value == 1),
+        );
+      },
     );
   }
 
@@ -435,6 +505,16 @@ class _BeansTabState extends State<BeansTab> {
 
   Widget _coffeeCard(Coffee coffee) {
     final s = AppLocalizations.of(context);
+    if (_selected case final selected?) {
+      return Card(
+        child: CheckboxListTile(
+          value: selected.contains(coffee.id),
+          title: Text(coffee.name),
+          subtitle: coffee.roaster.isEmpty ? null : Text(coffee.roaster),
+          onChanged: _sharing ? null : (_) => _toggleSelection(coffee.id),
+        ),
+      );
+    }
     return SwipeActions(
       id: coffee.id,
       // Right brews with an available bean; left archives it, or
@@ -462,6 +542,7 @@ class _BeansTabState extends State<BeansTab> {
         data: widget.data,
         actions: actions,
         compact: compact,
+        onSelect: () => _toggleSelection(coffee.id),
       ),
     );
   }

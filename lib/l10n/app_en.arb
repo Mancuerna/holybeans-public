@@ -236,6 +236,8 @@
   "hideArchivedBrews": "Hide archived",
   "shareText": "Share brew",
   "shareFields": "Shared fields",
+  "selectCoffees": "Select coffees",
+  "beanFileTooLarge": "The file is too large. Select fewer coffees and try again.",
   "share": "Share",
   "shareFailed": "Could not share",
   "noShareFields": "Select at least one field.",

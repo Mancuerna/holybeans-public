@@ -30,11 +30,13 @@ class BeanCard extends StatelessWidget {
     required this.data,
     required this.actions,
     this.compact = true,
+    required this.onSelect,
   });
 
   final Coffee coffee;
   final JournalData data;
   final JournalActions actions;
+  final VoidCallback onSelect;
   final bool compact;
 
   // A new coffee settles like a bag on the scale: its stock runs up to
@@ -48,12 +50,18 @@ class BeanCard extends StatelessWidget {
       return SettleIn.open(
         reveal,
         compact
-            ? _CompactBeanCard(facts: facts, data: data, actions: actions)
+            ? _CompactBeanCard(
+                facts: facts,
+                data: data,
+                actions: actions,
+                onSelect: onSelect,
+              )
             : _InformativeBeanCard(
                 facts: facts,
                 data: data,
                 actions: actions,
                 fill: fill,
+                onSelect: onSelect,
               ),
       );
     },
@@ -128,6 +136,7 @@ class _BeanFacts {
 class _CompactBeanCard extends StatelessWidget {
   const _CompactBeanCard({
     required this.facts,
+    required this.onSelect,
     required this.data,
     required this.actions,
   });
@@ -135,6 +144,7 @@ class _CompactBeanCard extends StatelessWidget {
   final _BeanFacts facts;
   final JournalData data;
   final JournalActions actions;
+  final VoidCallback onSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -172,9 +182,8 @@ class _CompactBeanCard extends StatelessWidget {
     ];
     return Card(
       key: ValueKey('bean-card-${coffee.id}'),
-      // Holding it edits the bean, like Edit in its menu.
       child: Semantics(
-        onLongPressHint: AppLocalizations.of(context).editBean,
+        onLongPressHint: AppLocalizations.of(context).selectCoffees,
         child: ListTile(
           title: Row(
             children: [
@@ -249,7 +258,7 @@ class _CompactBeanCard extends StatelessWidget {
             actions: actions,
           ),
           onTap: () => actions.navigation.showCoffeeDetails(coffee, data),
-          onLongPress: () => actions.navigation.addCoffee(coffee),
+          onLongPress: onSelect,
         ),
       ),
     );
@@ -259,6 +268,7 @@ class _CompactBeanCard extends StatelessWidget {
 class _InformativeBeanCard extends StatelessWidget {
   const _InformativeBeanCard({
     required this.facts,
+    required this.onSelect,
     required this.data,
     required this.actions,
     required this.fill,
@@ -267,6 +277,7 @@ class _InformativeBeanCard extends StatelessWidget {
   final _BeanFacts facts;
   final JournalData data;
   final JournalActions actions;
+  final VoidCallback onSelect;
 
   /// How far the stock has run up while the card settles.
   final double fill;
@@ -289,13 +300,12 @@ class _InformativeBeanCard extends StatelessWidget {
     final flavor = coffee.flavorProfile;
     return Card(
       key: ValueKey('bean-card-${coffee.id}'),
-      // Holding it edits the bean, like Edit in its menu.
       child: Semantics(
-        onLongPressHint: AppLocalizations.of(context).editBean,
+        onLongPressHint: AppLocalizations.of(context).selectCoffees,
         child: InkWell(
           customBorder: theme.cardTheme.shape,
           onTap: () => actions.navigation.showCoffeeDetails(coffee, data),
-          onLongPress: () => actions.navigation.addCoffee(coffee),
+          onLongPress: onSelect,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             child: Column(
@@ -559,7 +569,12 @@ class _BeanFactChips extends StatelessWidget {
     if (chips.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 10),
-      child: Wrap(spacing: 16, runSpacing: 6, children: chips),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: chips,
+      ),
     );
   }
 }

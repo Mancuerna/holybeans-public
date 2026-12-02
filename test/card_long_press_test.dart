@@ -3,7 +3,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/main.dart';
-import 'package:holybeans/ui/beans/coffee_form.dart';
 import 'package:holybeans/ui/brews/brew_form.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 
@@ -63,7 +62,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
   });
 
-  testWidgets('a long press on a bean card opens it to edit, in both '
+  testWidgets('a long press selects a bean for sharing, in both '
       'densities', (tester) async {
     final semantics = tester.ensureSemantics();
     final database = memoryDatabase();
@@ -101,17 +100,18 @@ void main() {
       while (node != null && node.hintOverrides?.onLongPressHint == null) {
         node = node.parent;
       }
-      expect(node?.hintOverrides?.onLongPressHint, 'Edit bean');
+      expect(node?.hintOverrides?.onLongPressHint, 'Select coffees');
 
       await tester.longPress(card);
       await tester.pumpAndSettle();
+      expect(find.text('Share (1)'), findsOneWidget);
       expect(
-        tester.widget<CoffeeForm>(find.byType(CoffeeForm)).existing?.id,
-        coffeeId,
+        tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+        isTrue,
       );
-      await tester.tap(find.text('Cancel').last);
+      await tester.tap(find.byTooltip('Cancel'));
       await tester.pumpAndSettle();
-      expect(find.byType(CoffeeForm), findsNothing);
+      expect(card, findsOneWidget);
     }
     semantics.dispose();
     await tester.pumpWidget(const SizedBox.shrink());
