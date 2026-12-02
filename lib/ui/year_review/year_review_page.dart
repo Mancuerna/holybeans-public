@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/services/photo_store.dart';
+import 'package:holybeans/data/services/year_review_reminders.dart';
 import 'package:holybeans/domain/coffee_year.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/year_review/year_review_data.dart';
 import 'package:holybeans/ui/year_review/year_review_details.dart';
 import 'package:holybeans/ui/year_review/year_review_money.dart';
@@ -147,6 +149,10 @@ class _YearReviewPageState extends State<YearReviewPage> {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
+    final reminders = context
+        .getInheritedWidgetOfExactType<AppServicesScope>()
+        ?.services
+        .reminders;
     final review = _review;
     if (review == null) {
       return Scaffold(
@@ -208,15 +214,37 @@ class _YearReviewPageState extends State<YearReviewPage> {
             enabled: !updating && error == null,
             tooltip: s.yearReviewAbout,
             icon: const Icon(Icons.more_horiz),
-            onSelected: (value) {
+            onSelected: (value) async {
               if (value == 'about') {
-                showYearDetails(context, review);
+                await showYearDetails(context, review);
+              } else if (value == 'remind') {
+                var allowed = false;
+                try {
+                  allowed = await reminders!.requestPermission();
+                } catch (error, stack) {
+                  reportError(error, stack);
+                }
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      allowed
+                          ? s.yearReviewPermissionGranted
+                          : s.notificationsDenied,
+                    ),
+                  ),
+                );
               } else {
-                showYearMoney(context, review);
+                await showYearMoney(context, review);
               }
             },
             itemBuilder: (_) => [
               PopupMenuItem(value: 'about', child: Text(s.yearReviewAbout)),
+              if (reminders is YearReviewReminders)
+                PopupMenuItem(
+                  value: 'remind',
+                  child: Text(s.yearReviewAllowReminder),
+                ),
               if (moneyStoriesFor(review).isNotEmpty)
                 PopupMenuItem(value: 'money', child: Text(s.yearReviewMoney)),
             ],

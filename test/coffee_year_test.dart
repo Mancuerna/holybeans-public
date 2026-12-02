@@ -21,6 +21,16 @@ void main() {
     components: components,
     methods: yearMethods,
   );
+  test('streak counts local calendar days, skipping repeat cups', () {
+    final year = review([
+      yearBrew('a', DateTime(2026, 3, 28, 22)),
+      yearBrew('b', DateTime(2026, 3, 29, 8)),
+      yearBrew('c', DateTime(2026, 3, 29, 16)),
+      yearBrew('d', DateTime(2026, 3, 30, 8)),
+      yearBrew('e', DateTime(2026, 4, 2)),
+    ]);
+    expect(year.longestStreak, 3);
+  });
   test('calendar dates include archived/imported entries, exclude future', () {
     final data = review([
       yearBrew('before', DateTime(2025, 12, 31, 23, 59)),
@@ -152,7 +162,7 @@ void main() {
     expect(storiesFor(review([])), [YearStory.intro]);
   });
   test(
-    'seasonal invite opens Dec 25 through Jan 31, only for populated year',
+    'seasonal invite opens Dec 15 through Jan 31, only for populated year',
     () {
       final brews = [
         yearBrew('a', DateTime(2026)),
@@ -162,14 +172,14 @@ void main() {
       expect(
         seasonalCoffeeYear(
           brews.map((brew) => brew.brewedAtMs),
-          DateTime(2026, 12, 24, 23, 59),
+          DateTime(2026, 12, 14, 23, 59),
         ),
         isNull,
       );
       expect(
         seasonalCoffeeYear(
           brews.map((brew) => brew.brewedAtMs),
-          DateTime(2026, 12, 25),
+          DateTime(2026, 12, 15),
         ),
         2026,
       );
@@ -187,7 +197,7 @@ void main() {
         ),
         isNull,
       );
-      expect(seasonalCoffeeYear([], DateTime(2026, 12, 25)), isNull);
+      expect(seasonalCoffeeYear([], DateTime(2026, 12, 15)), isNull);
       expect(coffeeYears(brews.map((brew) => brew.brewedAtMs), now), [
         2026,
         2024,

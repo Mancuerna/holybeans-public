@@ -3,6 +3,7 @@ import 'dart:ui' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:holybeans/data/services/freeze_reminders.dart';
 import 'package:holybeans/data/services/reminder_id.dart';
+import 'package:holybeans/data/services/year_review_reminders.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -25,7 +26,8 @@ abstract class RateReminders {
 }
 
 /// [RateReminders] backed by flutter_local_notifications.
-class LocalRateReminders implements RateReminders, FreezeReminders {
+class LocalRateReminders
+    implements RateReminders, FreezeReminders, YearReviewReminders {
   LocalRateReminders._(this._plugin);
 
   final FlutterLocalNotificationsPlugin _plugin;
@@ -33,6 +35,10 @@ class LocalRateReminders implements RateReminders, FreezeReminders {
   @override
   Future<void> reconcileFreeze(List<FreezeNotice> wanted) =>
       AndroidFreezeReminders(_plugin).reconcile(wanted);
+
+  @override
+  Future<void> updateYearReview(YearReviewNotice? notice) =>
+      scheduleYearReview(_plugin, notice);
 
   static const _channel = AndroidNotificationDetails(
     'rate_reminders',

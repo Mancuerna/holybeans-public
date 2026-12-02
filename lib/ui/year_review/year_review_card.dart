@@ -4,6 +4,7 @@ import 'package:holybeans/domain/coffee_countries.dart';
 import 'package:holybeans/domain/coffee_year.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
+import 'package:holybeans/ui/year_review/year_review_poster.dart';
 import 'package:holybeans/ui/year_review/year_review_story.dart';
 import 'package:holybeans/ui/year_review/year_review_style.dart';
 import 'package:intl/intl.dart';
@@ -140,7 +141,15 @@ class YearStoryCard extends StatelessWidget {
           body.add(caption(s.yearReviewAlso));
           for (final rank in ranks.skip(1).take(2)) {
             body.add(const SizedBox(height: 8));
-            body.add(Text(rank.name, style: yearHeadline(24)));
+            body.add(
+              Row(
+                children: [
+                  Expanded(child: Text(rank.name, style: yearHeadline(24))),
+                  YearBadge(n(rank.count), filled: true),
+                ],
+              ),
+            );
+            body.add(const Divider(color: yearInk));
           }
         }
       case YearStory.best:
@@ -196,6 +205,13 @@ class YearStoryCard extends StatelessWidget {
         );
         body.add(const SizedBox(height: 24));
         body.add(_MonthBars(year: year));
+        body.add(const SizedBox(height: 18));
+        body.add(
+          YearBadge(
+            '${n(year.longestStreak)}  /  ${s.yearReviewStreak}',
+            filled: true,
+          ),
+        );
       case YearStory.expensiveCoffee:
       case YearStory.cheapCoffee:
         final price = story == YearStory.expensiveCoffee
@@ -242,6 +258,7 @@ class YearStoryCard extends StatelessWidget {
           ),
         );
       case YearStory.finalCard:
+        if (photo != null && !forExport) body.add(photo!);
         body.add(hero(n(year.count), s.yearReviewBrews));
         body.add(const SizedBox(height: 22));
         body.add(_YearTotals(year: year));
@@ -284,24 +301,7 @@ class YearStoryCard extends StatelessWidget {
         ...body,
       ],
     );
-    final header = Row(
-      children: [
-        const Icon(Icons.coffee_rounded, color: yearInk, size: 18),
-        const SizedBox(width: 8),
-        const Expanded(
-          child: Text(
-            'HOLYBEANS',
-            style: TextStyle(
-              color: yearInk,
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 2,
-            ),
-          ),
-        ),
-        Text('${year.year}', style: yearHeadline(22)),
-      ],
-    );
+    final header = YearPosterHeader(year: year.year, story: story);
     final footer = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -316,48 +316,33 @@ class YearStoryCard extends StatelessWidget {
         ),
       ],
     );
-    return YearBackdrop(
+    final insetContent = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+      child: content,
+    );
+    return ColoredBox(
       color: color,
-      art: story.index,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          24,
-          forExport ? 40 : 24,
-          24,
-          forExport ? 40 : 24,
-        ),
-        child: forExport
-            ? Column(
-                children: [
-                  header,
-                  const SizedBox(height: 22),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: SizedBox(width: 312, child: content),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  footer,
-                ],
-              )
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  header,
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 28),
-                    child: content,
-                  ),
-                  footer,
-                ],
+      child: Column(
+        mainAxisSize: forExport ? MainAxisSize.max : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          header,
+          if (forExport)
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: SizedBox(width: 360, child: insetContent),
               ),
+            )
+          else
+            insetContent,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
+            child: footer,
+          ),
+        ],
       ),
     );
   }

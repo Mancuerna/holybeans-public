@@ -90,6 +90,15 @@ class CoffeeYear {
       }
     }
     activeDays = days.length;
+    DateTime? expectedDay;
+    var run = 0;
+    for (final day in days) {
+      // Entries are chronological. Compare calendar dates across DST changes.
+      final tomorrow = DateTime(day.year, day.month, day.day + 1);
+      run = expectedDay == day ? run + 1 : 1;
+      if (run > longestStreak) longestStreak = run;
+      expectedDay = tomorrow;
+    }
     coffeeCount = beanCounts.length;
     monthlyCoffees = monthBeans.map((set) => set.length).toList();
     coffeeRanks = _rank(beanCounts, {
@@ -126,6 +135,7 @@ class CoffeeYear {
   final List<int> monthlyBrews = List.filled(12, 0);
   late final List<int> monthlyCoffees;
   late final int activeDays;
+  int longestStreak = 0;
   late final int coffeeCount;
   int knownDoses = 0;
   int coffeesWithOrigin = 0;
@@ -169,11 +179,14 @@ List<int> coffeeYears(Iterable<int> timestamps, DateTime now) => {
       DateTime.fromMillisecondsSinceEpoch(timestamp).year,
 }.toList()..sort((a, b) => b.compareTo(a));
 
-/// The seasonal invitation runs from December 25 through January 31.
+DateTime yearReviewReminderDate(int year) => DateTime(year, 12, 15, 10);
+
+/// The seasonal invitation runs from December 15 through January 31.
 /// All recorded years remain accessible from statistics throughout the year.
 int? seasonalCoffeeYear(Iterable<int> timestamps, DateTime now) {
   final local = now.toLocal();
-  final year = local.month == 12 && local.day >= 25
+  final year =
+      local.month == 12 && local.day >= yearReviewReminderDate(local.year).day
       ? local.year
       : local.month == 1
       ? local.year - 1

@@ -9,3 +9,6 @@ int reminderIdFor(String brewId) {
   }
   return hash;
 }
+
+/// Dedicated alarm for the annual review, outside the brew reminder range.
+const yearReviewReminderId = -0x80000000;

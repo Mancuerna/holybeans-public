@@ -17,6 +17,7 @@ import 'package:holybeans/data/repositories/stock.dart' show unfrozenGrams;
 import 'package:holybeans/data/repositories/stock_adjustment_repository.dart';
 import 'package:holybeans/data/services/freeze_reminders.dart';
 import 'package:holybeans/data/services/photo_store.dart';
+import 'package:holybeans/data/services/year_review_reminders.dart';
 import 'package:holybeans/domain/app_shortcut.dart';
 import 'package:holybeans/domain/bean_exchange.dart';
 import 'package:holybeans/domain/brew_parameters.dart';
@@ -48,6 +49,7 @@ import 'package:holybeans/ui/brews/share_template_exchange.dart';
 import 'package:holybeans/ui/brews/share_templates_page.dart';
 import 'package:holybeans/ui/cafes/cafes_page.dart';
 import 'package:holybeans/ui/core/app_services.dart';
+import 'package:holybeans/ui/core/brew_rows_loader.dart';
 import 'package:holybeans/ui/core/form_widgets.dart';
 import 'package:holybeans/ui/core/lazy_indexed_stack.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
@@ -72,7 +74,9 @@ import 'package:holybeans/ui/shell/journal_navigation_bar.dart';
 import 'package:holybeans/ui/shell/journal_view_model.dart';
 import 'package:holybeans/ui/shell/retained_journal_tab.dart';
 import 'package:holybeans/ui/shell/system_surfaces.dart';
+import 'package:holybeans/ui/shell/year_review_reminder_sync.dart';
 import 'package:holybeans/ui/stats/live_stats_page.dart';
+import 'package:holybeans/ui/year_review/year_review_page.dart';
 
 part 'journal_reminder_navigation.dart';
 
@@ -224,6 +228,7 @@ class _JournalShellState extends State<JournalShell>
     }
   }
 
+  YearReviewReminderSync? _yearReviewSync;
   FreezeReminderSync? _freezeSync;
   StreamSubscription<String>? _arrivals;
 
@@ -297,7 +302,7 @@ class _JournalShellState extends State<JournalShell>
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Shortcuts, widget and notice follow the app's language.
-    _freezeSync?.relabel(AppLocalizations.of(context));
+    _relabelReminders(AppLocalizations.of(context));
     surfaces.relabel(surfaceLabels(AppLocalizations.of(context)));
   }
 
@@ -305,10 +310,9 @@ class _JournalShellState extends State<JournalShell>
   void dispose() {
     historyFilters.dispose();
     unawaited(_arrivals?.cancel());
-    _freezeSync?.dispose();
+    _stopReminders();
     journal.dispose();
     backupCenter.dispose();
-    services.openRate?.removeListener(_openRateFromReminder);
     beanTabs.dispose();
     floatingExtension.dispose();
     surfaces.dispose();

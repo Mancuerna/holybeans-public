@@ -39,7 +39,8 @@ class AndroidFreezeReminders {
     for (final notice in wanted) {
       final target = notice.target;
       var id = idsByLot[target.lot] ?? -1 - reminderIdFor(target.lot);
-      while (owners.containsKey(id) && owners[id] != target.lot) {
+      while (id == yearReviewReminderId ||
+          (owners.containsKey(id) && owners[id] != target.lot)) {
         id = id == -0x80000000 ? -1 : id - 1;
       }
       owners[id] = target.lot;

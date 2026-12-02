@@ -2614,8 +2614,11 @@
     }
   },
   "yearReviewTitle": "Tu año en café",
+  "yearReviewAllowReminder": "Permitir el aviso de diciembre",
+  "yearReviewPermissionGranted": "Permiso de notificaciones concedido",
+  "yearReviewStreak": "Mejor racha · días seguidos preparando café",
   "yearReviewEntry": "Un recorrido por tus cafés, tus hábitos y tus mejores preparaciones.",
-  "yearReviewSeason": "Tu año merece otra taza. Descubre tu resumen de {year}.",
+  "yearReviewSeason": "Tu resumen de {year} ya está listo. Descubre qué cafés marcaron tu año.",
   "@yearReviewSeason": {
     "placeholders": {
       "year": {
