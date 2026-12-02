@@ -18,6 +18,7 @@ import 'package:holybeans/data/services/scale.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
+import 'package:holybeans/ui/core/christmas_snow.dart';
 import 'package:holybeans/ui/core/device_toasts.dart';
 import 'package:holybeans/ui/core/release_notes.dart';
 import 'package:holybeans/ui/shell/journal_shell.dart';
@@ -204,15 +205,17 @@ class _HolyBeansAppState extends State<HolyBeansApp>
             DeviceKind.pressureSensor: ?widget.services.pressureSensor,
             DeviceKind.refractometer: ?widget.services.refractometer,
           },
-          child: widget.services.driveSync == null
-              ? child!
-              : DriveSyncScope(
-                  model: widget.services.driveSync!,
-                  child: DriveSyncNotice(
+          child: ChristmasSnow(
+            child: widget.services.driveSync == null
+                ? child!
+                : DriveSyncScope(
                     model: widget.services.driveSync!,
-                    child: child!,
+                    child: DriveSyncNotice(
+                      model: widget.services.driveSync!,
+                      child: child!,
+                    ),
                   ),
-                ),
+          ),
         );
       },
       home: JournalShell(
