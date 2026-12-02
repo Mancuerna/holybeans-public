@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -7,6 +6,7 @@ import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/bean_exchange.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/share_bean_file.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
 import 'package:holybeans/ui/sync/journal_write_feedback.dart';
 import 'package:qr/qr.dart';
@@ -64,17 +64,7 @@ class _ShareBeanSheet extends StatelessWidget {
   Future<void> _sendFile(BuildContext context) async {
     final s = AppLocalizations.of(context);
     try {
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile.fromData(
-              utf8.encode(encodeBeans([card])),
-              mimeType: beanFileMimeType,
-            ),
-          ],
-          fileNameOverrides: [_fileName],
-        ),
-      );
+      await shareBeanFile(context, [card], _fileName);
     } catch (error, stack) {
       reportError(error, stack);
       if (context.mounted) showOperationError(context, error, s.saveFailed);

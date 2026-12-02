@@ -253,6 +253,8 @@
   "hideArchivedBrews": "Ocultar archivadas",
   "shareText": "Compartir preparación",
   "shareFields": "Campos compartidos",
+  "selectCoffees": "Seleccionar cafés",
+  "beanFileTooLarge": "El fichero es demasiado grande. Selecciona menos cafés e inténtalo de nuevo.",
   "share": "Compartir",
   "shareFailed": "No se pudo compartir",
   "noShareFields": "Selecciona al menos un campo.",
