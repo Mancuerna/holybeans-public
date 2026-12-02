@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.24.0](https://github.com/Mancuerna/holybeans-public/compare/v1.23.0...v1.24.0) (2026-12-02)
+
+
+### Features
+
+* **rewind:** redesign coffee stories and add a December reminder ([#202](https://github.com/Mancuerna/holybeans-public/issues/202)) ([c125e2c](https://github.com/Mancuerna/holybeans-public/commit/c125e2cb3b7ab892d9756abd12966ca86a7f6f50))
+* **ui:** add seasonal Christmas snowfall ([#200](https://github.com/Mancuerna/holybeans-public/issues/200)) ([c8ff3cd](https://github.com/Mancuerna/holybeans-public/commit/c8ff3cd487cc5f8470827d620bab4efa13d80365))
+
 ## [1.23.0](https://github.com/Mancuerna/holybeans-public/compare/v1.22.1...v1.23.0) (2026-12-01)
 
 
