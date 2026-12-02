@@ -49,6 +49,7 @@ flutter:
   uses-material-design: true
   generate: true
   assets:
+    - assets/rewind/
     - assets/catalogs/cafes.json
     - assets/fonts/OFL.txt
     - assets/licenses/meticulous-piston.txt

@@ -43,7 +43,13 @@ class YearReviewEntry extends StatelessWidget {
           horizontal: 18,
           vertical: 10,
         ),
-        leading: const Icon(Icons.auto_awesome_rounded, color: yearWine),
+        leading: Image.asset(
+          'assets/rewind/espresso.webp',
+          width: 58,
+          height: 58,
+          fit: BoxFit.cover,
+          excludeFromSemantics: true,
+        ),
         title: Text(
           s.yearReviewTitle,
           style: const TextStyle(color: yearInk, fontWeight: FontWeight.w700),

@@ -3,13 +3,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/preferences/rate_reminder_settings.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/services/rate_reminders.dart';
+import 'package:holybeans/data/services/year_review_reminders.dart';
 import 'package:holybeans/main.dart';
 import 'package:holybeans/ui/brews/brew_form.dart';
 import 'package:holybeans/ui/core/app_services.dart';
+import 'package:holybeans/ui/year_review/year_review_page.dart';
 
 import 'helpers/test_database.dart';
 
-class _FakeReminders implements RateReminders {
+class _FakeReminders implements RateReminders, YearReviewReminders {
+  YearReviewNotice? rewind;
+
+  @override
+  Future<void> updateYearReview(YearReviewNotice? notice) async =>
+      rewind = notice;
   bool permission = true;
   final scheduled = <(String, Duration, String)>[];
   final cancelled = <String>[];
@@ -137,6 +144,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('rate-brew-save')));
     await tester.pumpAndSettle();
     expect(reminders.cancelled, [brew.id]);
+    final year = DateTime.fromMillisecondsSinceEpoch(brew.brewedAtMs).year;
+    expect(reminders.rewind?.due, DateTime(year, 12, 15, 10));
+    openRate.value = yearReviewPayload(year);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<YearReviewPage>(find.byType(YearReviewPage)).initialYear,
+      year,
+    );
     expect(openRate.value, isNull);
     expect(tester.takeException(), isNull);
 

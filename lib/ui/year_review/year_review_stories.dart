@@ -4,6 +4,7 @@ import 'package:holybeans/domain/coffee_year.dart';
 import 'package:holybeans/domain/coffee_year_inputs.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/year_review/year_review_card.dart';
+import 'package:holybeans/ui/year_review/year_review_contact_sheet.dart';
 import 'package:holybeans/ui/year_review/year_review_story.dart';
 
 export 'package:holybeans/ui/year_review/year_review_story.dart';
@@ -30,7 +31,18 @@ class YearStoryView extends StatelessWidget {
         child: YearStoryCard(
           year: year,
           story: story,
-          photo: story == YearStory.best && photos != null && photoOf != null
+          photo:
+              story == YearStory.finalCard &&
+                  photos != null &&
+                  photoOf != null &&
+                  year.entries.isNotEmpty
+              ? YearContactSheet(
+                  key: ObjectKey(year),
+                  entries: year.entries,
+                  store: photos!,
+                  photoOf: photoOf!,
+                )
+              : story == YearStory.best && photos != null && photoOf != null
               ? _YearPhoto(
                   key: ValueKey(year.rated.first.id),
                   brew: year.rated.first,

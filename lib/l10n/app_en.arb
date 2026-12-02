@@ -1800,8 +1800,11 @@
     }
   },
   "yearReviewTitle": "Your coffee year in review",
+  "yearReviewAllowReminder": "Allow the December reminder",
+  "yearReviewPermissionGranted": "Notification permission granted",
+  "yearReviewStreak": "Longest streak · consecutive brewing days",
   "yearReviewEntry": "A look back at your coffees, your habits and your best brews.",
-  "yearReviewSeason": "Your year deserves another cup. Discover your {year} review.",
+  "yearReviewSeason": "Your {year} rewind is ready. See which coffees defined your year.",
   "@yearReviewSeason": {
     "placeholders": {
       "year": {

@@ -7,6 +7,7 @@ import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/domain/coffee_year.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/year_review/year_review_card.dart';
+import 'package:holybeans/ui/year_review/year_review_poster.dart';
 import 'package:holybeans/ui/year_review/year_review_story.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -68,6 +69,10 @@ class _YearShareState extends State<_YearShare> {
       final names = <String>[];
       for (final story in toShare) {
         if (!mounted) return;
+        if (yearArtwork(story) case final asset?) {
+          await precacheImage(AssetImage(asset), context);
+          if (!mounted) return;
+        }
         setState(() => preview = story);
         await WidgetsBinding.instance.endOfFrame;
         if (!mounted) return;
