@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:holybeans/data/database/app_database.dart';
@@ -145,7 +146,10 @@ class CoffeeFormModel extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  Future<String?> save(List<CoffeeComponentInput> originInputs) async {
+  Future<String?> save(
+    List<CoffeeComponentInput> originInputs, {
+    Uint8List? cover,
+  }) async {
     if (saving || photos.picking || photos.locked) {
       throw StateError('Coffee draft is busy');
     }
@@ -156,6 +160,7 @@ class CoffeeFormModel extends ChangeNotifier {
     photos.beginSave();
     saving = true;
     _notify();
+    String? coverFile;
     try {
       if (existing case final coffee?) {
         final updateRemainingStock =
@@ -198,11 +203,12 @@ class CoffeeFormModel extends ChangeNotifier {
         );
         await photos.commit();
       } else {
+        if (cover != null) coverFile = await photos.store!.add(cover);
         final created = await repository.createCoffeeEntry(
           name: name.text,
           isDecaf: isDecaf,
           shopUrl: shopUrl.text,
-          photos: photos.changed ? photos.current : null,
+          photos: [?coverFile, ...photos.current],
           roaster: roaster.text,
           components: originInputs,
           notes: notes.text,
@@ -224,10 +230,14 @@ class CoffeeFormModel extends ChangeNotifier {
                 )
               : null,
         );
+        coverFile = null;
         await photos.commit();
         return created.frozenLabel;
       }
       return null;
+    } catch (_) {
+      if (coverFile != null) await photos.store?.delete(coverFile);
+      rethrow;
     } finally {
       photos.endSave();
       saving = false;

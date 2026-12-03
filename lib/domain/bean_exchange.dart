@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:holybeans/domain/altitude.dart';
+import 'package:holybeans/domain/bean_card_photo.dart';
 import 'package:holybeans/domain/https_link.dart';
 import 'package:holybeans/domain/journal_codes.dart';
 
@@ -108,6 +110,7 @@ class SharedBean {
     this.bagGrams,
     this.roastDate,
     this.origins = const [],
+    this.photo,
   });
 
   /// The card of [coffee]: its origins, and the price and weight of its
@@ -165,6 +168,7 @@ class SharedBean {
   /// ISO calendar date, `yyyy-MM-dd`.
   final String? roastDate;
   final List<SharedOrigin> origins;
+  final Uint8List? photo;
 
   /// The notes as the coffee form keeps them, comma separated.
   String? get flavorProfile =>
@@ -222,12 +226,21 @@ class BeanReadException implements Exception {
 }
 
 /// The file contents for [beans]: indented JSON with the format header.
-String encodeBeans(List<SharedBean> beans) =>
-    const JsonEncoder.withIndent('  ').convert({
-      'format': beanFormat,
-      'version': beanFormatVersion,
-      'beans': [for (final bean in beans) bean.toJson()],
-    });
+String encodeBeans(
+  List<SharedBean> beans, {
+  Map<SharedBean, Uint8List> photos = const {},
+}) => const JsonEncoder.withIndent('  ').convert({
+  'format': beanFormat,
+  'version': beanFormatVersion,
+  'beans': [
+    for (final bean in beans)
+      {
+        ...bean.toJson(),
+        if (photos[bean] ?? bean.photo case final photo?)
+          'photoBase64': base64Encode(photo),
+      },
+  ],
+});
 
 /// The QR text for [bean]: a link carrying its card, compressed.
 String beanQrText(SharedBean bean) {
@@ -563,8 +576,11 @@ ReadBean? _readBean(Map<String, Object?> json) {
     _ => [origin(json)],
   }.where((origin) => !origin.isEmpty).toList();
 
+  final photo = readCardPhoto(json['photoBase64']);
+  if (json['photoBase64'] != null && photo == null) dropped.add('photoBase64');
   return ReadBean(
     SharedBean(
+      photo: photo,
       name: name,
       roaster: field('roaster') ?? '',
       roastLevel: roastLevel,

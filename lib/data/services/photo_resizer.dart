@@ -6,7 +6,8 @@ import 'package:image/image.dart' as img;
 
 /// Longest side, in pixels, of the photos HolyBeans keeps; the camera and
 /// gallery picker use the same size.
-const photoMaxPixels = 1600;
+const photoMaxPixels = 1024;
+const photoJpegQuality = 82;
 
 /// How many photos [shrinkEach] works on at once: the platform decodes
 /// them side by side and each JPEG is encoded in its own isolate. A few
@@ -46,11 +47,54 @@ Future<void> shrinkEach(
   await Future.wait([for (var i = 0; i < photosInParallel; i++) worker()]);
 }
 
+/// Returns a JPEG cover that fits the file share budget.
+Future<Uint8List?> fitCoverPhoto(Uint8List bytes, int budget) async {
+  if (budget <= 0) return null;
+  final dimensions = await photoDimensions(bytes);
+  if (dimensions == null) throw const FormatException('Unreadable cover photo');
+  final longest = math.max(dimensions.width, dimensions.height);
+  var limit = math.min(photoMaxPixels, longest);
+  if (longest <= limit &&
+      bytes.length <= budget &&
+      bytes.length >= 2 &&
+      bytes[0] == 0xff &&
+      bytes[1] == 0xd8) {
+    return bytes;
+  }
+  while (limit > 0) {
+    final pixels = await _decodeScaled(bytes, limit: limit);
+    if (pixels == null) throw const FormatException('Unreadable cover photo');
+    final result = await compute(_encode, pixels);
+    if (result.length <= budget) return result;
+    limit = (limit * 0.75).floor();
+  }
+  return null;
+}
+
+Future<({int width, int height})?> photoDimensions(Uint8List bytes) async {
+  final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+  try {
+    final descriptor = await ui.ImageDescriptor.encoded(buffer);
+    try {
+      return (width: descriptor.width, height: descriptor.height);
+    } finally {
+      descriptor.dispose();
+    }
+  } on Exception {
+    return null;
+  } finally {
+    buffer.dispose();
+  }
+}
+
 typedef _Pixels = ({int width, int height, Uint8List rgba});
 
 /// [bytes] decoded by the platform, upright and scaled to fit
 /// [photoMaxPixels]; null when the platform cannot read them.
-Future<_Pixels?> _decodeScaled(Uint8List bytes) async {
+Future<_Pixels?> _decodeScaled(
+  Uint8List bytes, {
+  int limit = photoMaxPixels,
+}) async {
   ui.ImmutableBuffer? buffer;
   ui.ImageDescriptor? descriptor;
   ui.Codec? codec;
@@ -61,7 +105,7 @@ Future<_Pixels?> _decodeScaled(Uint8List bytes) async {
     // The descriptor's size already accounts for the EXIF rotation.
     final width = descriptor.width;
     final height = descriptor.height;
-    final scale = math.min(1, photoMaxPixels / math.max(width, height));
+    final scale = math.min(1, limit / math.max(width, height));
     codec = await descriptor.instantiateCodec(
       targetWidth: math.max(1, (width * scale).round()),
       targetHeight: math.max(1, (height * scale).round()),
@@ -91,7 +135,7 @@ Uint8List _encode(_Pixels pixels) => img.encodeJpg(
     bytes: pixels.rgba.buffer,
     numChannels: 4,
   ),
-  quality: 82,
+  quality: photoJpegQuality,
 );
 
 Uint8List _shrink(Uint8List bytes) {
@@ -110,5 +154,5 @@ Uint8List _shrink(Uint8List bytes) {
         ? img.copyResize(image, width: photoMaxPixels)
         : img.copyResize(image, height: photoMaxPixels);
   }
-  return img.encodeJpg(image, quality: 82);
+  return img.encodeJpg(image, quality: photoJpegQuality);
 }

@@ -10,11 +10,11 @@ void main() {
     () async {
       final wide = img.encodeJpg(img.Image(width: 3200, height: 2400));
       final shrunk = img.decodeJpg(await shrinkPhoto(wide))!;
-      expect((shrunk.width, shrunk.height), (1600, 1200));
+      expect((shrunk.width, shrunk.height), (1024, 768));
 
       final tall = img.encodePng(img.Image(width: 900, height: 2000));
       final upright = img.decodeJpg(await shrinkPhoto(tall))!;
-      expect((upright.width, upright.height), (720, 1600));
+      expect((upright.width, upright.height), (461, 1024));
 
       final small = img.encodeJpg(img.Image(width: 400, height: 300));
       expect(img.decodeJpg(await shrinkPhoto(small))!.width, 400);
@@ -31,10 +31,10 @@ void main() {
       );
       sideways.exif.imageIfd.orientation = 6;
       final turned = img.decodeJpg(await shrinkPhoto(img.encodeJpg(sideways)))!;
-      expect((turned.width, turned.height), (800, 1600));
+      expect((turned.width, turned.height), (512, 1024));
       // Turned clockwise, the red left half ends up on top.
       expect(turned.getPixel(400, 200).r, greaterThan(200));
-      expect(turned.getPixel(400, 1400).r, lessThan(60));
+      expect(turned.getPixel(400, 900).r, lessThan(60));
 
       // Something that is not an image is kept as it came.
       final notImage = await shrinkPhoto(Uint8List.fromList([1, 2, 3]));
@@ -58,7 +58,7 @@ void main() {
       kept[name] = img.decodeJpg(bytes)!.width;
     });
     expect(kept.keys, unorderedEquals(photos.keys));
-    expect(kept.values, everyElement(1600));
+    expect(kept.values, everyElement(1024));
     expect(most, lessThanOrEqualTo(photosInParallel));
   });
 }

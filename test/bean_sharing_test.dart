@@ -1,15 +1,20 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/services/incoming_shares.dart';
+import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/domain/bean_exchange.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/main.dart';
 import 'package:holybeans/ui/beans/bean_import.dart';
 import 'package:holybeans/ui/beans/coffee_form.dart';
 import 'package:holybeans/ui/core/app_services.dart';
+
+import 'package:image/image.dart' as img;
 
 import 'helpers/test_database.dart';
 
@@ -58,6 +63,7 @@ void main() {
     String text, {
     Future<String?> Function()? scan,
     String language = 'en',
+    PhotoStore? photos,
   }) async {
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1;
@@ -81,7 +87,11 @@ void main() {
     );
     await tester.pumpWidget(
       HolyBeansApp(
-        services: AppServices(database: database, incoming: IncomingShares()),
+        services: AppServices(
+          database: database,
+          incoming: IncomingShares(),
+          photos: photos,
+        ),
         initialLocale: Locale(language),
       ),
     );
@@ -305,6 +315,45 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('import-add-anyway')));
     await tester.pumpAndSettle();
     await expectVisible(tester, find.byType(CoffeeForm), findsOneWidget);
+    await finish(tester);
+  });
+
+  testWidgets('review saves only the covers left checked', (tester) async {
+    final directory = Directory.systemTemp.createTempSync();
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final photos = PhotoStore(directory);
+    final jpeg = img.encodeJpg(img.Image(width: 32, height: 24));
+    await launchWith(
+      tester,
+      encodeBeans([_geisha, _pink], photos: {_geisha: jpeg, _pink: jpeg}),
+      photos: photos,
+    );
+    final choices = find.widgetWithText(CheckboxListTile, 'Import cover photo');
+    await expectVisible(tester, choices, findsNWidgets(2));
+    expect(
+      tester.widgetList<CheckboxListTile>(choices).map((w) => w.value),
+      everyElement(isTrue),
+    );
+    await tester.tap(choices.last);
+    await tester.pump();
+    expect(directory.listSync(), isEmpty);
+    await tester.tap(find.byKey(const ValueKey('import-beans-confirm')));
+    await expectVisible(
+      tester,
+      find.text('2 coffees imported'),
+      findsOneWidget,
+    );
+    final rows = await database.select(database.coffees).get();
+    final imported = await repository.coffeePhotos(
+      rows.singleWhere((c) => c.name == _geisha.name).id,
+    );
+    expect(photos.file(imported.single).readAsBytesSync(), jpeg);
+    expect(
+      await repository.coffeePhotos(
+        rows.singleWhere((c) => c.name == _pink.name).id,
+      ),
+      isEmpty,
+    );
     await finish(tester);
   });
 

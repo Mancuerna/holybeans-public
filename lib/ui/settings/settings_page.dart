@@ -12,6 +12,7 @@ import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/scale/scale_readout.dart';
 import 'package:holybeans/ui/settings/brew_parameters_page.dart';
 import 'package:holybeans/ui/settings/coffee_corrections_page.dart';
+import 'package:holybeans/ui/settings/optimize_photos_tile.dart';
 import 'package:holybeans/ui/settings/portal_section.dart';
 import 'package:holybeans/ui/settings/pressure_sensor_section.dart';
 import 'package:holybeans/ui/settings/refractometer_section.dart';
@@ -359,6 +360,7 @@ class _SettingsPageState extends State<SettingsPage> {
   ]);
 
   void _openAdvanced(AppLocalizations s) => _openSection(s.settingsAdvanced, [
+    if (services.photos case final store?) OptimizePhotosTile(store: store),
     ListTile(
       leading: const Icon(Icons.spellcheck),
       title: Text(s.correctCoffees),

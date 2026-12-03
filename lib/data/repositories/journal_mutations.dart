@@ -49,8 +49,10 @@ class JournalMutations {
   }) => _repository.setCoffeeArchived(id, archived: archived, rating: rating);
   Future<List<String>> deleteUnusedCoffee(String id) =>
       _repository.deleteUnusedCoffee(id);
-  Future<String> createCoffeeFromCard(SharedBean bean) =>
-      _repository.createCoffeeFromCard(bean);
+  Future<String> createCoffeeFromCard(
+    SharedBean bean, {
+    List<String>? photos,
+  }) => _repository.createCoffeeFromCard(bean, photos: photos);
   Future<void> setBrewPours(String brewId, BrewPours pours) =>
       _repository.setBrewPours(brewId, pours);
   Future<List<String>> deleteBrew(String id) => _repository.deleteBrew(id);

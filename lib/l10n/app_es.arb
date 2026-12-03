@@ -254,6 +254,28 @@
   "shareText": "Compartir preparación",
   "shareFields": "Campos compartidos",
   "selectCoffees": "Seleccionar cafés",
+  "includeCover": "¿Incluir las fotos de portada?",
+  "shareWithoutPhoto": "Sin fotos",
+  "shareWithPhoto": "Con fotos",
+  "sharePhotoFile": "Compartir archivo con foto",
+  "importCoverPhoto": "Importar foto de portada",
+  "optimizePhotos": "Reducir fotos guardadas",
+  "optimizePhotosHint": "Reduce de forma permanente las fotos grandes a 1024 px. Exporta antes una copia ZIP completa si quieres conservar los originales.",
+  "optimizePhotosAction": "Reducir fotos",
+  "optimizePhotosResult": "Fotos reducidas: {count}. Espacio liberado: {kb} KiB. Fallidas: {failed}.",
+  "@optimizePhotosResult": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "kb": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
   "beanFileTooLarge": "El fichero es demasiado grande. Selecciona menos cafés e inténtalo de nuevo.",
   "share": "Compartir",
   "shareFailed": "No se pudo compartir",

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:holybeans/core/error_report.dart';
+import 'package:holybeans/data/services/photo_resizer.dart';
 import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/motion.dart';
@@ -9,16 +10,16 @@ import 'package:holybeans/ui/core/photo_source_sheet.dart';
 import 'package:holybeans/ui/core/photos_draft.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// Picks a photo from the camera or gallery, resized to at most 1600 px as a
+/// Picks a photo from the camera or gallery, resized to at most [photoMaxPixels] px as a
 /// JPEG, and stores it. Returns the new file name, or null when cancelled.
 Future<String?> pickPhoto(BuildContext context, PhotoStore store) async {
   final source = await choosePhotoSource(context);
   if (source == null || !context.mounted) return null;
   final picked = await ImagePicker().pickImage(
     source: source,
-    maxWidth: 1600,
-    maxHeight: 1600,
-    imageQuality: 82,
+    maxWidth: photoMaxPixels.toDouble(),
+    maxHeight: photoMaxPixels.toDouble(),
+    imageQuality: photoJpegQuality,
   );
   if (picked == null) return null;
   return store.add(await picked.readAsBytes());
@@ -89,7 +90,7 @@ class PhotosField extends StatelessWidget {
                       key: ValueKey('photo-thumb-$name'),
                       width: size,
                       height: size,
-                      // Decode at display size, not the stored 1600 px.
+                      // Decode at display size, not full resolution.
                       cacheWidth: cacheWidth,
                       fit: BoxFit.cover,
                       semanticLabel: index == 0

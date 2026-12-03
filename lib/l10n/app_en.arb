@@ -237,6 +237,28 @@
   "shareText": "Share brew",
   "shareFields": "Shared fields",
   "selectCoffees": "Select coffees",
+  "includeCover": "Include cover photos?",
+  "shareWithoutPhoto": "Without photos",
+  "shareWithPhoto": "With photos",
+  "sharePhotoFile": "Share file with photo",
+  "importCoverPhoto": "Import cover photo",
+  "optimizePhotos": "Reduce stored photos",
+  "optimizePhotosHint": "Reduce larger photos to 1024 px permanently. Export a full ZIP backup first if you want to keep the originals.",
+  "optimizePhotosAction": "Reduce photos",
+  "optimizePhotosResult": "Photos reduced: {count}. Space saved: {kb} KiB. Failed: {failed}.",
+  "@optimizePhotosResult": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "kb": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
   "beanFileTooLarge": "The file is too large. Select fewer coffees and try again.",
   "share": "Share",
   "shareFailed": "Could not share",
