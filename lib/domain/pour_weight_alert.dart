@@ -1,5 +1,9 @@
 /// Predicts cumulative pour targets from accepted scale samples.
 class PourWeightAlert {
+  static const _reactionSeconds = 1.0;
+  // Approximate the water still falling after the stream is cut.
+  static const _residualFlowSeconds = 0.25;
+
   List<double> _targets = const [];
   double? _previous;
   int _next = 0;
@@ -37,7 +41,9 @@ class PourWeightAlert {
         flow != null &&
         flow.isFinite &&
         flow > 0;
-    final cue = usable && weight + flow * 0.5 >= target;
+    final cue =
+        usable &&
+        weight + flow * (_reactionSeconds + _residualFlowSeconds) >= target;
     if (reached || cue) {
       _next++;
       // A reconnect or a changed recipe can skip several goals at once.

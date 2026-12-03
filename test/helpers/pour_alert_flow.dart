@@ -64,9 +64,9 @@ Future<void> exercisePourAlerts(WidgetTester tester) async {
       scale.emit(grams.toDouble());
       expect(
         feedback.cues,
-        grams < 18
+        grams < 15
             ? 0
-            : grams < 38
+            : grams < 35
             ? 1
             : 2,
       );

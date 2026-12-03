@@ -22,7 +22,7 @@
   "freezeReminderWhen": "Aviso el {date}, a partir de las 10:00, si queda café sin congelar.",
   "freezeReminderDue": "El reposo de esta bolsa ya ha terminado.",
   "pourWeightAlert": "Avisar al acercarse al objetivo",
-  "pourWeightAlertHint": "Durante esta preparación, el móvil usa la lectura de la báscula para avisar unos 0,5 s antes de cada objetivo.",
+  "pourWeightAlertHint": "El aviso se adelanta según el caudal para darte un segundo para cortar el chorro y dejar margen para las últimas gotas.",
   "bagReactivatesCoffee": "Al guardar esta compra se reactivará este café.",
   "deleteBagMessage": "¿Eliminar esta compra y su saldo?",
   "bagInUse": "No se puede eliminar una bolsa con actividad registrada.",
