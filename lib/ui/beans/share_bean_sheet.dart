@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/bean_exchange.dart';
+import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/share_bean_file.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
@@ -23,7 +24,11 @@ Future<void> showBeanTransferSheet(
   final repository = actions.queries;
   final s = AppLocalizations.of(context);
   final SharedBean card;
+  String? cover;
   try {
+    if (actions.photos != null) {
+      cover = (await repository.coffeePhotos(coffee.id)).firstOrNull;
+    }
     card = sharedBeanFromCoffee(
       coffee,
       await repository.coffeeComponents(coffee.id),
@@ -43,12 +48,17 @@ Future<void> showBeanTransferSheet(
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
-    builder: (_) => SafeArea(top: false, child: _ShareBeanSheet(card: card)),
+    builder: (_) => SafeArea(
+      top: false,
+      child: _ShareBeanSheet(card: card, cover: cover, store: actions.photos),
+    ),
   );
 }
 
 class _ShareBeanSheet extends StatelessWidget {
-  const _ShareBeanSheet({required this.card});
+  const _ShareBeanSheet({required this.card, this.cover, this.store});
+  final String? cover;
+  final PhotoStore? store;
 
   final SharedBean card;
 
@@ -64,7 +74,13 @@ class _ShareBeanSheet extends StatelessWidget {
   Future<void> _sendFile(BuildContext context) async {
     final s = AppLocalizations.of(context);
     try {
-      await shareBeanFile(context, [card], _fileName);
+      await shareBeanFile(
+        context,
+        [card],
+        _fileName,
+        store: store,
+        covers: {card: ?cover},
+      );
     } catch (error, stack) {
       reportError(error, stack);
       if (context.mounted) showOperationError(context, error, s.saveFailed);
@@ -133,7 +149,7 @@ class _ShareBeanSheet extends StatelessWidget {
             key: const ValueKey('share-bean-file'),
             onPressed: () => _sendFile(context),
             icon: const Icon(Icons.ios_share_rounded),
-            label: Text(s.shareBeanFile),
+            label: Text(cover == null ? s.shareBeanFile : s.sharePhotoFile),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(

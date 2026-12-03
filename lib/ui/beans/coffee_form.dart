@@ -18,6 +18,7 @@ import 'package:holybeans/ui/beans/coffee_origin_card.dart';
 import 'package:holybeans/ui/beans/coffee_origin_draft.dart';
 import 'package:holybeans/ui/beans/freeze_reminder_field.dart';
 import 'package:holybeans/ui/beans/freezer_widgets.dart';
+import 'package:holybeans/ui/beans/import_photo_tile.dart';
 import 'package:holybeans/ui/core/flavor_notes_field.dart';
 import 'package:holybeans/ui/core/form_exit_guard.dart';
 import 'package:holybeans/ui/core/form_validation.dart';
@@ -77,6 +78,7 @@ class _CoffeeFormState extends State<CoffeeForm> {
     savedPhotos: widget.savedPhotos,
   );
   bool importingPhoto = false;
+  bool includeCardPhoto = true;
   bool catalogPhotoAdded = false;
 
   Future<void> _importPhoto() async {
@@ -235,7 +237,12 @@ class _CoffeeFormState extends State<CoffeeForm> {
     final originInputs = _originInputs();
     if (originInputs == null) return;
     try {
-      final frozenLabel = await model.save(originInputs);
+      final frozenLabel = await model.save(
+        originInputs,
+        cover: includeCardPhoto && widget.photos != null
+            ? widget.card?.photo
+            : null,
+      );
       if (mounted) FormExitGuard.complete(context, frozenLabel ?? true);
     } catch (error, stack) {
       reportError(error, stack);
@@ -486,8 +493,21 @@ class _CoffeeFormState extends State<CoffeeForm> {
             : const Icon(Icons.image_outlined),
         label: Text(s.loffeeImportPhoto),
       ),
+    if (widget.card?.photo case final photo? when widget.photos != null)
+      ImportPhotoTile(
+        photo: photo,
+        selected: includeCardPhoto,
+        onChanged: model.saving || model.photos.current.length >= 8
+            ? null
+            : (value) => setState(() => includeCardPhoto = value),
+      ),
     if (widget.photos case final store?)
-      PhotosField(store: store, draft: model.photos, label: s.bagPhoto),
+      PhotosField(
+        store: store,
+        draft: model.photos,
+        label: s.bagPhoto,
+        maxPhotos: includeCardPhoto && widget.card?.photo != null ? 7 : 8,
+      ),
   ];
 
   List<Widget> _freezeOnCreate(BuildContext context, AppLocalizations s) => [

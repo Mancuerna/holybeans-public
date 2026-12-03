@@ -12,6 +12,7 @@ import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/bean_add_button.dart';
 import 'package:holybeans/ui/beans/blend_form.dart';
 import 'package:holybeans/ui/beans/coffee_bags.dart';
+import 'package:holybeans/ui/beans/import_photo_tile.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
@@ -55,6 +56,7 @@ String _readErrorMessage(AppLocalizations s, BeanReadError error) =>
     };
 
 String _fieldName(AppLocalizations s, String field) => switch (field) {
+  'photoBase64' => s.bagPhoto,
   'roaster' => s.roaster,
   'roastDate' => s.roastDate,
   'roastLevel' => s.roastLevel,
@@ -328,6 +330,7 @@ class _BeanImportPageState extends State<BeanImportPage> {
     for (final read in widget.beans)
       existingCoffee(read.bean, widget.coffees) == null,
   ];
+  late final _photos = List.filled(widget.beans.length, true);
   bool _saving = false;
 
   Future<void> _import() async {
@@ -337,7 +340,20 @@ class _BeanImportPageState extends State<BeanImportPage> {
     try {
       for (final (index, read) in widget.beans.indexed) {
         if (!_chosen[index]) continue;
-        await widget.actions.commands.mutations.createCoffeeFromCard(read.bean);
+        final store = widget.actions.read.photos;
+        final photo = read.bean.photo;
+        final file = store != null && photo != null && _photos[index]
+            ? await store.add(photo)
+            : null;
+        try {
+          await widget.actions.commands.mutations.createCoffeeFromCard(
+            read.bean,
+            photos: file == null ? null : [file],
+          );
+        } catch (_) {
+          await store?.delete(file);
+          rethrow;
+        }
         added++;
       }
     } catch (error, stack) {
@@ -381,38 +397,54 @@ class _BeanImportPageState extends State<BeanImportPage> {
             if (bean.priceCents case final cents?)
               euroNumberFormat(regionalLocale.toString()).format(cents / 100),
           ].join(', ');
-          return CheckboxListTile(
-            key: ValueKey('import-bean-$index'),
-            value: _chosen[index],
-            onChanged: _saving
-                ? null
-                : (value) => setState(() => _chosen[index] = value ?? false),
-            title: Text(bean.name),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  bean.roaster.isEmpty ? s.importNoRoaster : bean.roaster,
-                  style: muted,
-                ),
-                if (origin.isNotEmpty) Text(origin, style: muted),
-                if (bag.isNotEmpty) Text(bag, style: muted),
-                if (existingCoffee(bean, widget.coffees) != null)
-                  Text(
-                    s.importDuplicate,
-                    style: muted?.copyWith(color: theme.colorScheme.primary),
-                  ),
-                if (read.dropped.isNotEmpty)
-                  Text(
-                    s.importDropped(
-                      read.dropped
-                          .map((field) => _fieldName(s, field))
-                          .join(', '),
+          return Column(
+            children: [
+              CheckboxListTile(
+                key: ValueKey('import-bean-$index'),
+                value: _chosen[index],
+                onChanged: _saving
+                    ? null
+                    : (value) =>
+                          setState(() => _chosen[index] = value ?? false),
+                title: Text(bean.name),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      bean.roaster.isEmpty ? s.importNoRoaster : bean.roaster,
+                      style: muted,
                     ),
-                    style: muted,
-                  ),
-              ],
-            ),
+                    if (origin.isNotEmpty) Text(origin, style: muted),
+                    if (bag.isNotEmpty) Text(bag, style: muted),
+                    if (existingCoffee(bean, widget.coffees) != null)
+                      Text(
+                        s.importDuplicate,
+                        style: muted?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    if (read.dropped.isNotEmpty)
+                      Text(
+                        s.importDropped(
+                          read.dropped
+                              .map((field) => _fieldName(s, field))
+                              .join(', '),
+                        ),
+                        style: muted,
+                      ),
+                  ],
+                ),
+              ),
+              if (bean.photo case final photo?
+                  when widget.actions.read.photos != null)
+                ImportPhotoTile(
+                  photo: photo,
+                  selected: _photos[index],
+                  onChanged: _saving || !_chosen[index]
+                      ? null
+                      : (value) => setState(() => _photos[index] = value),
+                ),
+            ],
           );
         },
       ),

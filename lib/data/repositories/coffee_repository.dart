@@ -657,34 +657,37 @@ class CoffeeRepository with _CoffeeBagWriter {
 
   /// Adds the coffee a card describes, with its bag, as a new coffee;
   /// returns its ID.
-  Future<String> createCoffeeFromCard(SharedBean bean) =>
-      database.transaction(() async {
-        final id = await createCoffeeWithComponents(
-          name: bean.name,
-          roaster: bean.roaster,
-          components: [
-            for (final origin in bean.origins)
-              CoffeeComponentInput(
-                country: origin.country,
-                region: origin.region,
-                farm: origin.farm,
-                producer: origin.producer,
-                variety: origin.variety,
-                process: origin.process,
-                altitudeMeters: origin.altitudeMeters,
-                altitudeMaxMeters: origin.altitudeMaxMeters,
-                harvest: origin.harvest,
-              ),
-          ],
-          roastDate: bean.roastDate,
-          initialGrams: bean.bagGrams,
-          paidPriceCents: bean.priceCents,
-          roastLevel: bean.roastLevel,
-          flavorProfile: bean.flavorProfile,
-        );
-        await setCoffeeExtras(id, isDecaf: bean.decaf, shopUrl: bean.shopUrl);
-        return id;
-      });
+  Future<String> createCoffeeFromCard(
+    SharedBean bean, {
+    List<String>? photos,
+  }) => database.transaction(() async {
+    final id = await createCoffeeWithComponents(
+      name: bean.name,
+      photos: photos,
+      roaster: bean.roaster,
+      components: [
+        for (final origin in bean.origins)
+          CoffeeComponentInput(
+            country: origin.country,
+            region: origin.region,
+            farm: origin.farm,
+            producer: origin.producer,
+            variety: origin.variety,
+            process: origin.process,
+            altitudeMeters: origin.altitudeMeters,
+            altitudeMaxMeters: origin.altitudeMaxMeters,
+            harvest: origin.harvest,
+          ),
+      ],
+      roastDate: bean.roastDate,
+      initialGrams: bean.bagGrams,
+      paidPriceCents: bean.priceCents,
+      roastLevel: bean.roastLevel,
+      flavorProfile: bean.flavorProfile,
+    );
+    await setCoffeeExtras(id, isDecaf: bean.decaf, shopUrl: bean.shopUrl);
+    return id;
+  });
 
   /// Whether the coffee is decaf, and its shop page; blank clears it.
   Future<void> setCoffeeExtras(

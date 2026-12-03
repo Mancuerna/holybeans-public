@@ -34,8 +34,8 @@ Future<void> runMediaAudit(AuditRecord record, {AuditMemory? memory}) async {
       memory: memory,
     );
     final decoded = img.decodeJpg(output)!;
-    expect(decoded.width, 1600);
-    expect(decoded.height, 1200);
+    expect(decoded.width, photoMaxPixels);
+    expect(decoded.height, photoMaxPixels * 3 ~/ 4);
     record({
       'operation': 'photo_resize_$i',
       ...metric,

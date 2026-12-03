@@ -64,15 +64,26 @@ class _BeansTabState extends State<BeansTab> {
     setState(() => _sharing = true);
     try {
       final data = widget.data;
+      final coffees = data.coffees
+          .where((coffee) => selected.contains(coffee.id))
+          .toList();
       final cards = [
-        for (final coffee in data.coffees)
-          if (selected.contains(coffee.id))
-            sharedBeanFromCoffee(coffee, data.componentsOf(coffee.id), [
-              for (final lot in data.lots)
-                if (lot.coffeeId == coffee.id) lot,
-            ]),
+        for (final coffee in coffees)
+          sharedBeanFromCoffee(coffee, data.componentsOf(coffee.id), [
+            for (final lot in data.lots)
+              if (lot.coffeeId == coffee.id) lot,
+          ]),
       ];
-      if (await shareBeanFile(context, cards, 'HolyBeans.$beanFileExtension') &&
+      if (await shareBeanFile(
+            context,
+            cards,
+            'HolyBeans.$beanFileExtension',
+            store: widget.actions.read.photos,
+            covers: {
+              for (final (i, coffee) in coffees.indexed)
+                cards[i]: ?data.coverOf(coffee.id),
+            },
+          ) &&
           mounted) {
         setState(() => _selected = null);
       }
