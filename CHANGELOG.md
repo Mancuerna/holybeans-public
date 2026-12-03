@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.25.0](https://github.com/Mancuerna/holybeans-public/compare/v1.24.0...v1.25.0) (2026-12-03)
+
+
+### Features
+
+* **beans:** share selected coffees in one HolyBeans file ([#203](https://github.com/Mancuerna/holybeans-public/issues/203)) ([82545e2](https://github.com/Mancuerna/holybeans-public/commit/82545e25b4b62921b48269c5875b2a32a6cdb0d7))
+* **photos:** compact journal photos and share optional coffee covers ([#205](https://github.com/Mancuerna/holybeans-public/issues/205)) ([425dd2c](https://github.com/Mancuerna/holybeans-public/commit/425dd2ca3e205ed015c0b1b246fa3c64a3ff7bd8))
+
+
+### Bug Fixes
+
+* **brews:** allow time to stop pouring after the target cue ([#206](https://github.com/Mancuerna/holybeans-public/issues/206)) ([36687a7](https://github.com/Mancuerna/holybeans-public/commit/36687a762d768d2a9bb8bcd5df8fcb2db1e83c48))
+
 ## [1.24.0](https://github.com/Mancuerna/holybeans-public/compare/v1.23.0...v1.24.0) (2026-12-02)
 
 
