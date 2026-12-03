@@ -5,7 +5,7 @@
   "freezeReminderWhen": "Reminder on {date}, from 10:00, if coffee remains unfrozen.",
   "freezeReminderDue": "This bag has finished resting.",
   "pourWeightAlert": "Sound near each pour target",
-  "pourWeightAlertHint": "During this brew, use the scale reading to sound a cue about 0.5 s before each target.",
+  "pourWeightAlertHint": "The cue uses the current flow rate to give you a second to stop pouring and allow for the last drops.",
   "bagReactivatesCoffee": "Saving this purchase will reactivate this coffee.",
   "deleteBagMessage": "Delete this purchase and its remaining stock?",
   "bagInUse": "A bag with recorded activity cannot be deleted.",

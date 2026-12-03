@@ -8,6 +8,15 @@ void main() {
     'a folded water plan sounds once per target at 4 g/s',
     exercisePourAlerts,
   );
+  test('the remaining grams at the cue adapt to the latest flow', () {
+    final alert = PourWeightAlert()..configure([100, 150]);
+    expect(alert.sample(85, 8), false);
+    expect(alert.sample(89.9, 8), false);
+    expect(alert.sample(90, 8), true);
+    expect(alert.sample(140, 2), false);
+    expect(alert.sample(147.4, 2), false);
+    expect(alert.sample(147.5, 2), true);
+  });
   test('resume, invalid flow, noisy readings and recipe changes do not replay goals', () {
     final alert = PourWeightAlert()..configure([100, 150, 200]);
     expect(alert.sample(96, 6), false);
