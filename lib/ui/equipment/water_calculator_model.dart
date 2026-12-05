@@ -267,13 +267,12 @@ class WaterCalculatorModel extends ChangeNotifier {
   }
 
   void choosePreset(WaterPreset value) {
-    recipe = null;
     preset = value;
     isSavedTarget = false;
     savedTargetId = null;
     savedTargetName = null;
     _savedTarget = null;
-    recalculate();
+    usePresetSalts();
   }
 
   void chooseMode(WaterCalculationMode value) {
