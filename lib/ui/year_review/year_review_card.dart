@@ -114,17 +114,24 @@ class YearStoryCard extends StatelessWidget {
             !tied &&
             first.count >= 3 &&
             first.count / year.count >= .6;
-        body.add(
-          Align(
-            alignment: Alignment.centerLeft,
-            child: YearBadge(tied ? s.yearReviewJointTop : '01', filled: true),
-          ),
+        Widget rankRow(YearRank rank, {String? title, double size = 24}) => Row(
+          children: [
+            Expanded(
+              child: Text(title ?? rank.name, style: yearHeadline(size)),
+            ),
+            const SizedBox(width: 8),
+            YearBadge(n(rank.count), filled: true),
+          ],
         );
-        body.add(const SizedBox(height: 18));
+        if (tied) {
+          body.add(caption(s.yearReviewJointTop));
+          body.add(const SizedBox(height: 18));
+        }
         body.add(
-          Text(
-            team ? s.yearReviewTeam(first.name) : first.name,
-            style: yearHeadline(team ? 64 : 48),
+          rankRow(
+            first,
+            title: team ? s.yearReviewTeam(first.name) : null,
+            size: team ? 64 : 48,
           ),
         );
         body.add(const SizedBox(height: 14));
@@ -141,14 +148,7 @@ class YearStoryCard extends StatelessWidget {
           body.add(caption(s.yearReviewAlso));
           for (final rank in ranks.skip(1).take(2)) {
             body.add(const SizedBox(height: 8));
-            body.add(
-              Row(
-                children: [
-                  Expanded(child: Text(rank.name, style: yearHeadline(24))),
-                  YearBadge(n(rank.count), filled: true),
-                ],
-              ),
-            );
+            body.add(rankRow(rank));
             body.add(const Divider(color: yearInk));
           }
         }
