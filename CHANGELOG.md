@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.26.0](https://github.com/Mancuerna/holybeans-public/compare/v1.25.0...v1.26.0) (2026-12-05)
+
+
+### Features
+
+* **water:** add recipe salts when selecting a preset ([#207](https://github.com/Mancuerna/holybeans-public/issues/207)) ([de73b0d](https://github.com/Mancuerna/holybeans-public/commit/de73b0dfd90c469bb481070ea9ea739cbd5d1cf1))
+
+
+### Bug Fixes
+
+* show brew counts consistently in year review rankings ([#209](https://github.com/Mancuerna/holybeans-public/issues/209)) ([acee642](https://github.com/Mancuerna/holybeans-public/commit/acee6422052bb3cf9d1e1e6253f2477a4bc19c04))
+
 ## [1.25.0](https://github.com/Mancuerna/holybeans-public/compare/v1.24.0...v1.25.0) (2026-12-03)
 
 
