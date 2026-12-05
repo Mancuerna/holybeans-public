@@ -69,9 +69,7 @@ void main() {
 
   test('published doses survive salt selection, saving and scaling', () {
     for (final preset in WaterPreset.values) {
-      final model = WaterCalculatorModel()
-        ..choosePreset(preset)
-        ..usePresetSalts();
+      final model = WaterCalculatorModel()..choosePreset(preset);
       addTearDown(model.dispose);
       final restored = WaterCalculatorModel(
         seed: WaterRecipe.fromJson(model.recipe!.toJson()),

@@ -71,11 +71,17 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(option);
         await tester.pumpAndSettle();
-        if (model.missingPresetSalts.isNotEmpty) {
-          final add = find.byKey(const ValueKey('water-use-recipe-salts'));
-          await tester.scrollUntilVisible(add, 150, scrollable: scroll);
-          await tester.tap(add);
+        expect(model.missingPresetSalts, isEmpty);
+        if (preset == WaterPreset.holyWater) {
+          final remove = find.byKey(
+            const ValueKey('water-remove-potassiumBicarbonate'),
+          );
+          await tester.ensureVisible(remove);
           await tester.pumpAndSettle();
+          await tester.tap(remove);
+          await tester.pumpAndSettle();
+          expect(remove, findsNothing);
+          expect(model.missingPresetSalts, isNotEmpty);
         }
         expect(model.preset, preset);
         expect(tester.takeException(), isNull);
