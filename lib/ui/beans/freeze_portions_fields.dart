@@ -11,6 +11,7 @@ class FreezePortionsFields extends StatelessWidget {
     required this.split,
     required this.portionGrams,
     required this.plan,
+    required this.validationMode,
     required this.includeRemainder,
     required this.onSplit,
     required this.onRemainder,
@@ -19,6 +20,7 @@ class FreezePortionsFields extends StatelessWidget {
   final bool split;
   final TextEditingController portionGrams;
   final FreezePlan? plan;
+  final AutovalidateMode validationMode;
   final bool includeRemainder;
   final ValueChanged<bool> onSplit;
   final ValueChanged<bool> onRemainder;
@@ -45,6 +47,8 @@ class FreezePortionsFields extends StatelessWidget {
             inputFormatters: [decimalInputFormatter],
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(labelText: s.freezePortionGrams),
+            autovalidateMode: validationMode,
+            errorBuilder: (context, message) => Text(message),
             validator: (_) => plan == null ? s.freezeInvalidDivision : null,
           ),
           if (division != null) ...[
