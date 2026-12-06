@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.27.0](https://github.com/Mancuerna/holybeans-public/compare/v1.26.0...v1.27.0) (2026-12-06)
+
+
+### Features
+
+* **profiles:** align live guides to sustained pressure or flow ([#213](https://github.com/Mancuerna/holybeans-public/issues/213)) ([f466e9e](https://github.com/Mancuerna/holybeans-public/commit/f466e9eb775cd854316f9c616d262e0043855ef4))
+* **profiles:** bundle read-only recipes and searchable profile tags ([#214](https://github.com/Mancuerna/holybeans-public/issues/214)) ([c9a06da](https://github.com/Mancuerna/holybeans-public/commit/c9a06da02b8d8fdbb71924ea70efe9d8c0456960))
+
+
+### Bug Fixes
+
+* show complete and current freeze portion errors ([#210](https://github.com/Mancuerna/holybeans-public/issues/210)) ([986deba](https://github.com/Mancuerna/holybeans-public/commit/986deba9244c59dedb37eac62423c6e7de20d74e))
+* **stats:** exclude free coffees from best value ([#212](https://github.com/Mancuerna/holybeans-public/issues/212)) ([8c6f174](https://github.com/Mancuerna/holybeans-public/commit/8c6f174ce27b44dc1a264f0b7fce49e27eb2f3ed))
+
 ## [1.26.0](https://github.com/Mancuerna/holybeans-public/compare/v1.25.0...v1.26.0) (2026-12-05)
 
 
