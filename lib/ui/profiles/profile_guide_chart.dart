@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:holybeans/domain/extraction_profile.dart';
 import 'package:holybeans/domain/flow_guide.dart';
+import 'package:holybeans/domain/profile_sync.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:holybeans/ui/profiles/profile_numbers.dart';
 import 'package:intl/intl.dart' show NumberFormat;
@@ -12,6 +13,7 @@ class ProfileGuideChart extends StatelessWidget {
     super.key,
     required this.profile,
     required this.elapsedMs,
+    this.referenceOffsetMs = 0,
     this.flowTrace = const [],
     this.pressureTrace = const [],
     this.flowActual,
@@ -20,6 +22,7 @@ class ProfileGuideChart extends StatelessWidget {
   });
   final ExtractionProfile profile;
   final int elapsedMs;
+  final int referenceOffsetMs;
   final List<GuidePoint> flowTrace;
   final List<GuidePoint> pressureTrace;
   final double? flowActual;
@@ -56,7 +59,7 @@ class ProfileGuideAxes {
         12,
       ),
       maximumMs = [
-        chart.profile.durationMs,
+        chart.profile.durationMs + chart.referenceOffsetMs,
         chart.elapsedMs,
         ...chart.flowTrace.map((p) => p.elapsedMs),
         ...chart.pressureTrace.map((p) => p.elapsedMs),
@@ -181,7 +184,9 @@ class _ProfileGuidePainter extends CustomPainter {
         ..strokeWidth = 2.5
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
-      for (final metric in path(reference).computeMetrics()) {
+      for (final metric in path(
+        shiftedReference(chart.profile, reference, chart.referenceOffsetMs),
+      ).computeMetrics()) {
         for (var start = 0.0; start < metric.length; start += 12) {
           canvas.drawPath(
             metric.extractPath(start, math.min(start + 7, metric.length)),
@@ -195,7 +200,10 @@ class _ProfileGuidePainter extends CustomPainter {
           canvas.drawCircle(position(trace[i]), 2.5, Paint()..color = color);
         }
       }
-      final target = chart.profile.targetAt(reference, chart.elapsedMs);
+      final target = chart.profile.targetAt(
+        reference,
+        chart.elapsedMs - chart.referenceOffsetMs,
+      );
       if (target != null) {
         final at = Offset(cursor, axes.y(target, flow: flow));
         canvas.drawCircle(at, 6, Paint()..color = colors.surface);
@@ -227,6 +235,7 @@ class _ProfileGuidePainter extends CustomPainter {
   @override
   bool shouldRepaint(_ProfileGuidePainter oldDelegate) =>
       chart.profile != oldDelegate.chart.profile ||
+      chart.referenceOffsetMs != oldDelegate.chart.referenceOffsetMs ||
       chart.elapsedMs != oldDelegate.chart.elapsedMs ||
       chart.flowTrace != oldDelegate.chart.flowTrace ||
       chart.pressureTrace != oldDelegate.chart.pressureTrace ||
