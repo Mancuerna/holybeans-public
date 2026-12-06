@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
@@ -9,6 +10,63 @@ import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
 
 void main() {
+  testWidgets('Spanish portion error wraps and clears when the total changes', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    final repo = JournalRepository(db);
+    final id = await repo.createCoffee(
+      name: 'Bulk',
+      roaster: 'R',
+      initialGrams: 250,
+    );
+    final lots = await repo.coffeeLots(id);
+    await tester.pumpWidget(
+      localizedApp(
+        locale: const Locale('es'),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  showFreezeSheet(context, repo.freezer, lots: lots),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('freeze-split')));
+    await tester.pumpAndSettle();
+    final save = find.byKey(const ValueKey('freeze-save'));
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    const message =
+        'Indica un peso que quepa en el total y genere entre 1 y 500 porciones.';
+    final error = find.text(message);
+    await tester.ensureVisible(error);
+    final paragraph = tester.renderObject<RenderParagraph>(error);
+    expect(paragraph.didExceedMaxLines, isFalse);
+    final boxes = paragraph.getBoxesForSelection(
+      const TextSelection(baseOffset: 0, extentOffset: message.length),
+    );
+    expect(boxes.last.bottom, greaterThan(boxes.first.bottom));
+
+    final total = find.byKey(const ValueKey('freeze-grams'));
+    await tester.ensureVisible(total);
+    await tester.enterText(total, '250');
+    await tester.pumpAndSettle();
+    expect(error, findsNothing);
+    expect(find.text('Introduce un número válido'), findsNothing);
+    expect(find.textContaining('Se crearán 2 porciones'), findsOneWidget);
+  });
+
   for (final remainder in [true, false]) {
     testWidgets(
       'freeze division preview and saved inventory, remainder $remainder',

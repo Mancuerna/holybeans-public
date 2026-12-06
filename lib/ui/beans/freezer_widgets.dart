@@ -82,6 +82,10 @@ class _FreezeFormState extends State<_FreezeForm> {
   late DateTime frozenDate =
       DateTime.tryParse(widget.existing?.frozenDate ?? '') ?? DateTime.now();
   bool saving = false;
+  bool attemptedSave = false;
+  AutovalidateMode get validationMode =>
+      attemptedSave ? AutovalidateMode.always : AutovalidateMode.disabled;
+
   bool split = false;
   bool includeRemainder = true;
   final portionGrams = TextEditingController(text: '100');
@@ -140,7 +144,12 @@ class _FreezeFormState extends State<_FreezeForm> {
   }
 
   Future<void> _save() async {
-    if (saving || !formKey.currentState!.validate() || lotId == null) return;
+    if (saving) return;
+    if (!formKey.currentState!.validate()) {
+      setState(() => attemptedSave = true);
+      return;
+    }
+    if (lotId == null) return;
     final s = AppLocalizations.of(context);
     setState(() => saving = true);
     try {
@@ -212,6 +221,7 @@ class _FreezeFormState extends State<_FreezeForm> {
         : existing.initialGrams - existing.remainingGrams;
     return TextFormField(
       key: const ValueKey('freeze-grams'),
+      autovalidateMode: validationMode,
       controller: grams,
       inputFormatters: [decimalInputFormatter],
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -298,6 +308,7 @@ class _FreezeFormState extends State<_FreezeForm> {
                 split: split,
                 portionGrams: portionGrams,
                 plan: plan,
+                validationMode: validationMode,
                 includeRemainder: includeRemainder,
                 onSplit: (value) => setState(() => split = value),
                 onRemainder: (value) =>
