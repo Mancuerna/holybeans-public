@@ -52,6 +52,7 @@ flutter:
   assets:
     - assets/rewind/
     - assets/catalogs/cafes.json
+    - assets/catalogs/extraction_profiles.json
     - assets/fonts/OFL.txt
     - assets/licenses/meticulous-piston.txt
     - assets/licenses/aioacaia.txt

@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:holybeans/core/error_report.dart';
-import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/extraction_profile_repository.dart';
 import 'package:holybeans/domain/extraction_profile.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
@@ -22,7 +21,7 @@ class ProfileLibraryPage extends StatefulWidget {
 }
 
 class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
-  late final rows = widget.repository.watch();
+  late final rows = widget.repository.watchLibrary();
   String search = '';
   bool busy = false;
   Future<void> run(Future<void> Function() action) async {
@@ -50,6 +49,14 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
       ),
     );
   }
+
+  Future<void> duplicate(ExtractionProfile p) => edit(
+    p.copyWith(
+      id: const Uuid().v4(),
+      name:
+          '${p.name.length > 65 ? p.name.substring(0, 65) : p.name} (${AppLocalizations.of(context).profileDuplicate})',
+    ),
+  );
 
   Future<void> import() async {
     final file = await openFile();
@@ -139,7 +146,7 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
             ),
           ),
           Expanded(
-            child: StreamBuilder<List<ExtractionProfileRow>>(
+            child: StreamBuilder<List<LibraryProfile>>(
               stream: rows,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
@@ -148,23 +155,16 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                final profiles =
-                    <({ExtractionProfile profile, bool favorite})>[];
-                try {
-                  for (final row in snapshot.data!) {
-                    final profile = ExtractionProfile.decode(row.dataJson);
-                    if ('${profile.name} ${profile.notes}'
-                        .toLowerCase()
-                        .contains(search)) {
-                      profiles.add((
-                        profile: profile,
-                        favorite: row.isFavorite,
-                      ));
-                    }
-                  }
-                } on FormatException {
-                  return Center(child: Text(s.profileError));
-                }
+                final profiles = snapshot.data!.where((entry) {
+                  final p = entry.profile;
+                  return [
+                    p.name,
+                    p.notes,
+                    p.style,
+                    p.roast,
+                    p.drink,
+                  ].any((value) => value.toLowerCase().contains(search));
+                }).toList();
                 if (profiles.isEmpty) {
                   return Padding(
                     padding: const EdgeInsets.all(24),
@@ -215,13 +215,7 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
                                       case 'edit':
                                         await edit(p);
                                       case 'copy':
-                                        await edit(
-                                          p.copyWith(
-                                            id: const Uuid().v4(),
-                                            name:
-                                                '${p.name.length > 65 ? p.name.substring(0, 65) : p.name} (${s.profileDuplicate})',
-                                          ),
-                                        );
+                                        await duplicate(p);
                                       case 'share':
                                         await share(p);
                                       case 'delete':
@@ -229,10 +223,11 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
                                     }
                                   }),
                                   itemBuilder: (_) => [
-                                    PopupMenuItem(
-                                      value: 'edit',
-                                      child: Text(s.profileEditor),
-                                    ),
+                                    if (!profiles[i].base)
+                                      PopupMenuItem(
+                                        value: 'edit',
+                                        child: Text(s.profileEditor),
+                                      ),
                                     PopupMenuItem(
                                       value: 'copy',
                                       child: Text(s.profileDuplicate),
@@ -241,10 +236,11 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
                                       value: 'share',
                                       child: Text(s.profileShare),
                                     ),
-                                    PopupMenuItem(
-                                      value: 'delete',
-                                      child: Text(s.profileDelete),
-                                    ),
+                                    if (!profiles[i].base)
+                                      PopupMenuItem(
+                                        value: 'delete',
+                                        child: Text(s.profileDelete),
+                                      ),
                                   ],
                                 ),
                               ],
@@ -256,17 +252,50 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
                                   ? s.curveFlow
                                   : s.curvePressure} · ${n.format(p.durationMs / 1000)} s · ${n.format(p.doseGrams)} g · ${n.format(p.temperatureC)} °C',
                             ),
+                            if (profiles[i].base)
+                              Row(
+                                children: [
+                                  const Icon(Icons.lock_outline, size: 16),
+                                  const SizedBox(width: 4),
+                                  Text(s.profileBase),
+                                ],
+                              ),
                             ProfilePlot(profile: p, height: 130),
                             if (p.predictedGrams ?? p.targetGrams
                                 case final grams?)
                               Text(
                                 '${s.profilePredicted}: ${n.format(grams)} g',
                               ),
-                            if (p.notes.isNotEmpty)
-                              Text(
-                                p.notes,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
+                            Wrap(
+                              spacing: 6,
+                              children: [
+                                for (final (label, value, icon) in [
+                                  (s.methodStyle, p.style, Icons.bolt_outlined),
+                                  (
+                                    s.roastLevel,
+                                    p.roast,
+                                    Icons.coffee_outlined,
+                                  ),
+                                  (
+                                    s.profileDrink,
+                                    p.drink,
+                                    Icons.local_cafe_outlined,
+                                  ),
+                                ])
+                                  if (value.isNotEmpty)
+                                    Tooltip(
+                                      message: label,
+                                      child: Chip(
+                                        avatar: Icon(icon, size: 16),
+                                        label: Text(value),
+                                      ),
+                                    ),
+                              ],
+                            ),
+                            if (p.notes.isNotEmpty && widget.onUse == null)
+                              ExpansionTile(
+                                title: Text(s.profileNotes),
+                                children: [Text(p.notes)],
                               ),
                             if (widget.onUse != null)
                               FilledButton.tonalIcon(
@@ -281,8 +310,16 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
                               )
                             else
                               TextButton(
-                                onPressed: busy ? null : () => edit(p),
-                                child: Text(s.profileEditor),
+                                onPressed: busy
+                                    ? null
+                                    : () => profiles[i].base
+                                          ? duplicate(p)
+                                          : edit(p),
+                                child: Text(
+                                  profiles[i].base
+                                      ? s.profileDuplicate
+                                      : s.profileEditor,
+                                ),
                               ),
                           ],
                         ),

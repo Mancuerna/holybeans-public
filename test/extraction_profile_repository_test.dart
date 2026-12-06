@@ -9,6 +9,38 @@ import 'package:holybeans/domain/extraction_profile.dart';
 import 'helpers/test_database.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'base library is protected, searchable metadata survives an editable copy',
+    () async {
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      final repo = JournalRepository(db).extractionProfiles;
+      final initial = await repo.watchLibrary().first;
+      expect(initial, hasLength(5));
+      final base = initial
+          .singleWhere((entry) => entry.profile.name == 'ExDos-v1')
+          .profile;
+      await expectLater(
+        repo.save(base.copyWith(name: 'Changed')),
+        throwsStateError,
+      );
+      await expectLater(repo.delete(base.id), throwsStateError);
+      await repo.favorite(base.id, true);
+      final copy = base.copyWith(id: 'copy', name: 'aardvark', roast: 'Light');
+      await repo.save(copy);
+      final entries = await repo.watchLibrary().first;
+      expect(entries.first.base, isFalse);
+      expect(entries.first.profile.roast, 'Light');
+      expect(entries.first.profile.style, base.style);
+      expect(entries.first.profile.drink, base.drink);
+      final original = entries.singleWhere((e) => e.profile.id == base.id);
+      expect(original.favorite, isTrue);
+      expect(original.profile.roast, 'Medium');
+      expect(entries, hasLength(6));
+    },
+  );
+
   test(
     'library and immutable brew snapshot survive edits, deletion and backup',
     () async {

@@ -3665,6 +3665,8 @@
   "profileChannels": "Curvas objetivo",
   "profileBoth": "Caudal y presión",
   "profilePrimary": "Objetivo prioritario",
+  "profileBase": "Perfil base",
+  "profileDrink": "Bebida",
   "profileClock": "El tiempo empieza al iniciar la extracción e incluye la preinfusión. El caudal es el peso que llega a la taza por segundo.",
   "profileDrag": "Arrastra los puntos o toca una fila para editar sus valores.",
   "profilePredicted": "Peso previsto",
