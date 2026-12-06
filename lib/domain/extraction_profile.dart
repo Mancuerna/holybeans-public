@@ -14,6 +14,9 @@ class ExtractionProfile {
     this.temperatureC = 93,
     this.targetGrams,
     this.notes = '',
+    this.drink = '',
+    this.roast = '',
+    this.style = '',
     this.primary = 'flow',
     List<GuidePoint> flow = const [],
     List<GuidePoint> pressure = const [],
@@ -25,6 +28,9 @@ class ExtractionProfile {
   final String id;
   final String name;
   final String notes;
+  final String drink;
+  final String roast;
+  final String style;
   final String primary;
   final int durationMs;
   final double doseGrams;
@@ -39,6 +45,9 @@ class ExtractionProfile {
         name.trim().isEmpty ||
         name.length > 80 ||
         notes.length > 1200 ||
+        drink.length > 64 ||
+        roast.length > 64 ||
+        style.length > 64 ||
         durationMs < 1000 ||
         durationMs > 600000 ||
         !doseGrams.isFinite ||
@@ -127,6 +136,9 @@ class ExtractionProfile {
     double? temperatureC,
     double? targetGrams,
     String? notes,
+    String? drink,
+    String? roast,
+    String? style,
     String? primary,
     List<GuidePoint>? flow,
     List<GuidePoint>? pressure,
@@ -138,6 +150,9 @@ class ExtractionProfile {
     temperatureC: temperatureC ?? this.temperatureC,
     targetGrams: targetGrams ?? this.targetGrams,
     notes: notes ?? this.notes,
+    drink: drink ?? this.drink,
+    roast: roast ?? this.roast,
+    style: style ?? this.style,
     primary: primary ?? this.primary,
     flow: flow ?? this.flow,
     pressure: pressure ?? this.pressure,
@@ -153,6 +168,9 @@ class ExtractionProfile {
     'temperatureC': temperatureC,
     'targetGrams': targetGrams,
     'notes': notes,
+    if (drink.isNotEmpty) 'drink': drink,
+    if (roast.isNotEmpty) 'roast': roast,
+    if (style.isNotEmpty) 'style': style,
     'primary': primary,
     for (final entry in {'flow': flow, 'pressure': pressure}.entries)
       entry.key: [
@@ -188,6 +206,9 @@ class ExtractionProfile {
         temperatureC: (j['temperatureC'] as num).toDouble(),
         targetGrams: (j['targetGrams'] as num?)?.toDouble(),
         notes: j['notes'] as String? ?? '',
+        drink: j['drink'] as String? ?? '',
+        roast: j['roast'] as String? ?? '',
+        style: j['style'] as String? ?? '',
         primary: j['primary'] as String,
         flow: points('flow'),
         pressure: points('pressure'),

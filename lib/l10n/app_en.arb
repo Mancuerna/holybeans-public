@@ -2847,6 +2847,8 @@
   "profileChannels": "Target curves",
   "profileBoth": "Flow and pressure",
   "profilePrimary": "Primary target",
+  "profileBase": "Base profile",
+  "profileDrink": "Drink",
   "profileClock": "Time starts with the extraction and includes preinfusion. Flow is cup weight gained per second.",
   "profileDrag": "Drag points or tap a row to edit its values.",
   "profilePredicted": "Expected yield",

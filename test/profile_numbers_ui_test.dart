@@ -24,6 +24,8 @@ void main() {
         home: ProfileLibraryPage(repository: repo),
       ),
     );
+    await settleWithWorkers(tester);
+    await tester.enterText(find.byType(TextField), 'Mi espresso');
     await tester.pumpAndSettle();
     expect(
       find.text('Caudal y presión · 30 s · 18,5 g · 93 °C'),

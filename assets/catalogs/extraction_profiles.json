@@ -1,0 +1,641 @@
+[
+  {
+    "format": "holybeans-extraction-profile",
+    "version": 1,
+    "id": "holybeans-base/big-sur-lance-v1",
+    "name": "Big-Sur-Lance-v1",
+    "durationMs": 18000,
+    "doseGrams": 18,
+    "temperatureC": 83,
+    "targetGrams": 85,
+    "notes": "Sigue la referencia de caudal en taza con una molienda gruesa de filtro. La aguja del manómetro debería moverse muy poco.\n\n1. Ajusta la Bianca a 83 °C. Como punto de partida, busca con el paddle una apertura que entregue unos 50 g de agua en 10 s sin portafiltro.\n2. Coloca un papel en el fondo de la cesta, distribuye los 18 g de café sin prensar y pon otro papel encima.\n3. Inicia el tiro con el paddle en la apertura de referencia y el cronómetro a la vez. Busca 85 g finales en taza en 15–18 s. Anticipa el corte según el goteo de tu Bianca. Si la presión sube y el tiro sale lento, muele más grueso en el siguiente intento.\n\nAdaptación V1 para HolyBeans de la receta Big Sur Soup presentada por Lance Hedrick.",
+    "primary": "flow",
+    "flow": [
+      {
+        "ms": 0,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 1000,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 2500,
+        "value": 5.3125,
+        "breakBefore": false
+      },
+      {
+        "ms": 17500,
+        "value": 5.3125,
+        "breakBefore": false
+      },
+      {
+        "ms": 18000,
+        "value": 0,
+        "breakBefore": false
+      }
+    ],
+    "pressure": [
+      {
+        "ms": 0,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 18000,
+        "value": 0,
+        "breakBefore": false
+      }
+    ],
+    "style": "Soup"
+  },
+  {
+    "format": "holybeans-extraction-profile",
+    "version": 1,
+    "id": "holybeans-base/exdos-v1",
+    "name": "ExDos-v1",
+    "durationMs": 30467,
+    "doseGrams": 18,
+    "temperatureC": 84,
+    "targetGrams": 45,
+    "notes": "Sigue la curva de presión. Si el caudal en taza queda por encima de la referencia, muele más fino. Si queda por debajo, muele más grueso.\n\n1. Empieza con el paddle abierto para llenar el grupo. Cuando el manómetro llegue a 4,5 bar, cierra el paddle. Si pasan 20 s sin alcanzar esa presión, ciérralo igualmente.\n2. Mantén la palanca levantada y el paddle cerrado durante el reposo. Vuelve a abrir el paddle cuando la presión baje a 2,2 bar o menos, o al cumplirse 40 s de reposo, lo que ocurra primero.\n3. Abre el paddle para subir hacia 6 bar. Si el caudal en taza se acelera por encima de la referencia, reduce la apertura y deja que baje la presión. Termina con 45 g en taza o al cumplirse 60 s de esta última fase, lo que ocurra primero.\n\nAdaptación V1 para HolyBeans del perfil de John Barry (jbarry) – ExDos, basado en Extractamundo Dos de Joe D.",
+    "primary": "pressure",
+    "flow": [
+      {
+        "ms": 0,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 5000,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 7000,
+        "value": 0.5,
+        "breakBefore": false
+      },
+      {
+        "ms": 13000,
+        "value": 0.2,
+        "breakBefore": false
+      },
+      {
+        "ms": 15000,
+        "value": 1.8,
+        "breakBefore": false
+      },
+      {
+        "ms": 20000,
+        "value": 2.4,
+        "breakBefore": false
+      },
+      {
+        "ms": 25000,
+        "value": 3,
+        "breakBefore": false
+      },
+      {
+        "ms": 30467,
+        "value": 3,
+        "breakBefore": false
+      }
+    ],
+    "pressure": [
+      {
+        "ms": 0,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 4000,
+        "value": 0.3,
+        "breakBefore": false
+      },
+      {
+        "ms": 7000,
+        "value": 4.5,
+        "breakBefore": false
+      },
+      {
+        "ms": 10000,
+        "value": 3.2,
+        "breakBefore": false
+      },
+      {
+        "ms": 13000,
+        "value": 2.2,
+        "breakBefore": false
+      },
+      {
+        "ms": 15000,
+        "value": 6,
+        "breakBefore": false
+      },
+      {
+        "ms": 30467,
+        "value": 6,
+        "breakBefore": false
+      }
+    ],
+    "style": "Modern",
+    "roast": "Medium",
+    "drink": "Espresso"
+  },
+  {
+    "format": "holybeans-extraction-profile",
+    "version": 1,
+    "id": "holybeans-base/slayer-at-home-v1",
+    "name": "Slayer at Home v1",
+    "durationMs": 51300,
+    "doseGrams": 18.0,
+    "temperatureC": 94.0,
+    "targetGrams": 38.0,
+    "notes": "Sigue la curva de presión. Si el caudal en taza queda por encima muele mas fino, si queda por debajo muele mas grueso\n\n1. Empieza con el paddle poco abierto y moja el café despacio, sin superar 1,8 bar. La báscula puede marcar 0 g/s.\n2. A los 30 s, o antes si ya hay 5 g en taza, abre el paddle poco a poco hasta alcanzar 6 bar.\n3. Mantén unos 6 bar y termina al llegar a 38 g en taza.\n\nAdaptación v1 para HolyBeans del perfil de IronLapin - Slayer at Home",
+    "primary": "pressure",
+    "flow": [
+      {
+        "ms": 0,
+        "value": 0.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 35500,
+        "value": 0.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 36700,
+        "value": 3.1891709,
+        "breakBefore": false
+      },
+      {
+        "ms": 38200,
+        "value": 1.59458545,
+        "breakBefore": false
+      },
+      {
+        "ms": 40000,
+        "value": 1.85177665,
+        "breakBefore": false
+      },
+      {
+        "ms": 44000,
+        "value": 2.46903553,
+        "breakBefore": false
+      },
+      {
+        "ms": 48000,
+        "value": 3.03485618,
+        "breakBefore": false
+      },
+      {
+        "ms": 50900,
+        "value": 3.24060914,
+        "breakBefore": false
+      },
+      {
+        "ms": 51300,
+        "value": 0.0,
+        "breakBefore": false
+      }
+    ],
+    "pressure": [
+      {
+        "ms": 0,
+        "value": 0.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 32800,
+        "value": 0.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 33500,
+        "value": 0.35,
+        "breakBefore": false
+      },
+      {
+        "ms": 34400,
+        "value": 1.4,
+        "breakBefore": false
+      },
+      {
+        "ms": 35200,
+        "value": 4.2,
+        "breakBefore": false
+      },
+      {
+        "ms": 36000,
+        "value": 6.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 49000,
+        "value": 6.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 50900,
+        "value": 6.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 51300,
+        "value": 0.0,
+        "breakBefore": false
+      }
+    ],
+    "style": "Soup",
+    "roast": "Dark",
+    "drink": "Milk drinks"
+  },
+  {
+    "format": "holybeans-extraction-profile",
+    "version": 1,
+    "id": "holybeans-base/soup-v1",
+    "name": "Soup-v1",
+    "durationMs": 18278,
+    "doseGrams": 18,
+    "temperatureC": 94,
+    "targetGrams": 75,
+    "notes": "Sigue la referencia de caudal en taza con una molienda gruesa. Si al abrir el paddle llegas a 1 bar y el café sale demasiado despacio, muele más grueso en el siguiente tiro.\n\n1. Abre el paddle para llenar el grupo. Reduce la apertura cuando el manómetro marque unos 0,3 bar o cuando hayan pasado 10 s, lo que ocurra primero.\n2. Mantén un hilo de agua sin superar 0,5 bar. Pasa al siguiente paso cuando la báscula sume 4 g durante el remojo o cuando lleves 30 s en esta fase, lo que ocurra primero.\n3. Abre el paddle para que el caudal suba con rapidez, sin superar 1 bar. Termina al llegar a 75 g en taza o a los 30 s de esta última fase, lo que ocurra primero.\n\nAdaptación V1 para HolyBeans del perfil de Richard Collins (Do'Urden) – Soup v1.2.",
+    "primary": "flow",
+    "flow": [
+      {
+        "ms": 0,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 3000,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 7000,
+        "value": 1,
+        "breakBefore": false
+      },
+      {
+        "ms": 9000,
+        "value": 1,
+        "breakBefore": false
+      },
+      {
+        "ms": 11000,
+        "value": 9,
+        "breakBefore": false
+      },
+      {
+        "ms": 17278,
+        "value": 9,
+        "breakBefore": false
+      },
+      {
+        "ms": 18278,
+        "value": 0,
+        "breakBefore": false
+      }
+    ],
+    "pressure": [
+      {
+        "ms": 0,
+        "value": 0.5,
+        "breakBefore": false
+      },
+      {
+        "ms": 9000,
+        "value": 0.5,
+        "breakBefore": false
+      },
+      {
+        "ms": 9001,
+        "value": 1,
+        "breakBefore": false
+      },
+      {
+        "ms": 18278,
+        "value": 1,
+        "breakBefore": false
+      }
+    ],
+    "style": "Soup"
+  },
+  {
+    "format": "holybeans-extraction-profile",
+    "version": 1,
+    "id": "holybeans-base/yeet-v1",
+    "name": "Yeet-v1",
+    "durationMs": 21000,
+    "doseGrams": 18,
+    "temperatureC": 96,
+    "targetGrams": 90,
+    "notes": "Sigue la curva de caudal en taza. Usa una molienda gruesa y busca una presión inferior a 2 bar durante la extracción. Si el café sale lento y la presión sube demasiado, muele más grueso en el siguiente tiro.\n\n1. Abre el paddle para llenar el grupo. Ciérralo cuando el manómetro llegue a 0,5 bar o cuando tengas 1 g en taza, lo que ocurra primero.\n2. Mantén el paddle cerrado durante 5 s con la palanca levantada. Deja que siga cayendo a la taza el líquido del remojo.\n3. Abre el paddle con rapidez. Sigue el caudal en taza hasta alcanzar 75 g o hasta que pasen 15 s desde la reapertura, lo que ocurra primero.\n4. Reduce un poco la apertura durante los primeros 2 s y ciérrala por completo en el segundo siguiente. Baja la palanca y cuenta el goteo final para terminar con unos 90 g en taza.\n\nAdaptación V1 para HolyBeans del perfil Yeet publicado por lifesthateasy.",
+    "primary": "flow",
+    "flow": [
+      {
+        "ms": 0,
+        "value": 0.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 1198,
+        "value": 0.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 1598,
+        "value": 0.98454,
+        "breakBefore": false
+      },
+      {
+        "ms": 2168,
+        "value": 2.9208,
+        "breakBefore": false
+      },
+      {
+        "ms": 2539,
+        "value": 3.74126,
+        "breakBefore": false
+      },
+      {
+        "ms": 2967,
+        "value": 3.60998,
+        "breakBefore": false
+      },
+      {
+        "ms": 3510,
+        "value": 2.3629,
+        "breakBefore": false
+      },
+      {
+        "ms": 4166,
+        "value": 1.44399,
+        "breakBefore": false
+      },
+      {
+        "ms": 4908,
+        "value": 0.88609,
+        "breakBefore": false
+      },
+      {
+        "ms": 5764,
+        "value": 0.62354,
+        "breakBefore": false
+      },
+      {
+        "ms": 6448,
+        "value": 0.62354,
+        "breakBefore": false
+      },
+      {
+        "ms": 7247,
+        "value": 0.39382,
+        "breakBefore": false
+      },
+      {
+        "ms": 7647,
+        "value": 0.52509,
+        "breakBefore": false
+      },
+      {
+        "ms": 8075,
+        "value": 1.21427,
+        "breakBefore": false
+      },
+      {
+        "ms": 8560,
+        "value": 2.78953,
+        "breakBefore": false
+      },
+      {
+        "ms": 9073,
+        "value": 5.67752,
+        "breakBefore": false
+      },
+      {
+        "ms": 9530,
+        "value": 8.7296,
+        "breakBefore": false
+      },
+      {
+        "ms": 9844,
+        "value": 10.60022,
+        "breakBefore": false
+      },
+      {
+        "ms": 10043,
+        "value": 10.99404,
+        "breakBefore": false
+      },
+      {
+        "ms": 10586,
+        "value": 9.84541,
+        "breakBefore": false
+      },
+      {
+        "ms": 11071,
+        "value": 8.9265,
+        "breakBefore": false
+      },
+      {
+        "ms": 11784,
+        "value": 8.95932,
+        "breakBefore": false
+      },
+      {
+        "ms": 12269,
+        "value": 8.79523,
+        "breakBefore": false
+      },
+      {
+        "ms": 12982,
+        "value": 9.51723,
+        "breakBefore": false
+      },
+      {
+        "ms": 13496,
+        "value": 9.48441,
+        "breakBefore": false
+      },
+      {
+        "ms": 14067,
+        "value": 8.89369,
+        "breakBefore": false
+      },
+      {
+        "ms": 14780,
+        "value": 8.82805,
+        "breakBefore": false
+      },
+      {
+        "ms": 15008,
+        "value": 8.59832,
+        "breakBefore": false
+      },
+      {
+        "ms": 15607,
+        "value": 8.13887,
+        "breakBefore": false
+      },
+      {
+        "ms": 16207,
+        "value": 7.6466,
+        "breakBefore": false
+      },
+      {
+        "ms": 16692,
+        "value": 6.33388,
+        "breakBefore": false
+      },
+      {
+        "ms": 17376,
+        "value": 4.43043,
+        "breakBefore": false
+      },
+      {
+        "ms": 18175,
+        "value": 2.7239,
+        "breakBefore": false
+      },
+      {
+        "ms": 19060,
+        "value": 1.47681,
+        "breakBefore": false
+      },
+      {
+        "ms": 19916,
+        "value": 0.55791,
+        "breakBefore": false
+      },
+      {
+        "ms": 20486,
+        "value": 0.13127,
+        "breakBefore": false
+      },
+      {
+        "ms": 21000,
+        "value": 0.0,
+        "breakBefore": false
+      }
+    ],
+    "pressure": [
+      {
+        "ms": 0,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 571,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 713,
+        "value": 0.34364,
+        "breakBefore": false
+      },
+      {
+        "ms": 1084,
+        "value": 0.61856,
+        "breakBefore": false
+      },
+      {
+        "ms": 1398,
+        "value": 0.58419,
+        "breakBefore": false
+      },
+      {
+        "ms": 1883,
+        "value": 0.20619,
+        "breakBefore": false
+      },
+      {
+        "ms": 1969,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 6505,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 6734,
+        "value": 0.34364,
+        "breakBefore": false
+      },
+      {
+        "ms": 7390,
+        "value": 0.68729,
+        "breakBefore": false
+      },
+      {
+        "ms": 8246,
+        "value": 1.16838,
+        "breakBefore": false
+      },
+      {
+        "ms": 8788,
+        "value": 1.30584,
+        "breakBefore": false
+      },
+      {
+        "ms": 10500,
+        "value": 1.4433,
+        "breakBefore": false
+      },
+      {
+        "ms": 12611,
+        "value": 1.51203,
+        "breakBefore": false
+      },
+      {
+        "ms": 13639,
+        "value": 1.51203,
+        "breakBefore": false
+      },
+      {
+        "ms": 15008,
+        "value": 1.40893,
+        "breakBefore": false
+      },
+      {
+        "ms": 15436,
+        "value": 1.27148,
+        "breakBefore": false
+      },
+      {
+        "ms": 15978,
+        "value": 0.68729,
+        "breakBefore": false
+      },
+      {
+        "ms": 16406,
+        "value": 0.44674,
+        "breakBefore": false
+      },
+      {
+        "ms": 16863,
+        "value": 0.30928,
+        "breakBefore": false
+      },
+      {
+        "ms": 17005,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 21000,
+        "value": 0,
+        "breakBefore": false
+      }
+    ],
+    "style": "Yeet"
+  }
+]

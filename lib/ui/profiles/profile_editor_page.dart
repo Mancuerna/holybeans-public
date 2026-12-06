@@ -72,6 +72,9 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     }
   }
 
+  late final style = TextEditingController(text: widget.profile.style);
+  late final roast = TextEditingController(text: widget.profile.roast);
+  late final drink = TextEditingController(text: widget.profile.drink);
   late final notes = TextEditingController(text: widget.profile.notes);
   bool initializedNumbers = false;
   @override
@@ -97,7 +100,17 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
   void dispose() {
     durationFocus.dispose();
     model.dispose();
-    for (final c in [name, dose, temperature, duration, target, notes]) {
+    for (final c in [
+      name,
+      dose,
+      temperature,
+      duration,
+      target,
+      notes,
+      style,
+      roast,
+      drink,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -113,6 +126,9 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
         temperatureC: number(temperature.text),
         targetGrams: number(target.text),
         notes: notes.text,
+        style: style.text.trim(),
+        roast: roast.text.trim(),
+        drink: drink.text.trim(),
       );
       await widget.onSave(profile);
       if (!mounted) return;
@@ -502,6 +518,16 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
                           : () => model.remove(i),
                       icon: const Icon(Icons.delete_outline),
                     ),
+                  ),
+                for (final (controller, label) in [
+                  (style, s.methodStyle),
+                  (roast, s.roastLevel),
+                  (drink, s.profileDrink),
+                ])
+                  TextFormField(
+                    controller: controller,
+                    maxLength: 64,
+                    decoration: InputDecoration(labelText: label),
                   ),
                 TextFormField(
                   controller: notes,
