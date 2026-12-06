@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/domain/extraction_profile.dart';
 import 'package:holybeans/domain/flow_guide.dart';
 import 'package:holybeans/domain/pressure_trace.dart';
+import 'package:holybeans/domain/profile_sync.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/brew_pressure_session.dart';
 import 'package:holybeans/ui/brews/brew_scale_session.dart';
@@ -37,6 +38,7 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
   Timer? stale;
   StreamSubscription<double>? subscription;
   double? pressure;
+  late ProfileSync sync = ProfileSync(widget.profile);
   bool combined = true;
   List<GuidePoint> get pressurePoints => [
     for (final point in widget.pressure?.trace.points ?? <PressureTracePoint>[])
@@ -51,6 +53,11 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
       tick.elapsedMilliseconds.clamp(0, 999);
   void changed() => updates.value++;
   void clockChanged() {
+    if (!widget.timer.running &&
+        widget.timer.minutes.text.isEmpty &&
+        widget.timer.seconds.text.isEmpty) {
+      sync = ProfileSync(widget.profile);
+    }
     tick
       ..reset()
       ..stop();
@@ -159,6 +166,16 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
           listenable: updates,
           builder: (context, _) {
             final frameMs = elapsed;
+            final bars = pressurePoints;
+            final flow = widget.scale?.flowTrace.points ?? const <GuidePoint>[];
+            if (widget.timer.running) {
+              sync.observe(
+                pressureConnected: widget.pressure?.sensor.connected == true,
+                pressure: bars,
+                flow: widget.scale?.scale.connected == true ? flow : const [],
+              );
+            }
+            final guideMs = frameMs - sync.offsetMs;
             return SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -169,7 +186,11 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
                     children: [Text(s.profileManual), Text(s.profileClock)],
                   ),
                   const SizedBox(height: 12),
-                  if (frameMs > p.durationMs) Text(s.pressureGuideComplete),
+                  if (sync.event case final event?)
+                    Text(
+                      'Smart Sync · ${event == ProfileSyncEvent.pressure ? s.curvePressure : s.curveFlow} · ${sync.offsetMs >= 0 ? "+" : ""}${n.format(sync.offsetMs / 1000)} s',
+                    ),
+                  if (guideMs > p.durationMs) Text(s.pressureGuideComplete),
                   if (both) ...[
                     SegmentedButton<bool>(
                       segments: [
@@ -192,7 +213,7 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
                     if (combined) ...[
                       ProfileGuideSummary(
                         profile: p,
-                        elapsedMs: frameMs,
+                        elapsedMs: guideMs,
                         flowActual: widget.timer.running
                             ? widget.scale?.flowGramsPerSecond
                             : null,
@@ -202,8 +223,9 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
                       ProfileGuideChart(
                         profile: p,
                         elapsedMs: frameMs,
-                        flowTrace: widget.scale?.flowTrace.points ?? const [],
-                        pressureTrace: pressurePoints,
+                        referenceOffsetMs: sync.offsetMs,
+                        flowTrace: flow,
+                        pressureTrace: bars,
                         flowActual: widget.timer.running
                             ? widget.scale?.flowGramsPerSecond
                             : null,
@@ -232,7 +254,7 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
                           target: value(
                             p.targetAt(
                               channel == 'flow' ? p.flow : p.pressure,
-                              frameMs,
+                              guideMs,
                             ),
                           ),
                           actual: value(
@@ -254,7 +276,7 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
                           runSpacing: 4,
                           children: [
                             Text(
-                              '${s.pressureGuideTarget}: ${value(p.targetAt(channel == 'flow' ? p.flow : p.pressure, frameMs))} ${channel == 'flow' ? 'g/s' : 'bar'}',
+                              '${s.pressureGuideTarget}: ${value(p.targetAt(channel == 'flow' ? p.flow : p.pressure, guideMs))} ${channel == 'flow' ? 'g/s' : 'bar'}',
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             Text(
@@ -268,17 +290,21 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
                           ],
                         ),
                       Text(
-                        '${s.pressureGuideAhead}: ${value(p.targetAt(channel == 'flow' ? p.flow : p.pressure, frameMs + 2000))} ${channel == 'flow' ? 'g/s' : 'bar'}',
+                        '${s.pressureGuideAhead}: ${value(p.targetAt(channel == 'flow' ? p.flow : p.pressure, guideMs + 2000))} ${channel == 'flow' ? 'g/s' : 'bar'}',
                       ),
                       if (!both || !combined)
                         ShotGuideChart(
                           height: p.flow.isNotEmpty && p.pressure.isNotEmpty
                               ? 145
                               : 250,
-                          reference: channel == 'flow' ? p.flow : p.pressure,
+                          reference: shiftedReference(
+                            p,
+                            channel == 'flow' ? p.flow : p.pressure,
+                            sync.offsetMs,
+                          ),
                           target: p.targetAt(
                             channel == 'flow' ? p.flow : p.pressure,
-                            frameMs,
+                            guideMs,
                           ),
                           elapsedMs: frameMs,
                           actual: !widget.timer.running
@@ -286,9 +312,7 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
                               : channel == 'flow'
                               ? widget.scale?.flowGramsPerSecond
                               : pressure,
-                          trace: channel == 'flow'
-                              ? widget.scale?.flowTrace.points ?? const []
-                              : pressurePoints,
+                          trace: channel == 'flow' ? flow : bars,
                           unit: channel == 'flow' ? 'g/s' : 'bar',
                         ),
                       if (channel == 'flow' &&
@@ -320,7 +344,7 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
                       ),
                     if (pressure == null) Text(s.pressureGuideManual),
                   ],
-                  if (p.weightAt(frameMs) case final weight?)
+                  if (p.weightAt(guideMs) case final weight?)
                     Text(s.flowGuideExpectedWeight(value(weight))),
                   Text(s.pressureGuideExit),
                 ],

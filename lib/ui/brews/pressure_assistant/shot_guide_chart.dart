@@ -80,7 +80,7 @@ class _GuidePainter extends CustomPainter {
     minimumMaximum,
     math
         .max(
-          reference.map((point) => point.value).reduce(math.max),
+          reference.fold(0.0, (peak, point) => math.max(peak, point.value)),
           math.max(
             trace.fold(0.0, (peak, point) => math.max(peak, point.value)),
             actual ?? 0,
@@ -89,7 +89,7 @@ class _GuidePainter extends CustomPainter {
         .ceilToDouble(),
   );
   late final int maxMs = math.max(
-    reference.last.elapsedMs,
+    reference.isEmpty ? 1 : math.max(1, reference.last.elapsedMs),
     math.max(elapsedMs, trace.isEmpty ? 0 : trace.last.elapsedMs),
   );
 
