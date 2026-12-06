@@ -51,6 +51,21 @@ void main() {
     expect(histogram(const [], 5), isEmpty);
   });
 
+  test('free coffees neither rank nor raise the paid rating median', () {
+    CoffeeValue value(String name, double cost, double rating) => CoffeeValue(
+      coffee: (id: name, name: name, roaster: '', paidPriceCents: null),
+      brewCount: 1,
+      costPerCup: cost,
+      ratedCount: 1,
+      averageRating: rating,
+    );
+
+    final gift = value('Gift', 0, 10);
+    final paid = value('Paid', 0.5, 7);
+    expect(bestValue([gift, paid]), [paid]);
+    expect(bestValue([gift]), isEmpty);
+  });
+
   test('ratings by temperature, by brew number and by cost', () async {
     final kenya = await repository.createCoffee(
       name: 'Kenya',

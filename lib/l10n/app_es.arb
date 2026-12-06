@@ -892,7 +892,7 @@
   "statsCostAxis": "€ por preparación",
   "statsRatingAxis": "Nota",
   "statsBestValue": "Mejor relación calidad-precio",
-  "statsBestValueHint": "Entre los cafés con una nota igual o superior a tu mediana, los más baratos por preparación.",
+  "statsBestValueHint": "Los cafés de pago más baratos por preparación cuya nota iguala o supera la mediana de los cafés de pago.",
   "statsCupCost": "{cost} por preparación",
   "@statsCupCost": {
     "placeholders": {

@@ -204,12 +204,12 @@ List<CoffeeValue> coffeeValues(
   ];
 }
 
-/// The coffees that please most for what they cost: among those with a
-/// price and rated at least the median of them, the cheapest per cup.
+/// The cheapest paid coffees per cup among those rated at or above the
+/// median rating of paid coffees.
 List<CoffeeValue> bestValue(Iterable<CoffeeValue> values, {int take = 5}) {
   final rated = [
     for (final value in values)
-      if (value.costPerCup != null && value.averageRating != null) value,
+      if ((value.costPerCup ?? 0) > 0 && value.averageRating != null) value,
   ];
   if (rated.isEmpty) return const [];
   final medianRating = median([

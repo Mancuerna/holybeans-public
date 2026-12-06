@@ -586,7 +586,7 @@
   "statsCostAxis": "€ per brew",
   "statsRatingAxis": "Rating",
   "statsBestValue": "Best value",
-  "statsBestValueHint": "Among the coffees rated at your median or above, the cheapest per brew.",
+  "statsBestValueHint": "The cheapest paid coffees per brew with a rating at or above the median for paid coffees.",
   "statsCupCost": "{cost} per brew",
   "statsPricePerKgByRoaster": "Price per kilo by roaster",
   "statsPricePerKgByRoasterHint": "Average of their bags with a price, by what each one weighed.",
