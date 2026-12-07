@@ -136,6 +136,13 @@ class JournalRepository {
     recordings,
   );
 
+  late final BeanconquerorRepository beanstats = BeanconquerorRepository(
+    database,
+    photoRecords,
+    recordings,
+    importSource: 'beanstats',
+  );
+
   late final CafeRepository cafes = CafeRepository(database);
 
   final AppDatabase database;

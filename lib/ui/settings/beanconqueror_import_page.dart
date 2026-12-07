@@ -8,6 +8,7 @@ import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/services/beanconqueror_archive.dart';
 import 'package:holybeans/data/services/beanconqueror_sources.dart';
+import 'package:holybeans/data/services/beanstats_backup.dart';
 import 'package:holybeans/data/services/export_folder.dart';
 import 'package:holybeans/data/services/photo_resizer.dart';
 import 'package:holybeans/data/services/photo_store.dart';
@@ -16,6 +17,7 @@ import 'package:holybeans/domain/beanconqueror/bq_import_plan.dart';
 import 'package:holybeans/domain/beanconqueror/bq_values.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/core/form_widgets.dart';
 
 /// What an import brought, in one line.
@@ -28,8 +30,50 @@ String bqSummaryMessage(AppLocalizations s, BqImportSummary summary) {
   final updated = summary.updated > 0
       ? s.bqUpdatedCount(summary.updated)
       : null;
-  final parts = [?added, ?updated, ?photos, ?curves];
+  final parts = [
+    ?added,
+    ?updated,
+    ?photos,
+    ?curves,
+    if (summary.linked > 0) s.beanstatsLinked(summary.linked),
+    if (added == null) ...[
+      if (summary.methods > 0) s.bqMethods(summary.methods),
+      if (summary.grinders > 0) s.bqGrinders(summary.grinders),
+      if (summary.waters > 0) s.bqWaters(summary.waters),
+      if (summary.roasters + summary.tools > 0)
+        s.beanstatsCatalog(summary.roasters, summary.tools),
+    ],
+  ];
   return parts.isEmpty ? s.bqNothingNew : parts.join(', ');
+}
+
+enum JournalImportSource { beanconqueror, beanstats }
+
+Future<void> importJournal(
+  BuildContext context,
+  JournalRepository repository,
+  AppServices services,
+  JournalImportSource source,
+) async {
+  final summary = await switch (source) {
+    JournalImportSource.beanconqueror => importFromBeanconqueror(
+      context,
+      repository: repository,
+      photos: services.photos,
+      folder: services.exportFolder,
+    ),
+    JournalImportSource.beanstats => importFromBeanstats(
+      context,
+      repository: repository,
+      photos: services.photos,
+    ),
+  };
+  if (summary != null && context.mounted) {
+    showMessage(
+      context,
+      bqSummaryMessage(AppLocalizations.of(context), summary),
+    );
+  }
 }
 
 /// Where an export is read from.
@@ -105,6 +149,53 @@ Future<BqImportSummary?> importFromBeanconqueror(
       ),
     ),
   );
+}
+
+Future<BqImportSummary?> importFromBeanstats(
+  BuildContext context, {
+  required JournalRepository repository,
+  PhotoStore? photos,
+}) async {
+  final s = AppLocalizations.of(context);
+  try {
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(
+          label: 'Beanstats',
+          extensions: ['json'],
+          mimeTypes: ['application/json'],
+        ),
+      ],
+    );
+    if (file == null || !context.mounted) return null;
+    final backup = await _whileReading(
+      context,
+      () async => compute(BeanstatsBackup.read, (
+        await file.readAsBytes(),
+        await repository.beanstats.beanconquerorJournal(),
+        DateTime.now(),
+      )),
+    );
+    if (!context.mounted) return null;
+    return await Navigator.of(context).push<BqImportSummary>(
+      MaterialPageRoute(
+        builder: (_) => BeanconquerorImportPage(
+          plan: backup.plan,
+          repository: repository,
+          photos: photos,
+          extra: backup,
+          beanstats: true,
+        ),
+      ),
+    );
+  } on FormatException {
+    if (context.mounted) showMessage(context, s.beanstatsInvalid);
+    return null;
+  } on Object catch (error, stack) {
+    reportError(error, stack);
+    if (context.mounted) showOperationError(context, error, s.bqImportFailed);
+    return null;
+  }
 }
 
 /// What [bytes] of an export would add to the journal. Large exports take
@@ -197,9 +288,11 @@ class BeanconquerorImportPage extends StatefulWidget {
     required this.repository,
     this.photos,
     this.extra,
+    this.beanstats = false,
     this.pickFiles = _pickFiles,
   });
 
+  final bool beanstats;
   final BqImportPlan plan;
   final JournalRepository repository;
 
@@ -315,7 +408,10 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
         );
       }
       _show(_BqStage.saving);
-      final summary = await widget.repository.importBeanconqueror(
+      final importer = widget.beanstats
+          ? widget.repository.beanstats
+          : widget.repository.beanconqueror;
+      final summary = await importer.importBeanconqueror(
         plan,
         photos: stored,
         curves: curves,
@@ -406,7 +502,11 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
         rows.where(test).length;
     final added = [
       (Icons.coffee_outlined, plan.coffees.length, s.bqCoffees),
-      (Icons.history_rounded, plan.brews.length, s.bqBrews),
+      (
+        Icons.history_rounded,
+        plan.brews.length + plan.cafeDrinks.length,
+        s.bqBrews,
+      ),
       (
         Icons.coffee_maker_outlined,
         count(plan.methods, (row) => row.reuseId == null),
@@ -431,6 +531,15 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
     final archived = count(plan.coffees, (row) => row.archivedAtMs != null);
     final skipped = plan.skipped.values.fold(0, (sum, n) => sum + n);
     final notes = [
+      if (plan.aliases.isNotEmpty) s.beanstatsLinked(plan.aliases.length),
+      if (plan.roasters.isNotEmpty || plan.tools.isNotEmpty)
+        s.beanstatsCatalog(plan.roasters.length, plan.tools.length),
+      if (plan.skippedCafeBrews > 0)
+        s.beanstatsCafeSkipped(plan.skippedCafeBrews),
+      if (widget.beanstats && plan.coffees.any((c) => c.portions.isNotEmpty))
+        s.beanstatsPortions(
+          plan.coffees.fold<int>(0, (n, c) => n + c.portions.length),
+        ),
       if (reused > 0) s.bqReused(reused),
       if (frozen > 0) s.bqFrozen(frozen),
       if (archived > 0) s.bqArchived(archived),
@@ -453,7 +562,9 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
         found(curveNames) == curveNames.length;
 
     final page = Scaffold(
-      appBar: AppBar(title: Text(s.bqImport)),
+      appBar: AppBar(
+        title: Text(widget.beanstats ? s.beanstatsImport : s.bqImport),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -500,15 +611,16 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
                 key: const ValueKey('bq-files-hint'),
                 style: muted,
               ),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  key: const ValueKey('bq-pick-files'),
-                  onPressed: importing ? null : _pickFiles,
-                  icon: const Icon(Icons.attach_file_rounded),
-                  label: Text(s.bqPickFiles),
+              if (!widget.beanstats)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    key: const ValueKey('bq-pick-files'),
+                    onPressed: importing ? null : _pickFiles,
+                    icon: const Icon(Icons.attach_file_rounded),
+                    label: Text(s.bqPickFiles),
+                  ),
                 ),
-              ),
             ],
             const SizedBox(height: 24),
             FilledButton.icon(

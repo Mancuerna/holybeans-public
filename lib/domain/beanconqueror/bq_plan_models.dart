@@ -3,6 +3,8 @@
 /// repository writes and the import page shows.
 library;
 
+import 'package:holybeans/domain/cafe_journal.dart';
+
 /// Where a record came from: its BeanConqueror ID and original JSON, kept
 /// so fields HolyBeans does not use are not lost.
 class BqOrigin {
@@ -37,6 +39,7 @@ class PlannedMethod {
     this.tools = const [],
     this.machine,
     this.machineAddress,
+    this.linkedTools = const [],
   });
 
   final BqOrigin origin;
@@ -47,6 +50,7 @@ class PlannedMethod {
   /// The connected machine behind it, e.g. "meticulous", and its address.
   final String? machine;
   final String? machineAddress;
+  final List<String> linkedTools;
   final String? notes;
   final bool archived;
 
@@ -90,6 +94,7 @@ class PlannedWater {
     this.potassiumPpm,
     this.chloridePpm,
     this.sulfatePpm,
+    this.bicarbonatePpm,
     this.notes,
     this.archived = false,
     this.reuseId,
@@ -106,6 +111,7 @@ class PlannedWater {
   final double? potassiumPpm;
   final double? chloridePpm;
   final double? sulfatePpm;
+  final double? bicarbonatePpm;
   final String? notes;
   final bool archived;
   final String? reuseId;
@@ -174,6 +180,8 @@ class PlannedPortion {
     required this.label,
     required this.frozenDate,
     required this.grams,
+    this.initialGrams,
+    this.thawedAtMs,
     this.container,
     this.notes,
   });
@@ -181,6 +189,8 @@ class PlannedPortion {
   final String label;
   final String frozenDate;
   final double grams;
+  final double? initialGrams;
+  final int? thawedAtMs;
   final String? container;
   final String? notes;
 }
@@ -203,6 +213,7 @@ class PlannedCoffee {
     this.archivedAtMs,
     this.components = const [],
     this.portion,
+    this.portions = const [],
     this.photos = const [],
   });
 
@@ -222,6 +233,7 @@ class PlannedCoffee {
   final int? archivedAtMs;
   final List<PlannedComponent> components;
   final PlannedPortion? portion;
+  final List<PlannedPortion> portions;
 
   /// File names of its BeanConqueror photos, in order.
   final List<String> photos;
@@ -264,6 +276,7 @@ class PlannedBrew {
     this.timeSeconds,
     this.temperatureC,
     this.tdsPercent,
+    this.pressureBar,
     this.grindRpm,
     this.preinfusionSeconds,
     this.bloomSeconds,
@@ -307,6 +320,7 @@ class PlannedBrew {
   final int? timeSeconds;
   final double? temperatureC;
   final double? tdsPercent;
+  final double? pressureBar;
   final int? grindRpm;
   final int? preinfusionSeconds;
   final int? bloomSeconds;
@@ -352,6 +366,11 @@ class BqImportPlan {
     required this.brews,
     required this.skipped,
     required this.warnings,
+    this.tools = const [],
+    this.roasters = const [],
+    this.skippedCafeBrews = 0,
+    this.aliases = const [],
+    this.cafeDrinks = const [],
     this.updates = const [],
     this.changedCoffees = const [],
     this.changedBrews = const [],
@@ -359,6 +378,11 @@ class BqImportPlan {
   });
 
   final List<PlannedMethod> methods;
+  final List<PlannedTool> tools;
+  final List<(BqOrigin, String)> roasters;
+  final int skippedCafeBrews;
+  final List<(BqOrigin, String, int)> aliases;
+  final List<(BqOrigin, CafeDrinkInput)> cafeDrinks;
   final List<PlannedGrinder> grinders;
   final List<PlannedWater> waters;
   final List<PlannedCoffee> coffees;
@@ -382,6 +406,10 @@ class BqImportPlan {
   final int conflicts;
 
   bool get isEmpty =>
+      aliases.isEmpty &&
+      cafeDrinks.isEmpty &&
+      tools.isEmpty &&
+      roasters.isEmpty &&
       methods.isEmpty &&
       grinders.isEmpty &&
       waters.isEmpty &&
@@ -393,6 +421,7 @@ class BqImportPlan {
 
   /// Every photo file name the import refers to.
   Set<String> get photoNames => {
+    for (final (_, drink) in cafeDrinks) ...drink.photos,
     for (final coffee in coffees) ...coffee.photos,
     for (final brew in brews) ...brew.photos,
     for (final update in updates) ...update.photos,

@@ -73,18 +73,23 @@ class _BqWriter {
   }
 
   /// Notes that [origin] became [localId], keeping its original JSON.
-  void remember(BqOrigin origin, String entity, String localId) {
+  void remember(
+    BqOrigin origin,
+    String entity,
+    String localId, {
+    int? importedAt,
+  }) {
     final recordId = _uuid.v4();
     _records.add(
       ImportRecordsCompanion.insert(
         id: recordId,
-        source: BeanconquerorRepository.source,
+        source: repository.importSource,
         kind: origin.kind,
         externalId: origin.externalId,
         fingerprint: bqFingerprint(origin.rawJson),
         localEntity: Value(entity),
         localId: Value(localId),
-        importedAtMs: now,
+        importedAtMs: importedAt ?? now,
       ),
     );
     _payloads.add(
@@ -168,6 +173,17 @@ class _BqWriter {
               ),
             );
       }
+      for (final external in method.linkedTools.toSet()) {
+        final toolId = local(BqKind.tool, external);
+        if (toolId != null) {
+          await _database
+              .into(_database.toolMethodLinks)
+              .insert(
+                ToolMethodLink(toolId: toolId, methodId: id),
+                mode: InsertMode.insertOrIgnore,
+              );
+        }
+      }
       remember(method.origin, 'method', id);
       for (final tool in method.tools) {
         final toolId = _uuid.v4();
@@ -238,6 +254,7 @@ class _BqWriter {
                 potassiumPpm: Value(water.potassiumPpm),
                 chloridePpm: Value(water.chloridePpm),
                 sulfatePpm: Value(water.sulfatePpm),
+                bicarbonatePpm: Value(water.bicarbonatePpm),
                 notes: Value(water.notes),
                 archivedAtMs: Value(water.archived ? now : null),
               ),
@@ -335,7 +352,7 @@ class _BqWriter {
         archivedAtMs: Value(coffee.archivedAtMs),
       ),
     );
-    if (coffee.portion case final portion?) {
+    for (final portion in [?coffee.portion, ...coffee.portions]) {
       batch.insert(
         _database.frozenPortions,
         FrozenPortionsCompanion.insert(
@@ -344,7 +361,8 @@ class _BqWriter {
           label: portion.label,
           container: Value(portion.container),
           frozenDate: portion.frozenDate,
-          initialGrams: portion.grams,
+          initialGrams: portion.initialGrams ?? portion.grams,
+          thawedAtMs: Value(portion.thawedAtMs),
           remainingGrams: portion.grams,
           notes: Value(portion.notes),
           createdAtMs: coffee.createdAtMs,
@@ -400,6 +418,7 @@ class _BqWriter {
           timeSeconds: Value(brew.timeSeconds),
           temperatureC: Value(brew.temperatureC),
           tdsPercent: Value(brew.tdsPercent),
+          pressureBar: Value(brew.pressureBar),
           grindRpm: Value(brew.grindRpm),
           preinfusionSeconds: Value(brew.preinfusionSeconds),
           bloomSeconds: Value(brew.bloomSeconds),
@@ -448,7 +467,7 @@ class _BqWriter {
   void _addCurve(String brewId, ShotCurve curve) => _curveRows.add(
     BrewCurvesCompanion.insert(
       brewId: brewId,
-      source: BeanconquerorRepository.source,
+      source: repository.importSource,
       samplesJson: curve.toJson(),
     ),
   );

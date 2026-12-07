@@ -12,8 +12,14 @@ relationships between coffees, brews, inventory and related records.
 
 `lib/data/services/journal_backup/` and `journal_backup.dart` handle backup
 collections, validation and restoration. Restoring a backup replaces the local
-journal after confirmation; importing BeanConqueror is a separate flow that adds
-records and avoids duplicate imports.
+journal after confirmation. The BeanConqueror and Beanstats importers add records
+to the journal. Both preview additions, detect repeat imports and preserve local edits.
+
+For Beanstats, select a backup JSON with backup version 1.0. Embedded photos
+are included. A coffee or home brew carrying the external ID of a previous
+BeanConqueror import links to the existing journal entry. Recipe steps are
+included in method notes. On subsequent imports, local bag and freezer
+balances are retained.
 
 The optional freezing reminder belongs to its lot. Existing lots start with reminders off. Backups preserve the choice and the phone rebuilds future notifications from the restored journal.
 

@@ -31,6 +31,7 @@ class SettingsPage extends StatefulWidget {
     this.backupTiles,
     this.backupSummary,
     this.onImportBeanconqueror,
+    this.onImportBeanstats,
     this.onConfigureLoffee,
     this.onFillPoursFromCurves,
   });
@@ -52,6 +53,7 @@ class SettingsPage extends StatefulWidget {
 
   /// Imports a BeanConqueror export; hidden without it.
   final VoidCallback? onImportBeanconqueror;
+  final VoidCallback? onImportBeanstats;
 
   /// Changes the device credential for Loffee Labs.
   final VoidCallback? onConfigureLoffee;
@@ -347,6 +349,14 @@ class _SettingsPageState extends State<SettingsPage> {
         key: const ValueKey('import-beanconqueror'),
         leading: const Icon(Icons.move_to_inbox_outlined),
         title: Text(s.bqImport),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: onImport,
+      ),
+    if (widget.onImportBeanstats case final onImport?)
+      ListTile(
+        key: const ValueKey('import-beanstats'),
+        leading: const Icon(Icons.move_to_inbox_outlined),
+        title: Text(s.beanstatsImport),
         trailing: const Icon(Icons.chevron_right_rounded),
         onTap: onImport,
       ),

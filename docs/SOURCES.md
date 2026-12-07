@@ -52,5 +52,6 @@ geometries are bundled. The application's code license does not relicense
 third-party source material.
 
 [BeanConqueror](https://github.com/graphefruit/Beanconqueror) and
-[BeanStats](https://beanstats.com/) inspired workflow ideas. BeanConqueror import
-is implemented as a separate compatibility feature.
+[BeanStats](https://beanstats.com/) inspired workflow ideas. The Beanstats importer follows the
+[backup format](https://www.beanstats.com/docs/features/import/) and
+[export units](https://www.beanstats.com/docs/features/export/).

@@ -46,6 +46,7 @@ abstract final class BqKind {
 class BqJournal {
   const BqJournal({
     this.imported = const {},
+    this.beanconquerorOrigins = const {},
     this.methodsByName = const {},
     this.grindersByName = const {},
     this.watersByName = const {},
@@ -57,6 +58,7 @@ class BqJournal {
   });
 
   final Map<String, Map<String, String>> imported;
+  final Map<String, Map<String, (String, int)>> beanconquerorOrigins;
 
   /// Local coffees and brews that already have photos.
   final Set<String> withPhotos;
