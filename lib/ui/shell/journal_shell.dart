@@ -439,6 +439,16 @@ class _JournalShellState extends State<JournalShell>
             ],
           ),
           onImportBeanconqueror: _importBeanconqueror,
+          onImportBeanstats: () async {
+            final summary = await importFromBeanstats(
+              context,
+              repository: repository,
+              photos: services.photos,
+            );
+            if (summary != null && mounted) {
+              message(bqSummaryMessage(AppLocalizations.of(context), summary));
+            }
+          },
           onConfigureLoffee: services.loffee == null
               ? null
               : () => configureLoffeeKey(context, services.loffee!.keys),

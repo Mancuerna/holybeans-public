@@ -40,8 +40,8 @@ backups and device connections are optional.
   how your habits change through statistics.
 - **Keep your setup together.** Manage grinders, brewers, other tools and water
   recipes. Share coffee and brew cards, or print labels with supported printers.
-- **Bring your journal along.** Import BeanConqueror exports and export or restore
-  HolyBeans backups with photos.
+- **Bring your journal along.** Import BeanConqueror exports or a Beanstats backup JSON
+  from Settings → Import and export. Export or restore HolyBeans backups with photos.
 
 English and Spanish are included, with light and dark themes. See the
 [user guide](https://holybeans.jacortes.me/docs/) for walkthroughs and limitations.

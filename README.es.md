@@ -38,7 +38,8 @@ en Google Drive y las conexiones con dispositivos son opcionales.
 - **Cata y cafeterías:** notas personales, visitas a cafeterías y estadísticas de tus hábitos.
 - **Tu equipo:** molinos, cafeteras, herramientas y recetas de agua. Comparte fichas
   de cafés y preparaciones o imprime etiquetas con impresoras compatibles.
-- **Tus datos contigo:** importación de BeanConqueror y copias de HolyBeans con fotos.
+- **Tus datos contigo:** importa una exportación de BeanConqueror o una copia JSON de Beanstats
+  desde Ajustes → Importar y exportar. Guarda y restaura copias de HolyBeans con fotos.
 
 Incluye español e inglés y temas claro y oscuro. La
 [guía](https://holybeans.jacortes.me/es/docs/) explica los recorridos y sus límites.

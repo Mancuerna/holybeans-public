@@ -1261,6 +1261,37 @@
     }
   },
   "pourScaleHint": "Al empezar, la báscula se pone a cero y arranca su temporizador.",
+  "beanstatsLinked": "Ya importados desde BeanConqueror: {count}",
+  "@beanstatsLinked": {"placeholders": {"count": {"type": "int"}}},
+  "beanstatsImport": "Importar desde Beanstats",
+  "beanstatsInvalid": "Elige una copia JSON de Beanstats (versión 1.0).",
+  "beanstatsCatalog": "Tostadores: {roasters} · Herramientas: {tools}",
+  "@beanstatsCatalog": {
+    "placeholders": {
+      "roasters": {
+        "type": "int"
+      },
+      "tools": {
+        "type": "int"
+      }
+    }
+  },
+  "beanstatsCafeSkipped": "Bebidas de cafetería omitidas: {count}",
+  "@beanstatsCafeSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "beanstatsPortions": "Registros de congelación: {count}",
+  "@beanstatsPortions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "bqImport": "Importar de BeanConqueror",
   "bqHowTo": "En BeanConqueror, ve a Ajustes → «Full export to directory» y elige aquí esa carpeta: trae también las curvas y las fotos.",
   "bqNotAnExport": "Ese archivo no es una exportación de BeanConqueror.",
@@ -1417,7 +1448,7 @@
     }
   },
   "bqPhotosHint": "El archivo elegido no lleva las fotos. Para traerlas, importa eligiendo la carpeta de la exportación, o añade aquí un ZIP de esa carpeta o las fotos sueltas. Las que falten se quedan fuera.",
-  "bqChanged": "{count, plural, =1{1 registro cambiado en BeanConqueror se actualiza aquí (las existencias no cambian).} other{{count} registros cambiados en BeanConqueror se actualizan aquí (las existencias no cambian).}}",
+  "bqChanged": "{count, plural, =1{1 registro cambiado en la copia se actualiza aquí (las existencias no cambian).} other{{count} registros cambiados en la copia se actualizan aquí (las existencias no cambian).}}",
   "@bqChanged": {
     "placeholders": {
       "count": {
@@ -1425,7 +1456,7 @@
       }
     }
   },
-  "bqConflicts": "{count, plural, =1{1 registro cambió aquí y en BeanConqueror: se queda la versión de HolyBeans.} other{{count} registros cambiaron aquí y en BeanConqueror: se queda la versión de HolyBeans.}}",
+  "bqConflicts": "{count, plural, =1{1 registro cambió aquí y en la copia: se queda la versión de HolyBeans.} other{{count} registros cambiaron aquí y en la copia: se queda la versión de HolyBeans.}}",
   "@bqConflicts": {
     "placeholders": {
       "count": {

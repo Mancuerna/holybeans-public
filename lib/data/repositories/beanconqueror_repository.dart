@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/data/repositories/cafe_repository.dart';
 import 'package:holybeans/data/repositories/photos_repository.dart';
 import 'package:holybeans/data/repositories/recordings_repository.dart';
 import 'package:holybeans/domain/beanconqueror/bq_import_plan.dart';
@@ -20,6 +21,9 @@ class BqImportSummary {
     required this.waters,
     required this.photos,
     this.curves = 0,
+    this.linked = 0,
+    this.roasters = 0,
+    this.tools = 0,
     this.updated = 0,
   });
 
@@ -30,6 +34,9 @@ class BqImportSummary {
   final int waters;
   final int photos;
   final int curves;
+  final int linked;
+  final int roasters;
+  final int tools;
 
   /// Beans and brews brought up to date with BeanConqueror.
   final int updated;
@@ -37,11 +44,18 @@ class BqImportSummary {
 
 /// Applies BeanConqueror plans atomically using photo and recording repositories.
 class BeanconquerorRepository {
-  BeanconquerorRepository(this.database, this._photos, this._recordings);
+  BeanconquerorRepository(
+    this.database,
+    this._photos,
+    this._recordings, {
+    this.importSource = source,
+  });
   final AppDatabase database;
   final Uuid _uuid = const Uuid();
   final PhotoRepository _photos;
   final RecordingRepository _recordings;
+
+  final String importSource;
 
   static const source = 'beanconqueror';
 
@@ -50,7 +64,7 @@ class BeanconquerorRepository {
   Future<BqJournal> beanconquerorJournal() async {
     final records = await (database.select(
       database.importRecords,
-    )..where((row) => row.source.equals(source))).get();
+    )..where((row) => row.source.equals(importSource))).get();
     final imported = <String, Map<String, String>>{};
     final fingerprints = <String, Map<String, String>>{};
     final importedAt = <String, int>{};
@@ -103,7 +117,22 @@ class BeanconquerorRepository {
         row.read(column)!,
     };
 
+    final original = <String, Map<String, (String, int)>>{};
+    if (importSource == 'beanstats') {
+      final previous = await (database.select(
+        database.importRecords,
+      )..where((row) => row.source.equals(source))).get();
+      for (final r in previous) {
+        if (r.localId case final id?) {
+          original.putIfAbsent(r.kind, () => {})[r.externalId.toLowerCase()] = (
+            id,
+            r.importedAtMs,
+          );
+        }
+      }
+    }
     return BqJournal(
+      beanconquerorOrigins: original,
       imported: imported,
       fingerprints: fingerprints,
       editedHere: {
@@ -159,6 +188,38 @@ class BeanconquerorRepository {
       photos: photos,
       curves: curves,
     );
+    for (final (origin, localId, importedAt) in plan.aliases) {
+      writer.remember(
+        origin,
+        origin.kind == BqKind.bean ? 'coffee' : 'brew',
+        localId,
+        importedAt: importedAt,
+      );
+    }
+    for (final (origin, drink) in plan.cafeDrinks) {
+      final names = writer.stored(drink.photos);
+      final id = await CafeRepository(database)
+          .save(drink, importedPhotos: names);
+      writer.photoCount += names.length;
+      writer.remember(origin, 'cafeDrink', id);
+    }
+    for (final (origin, name) in plan.roasters) {
+      final id = await RoasterRegistry(database).resolve(name);
+      if (id != null) writer.remember(origin, 'roaster', id);
+    }
+    for (final tool in plan.tools) {
+      final id = _uuid.v4();
+      await database
+          .into(database.methodTools)
+          .insert(
+            MethodToolsCompanion.insert(
+              id: id,
+              name: tool.name,
+              archivedAtMs: Value(tool.archived ? writer.now : null),
+            ),
+          );
+      writer.remember(tool.origin, 'tool', id);
+    }
     final newMethods = await writer.writeMethods(plan.methods);
     final newGrinders = await writer.writeGrinders(plan.grinders);
     final newWaters = await writer.writeWaters(plan.waters);
@@ -194,7 +255,10 @@ class BeanconquerorRepository {
     await _adoptBqFavorites(writer.favorites);
     return BqImportSummary(
       coffees: plan.coffees.length,
-      brews: brewCount,
+      linked: plan.aliases.length,
+      roasters: plan.roasters.length,
+      tools: plan.tools.length,
+      brews: brewCount + plan.cafeDrinks.length,
       methods: newMethods,
       grinders: newGrinders,
       waters: newWaters,
@@ -266,7 +330,7 @@ class BeanconquerorRepository {
       final record =
           await (database.select(database.importRecords)..where(
                 (row) =>
-                    row.source.equals(BeanconquerorRepository.source) &
+                    row.source.equals(importSource) &
                     row.kind.equals(origin.kind) &
                     row.externalId.equals(origin.externalId),
               ))
@@ -456,6 +520,9 @@ class BeanconquerorRepository {
           timeSeconds: Value(brew.timeSeconds),
           temperatureC: Value(brew.temperatureC),
           tdsPercent: Value(brew.tdsPercent),
+          pressureBar: importSource == 'beanstats'
+              ? Value(brew.pressureBar)
+              : const Value.absent(),
           grindRpm: Value(brew.grindRpm),
           preinfusionSeconds: Value(brew.preinfusionSeconds),
           bloomSeconds: Value(brew.bloomSeconds),
@@ -489,7 +556,7 @@ class BeanconquerorRepository {
             .insertOnConflictUpdate(
               BrewCurvesCompanion.insert(
                 brewId: localId,
-                source: BeanconquerorRepository.source,
+                source: importSource,
                 samplesJson: curve.toJson(),
               ),
             );

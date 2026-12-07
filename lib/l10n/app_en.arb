@@ -720,6 +720,37 @@
   "pourRemaining": "{grams} g to go",
   "pourOver": "{grams} g over",
   "pourScaleHint": "When you start, the scale zeroes and starts its timer.",
+  "beanstatsLinked": "Already imported from BeanConqueror: {count}",
+  "@beanstatsLinked": {"placeholders": {"count": {"type": "int"}}},
+  "beanstatsImport": "Import from Beanstats",
+  "beanstatsInvalid": "Choose a Beanstats backup JSON (version 1.0).",
+  "beanstatsCatalog": "Roasters: {roasters} · Tools: {tools}",
+  "@beanstatsCatalog": {
+    "placeholders": {
+      "roasters": {
+        "type": "int"
+      },
+      "tools": {
+        "type": "int"
+      }
+    }
+  },
+  "beanstatsCafeSkipped": "Café drinks skipped: {count}",
+  "@beanstatsCafeSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "beanstatsPortions": "Freezer entries: {count}",
+  "@beanstatsPortions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "bqImport": "Import from BeanConqueror",
   "bqHowTo": "In BeanConqueror, go to Settings → “Full export to directory” and pick that folder here: it brings the curves and photos too.",
   "bqNotAnExport": "That file is not a BeanConqueror export.",
@@ -748,8 +779,8 @@
   "bqUpdates": "{count, plural, =1{1 record imported before gets its photos or curve if it has none here.} other{{count} records imported before get their photos or curve if they have none here.}}",
   "bqCurvesAdded": "{count, plural, =1{1 curve added} other{{count} curves added}}",
   "bqPhotosHint": "The file picked carries no photos. To bring them, import by picking the export folder, or add here a ZIP of that folder or the loose photos. Any missing are left out.",
-  "bqChanged": "{count, plural, =1{1 record changed in BeanConqueror is updated here (stock stays as it is).} other{{count} records changed in BeanConqueror are updated here (stock stays as it is).}}",
-  "bqConflicts": "{count, plural, =1{1 record changed both here and in BeanConqueror: HolyBeans' version stays.} other{{count} records changed both here and in BeanConqueror: HolyBeans' version stays.}}",
+  "bqChanged": "{count, plural, =1{1 record changed in the backup is updated here (stock stays as it is).} other{{count} records changed in the backup are updated here (stock stays as it is).}}",
+  "bqConflicts": "{count, plural, =1{1 record changed both here and in the backup: HolyBeans' version stays.} other{{count} records changed both here and in the backup: HolyBeans' version stays.}}",
   "bqUpdatedCount": "{count, plural, =1{1 updated} other{{count} updated}}",
   "sortAscending": "Ascending",
   "sortDescending": "Descending",

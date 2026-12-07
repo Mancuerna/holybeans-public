@@ -61,10 +61,14 @@ class CafeRepository {
       .watch()
       .asyncMap((_) => read());
 
-  Future<String> save(CafeDrinkInput input) async {
+  Future<String> save(
+    CafeDrinkInput input, {
+    List<String>? importedPhotos,
+  }) async {
+    final photos = importedPhotos ?? input.photos;
     input.validate();
-    if (input.photos.any((p) => !PhotoStore.isValidName(p)) ||
-        input.photos.toSet().length != input.photos.length) {
+    if (photos.any((p) => !PhotoStore.isValidName(p)) ||
+        photos.toSet().length != photos.length) {
       throw const FormatException('Invalid cafe photos');
     }
     return database.transaction(() async {
@@ -138,8 +142,8 @@ class CafeRepository {
       )..where((r) => r.drinkId.equals(id))).go();
       await database.batch(
         (batch) => batch.insertAll(database.cafeDrinkPhotos, [
-          for (var i = 0; i < input.photos.length; i++)
-            CafeDrinkPhoto(drinkId: id, position: i, fileName: input.photos[i]),
+          for (var i = 0; i < photos.length; i++)
+            CafeDrinkPhoto(drinkId: id, position: i, fileName: photos[i]),
         ]),
       );
       return id;
