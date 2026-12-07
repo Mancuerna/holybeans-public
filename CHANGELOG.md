@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.0](https://github.com/Mancuerna/holybeans-public/compare/v1.27.0...v1.28.0) (2026-12-07)
+
+
+### Features
+
+* **import:** import Beanstats journal backups ([#215](https://github.com/Mancuerna/holybeans-public/issues/215)) ([37efa78](https://github.com/Mancuerna/holybeans-public/commit/37efa78400c26edf20fa8a38cf1d2250bfa1fcf5))
+
 ## [1.27.0](https://github.com/Mancuerna/holybeans-public/compare/v1.26.0...v1.27.0) (2026-12-06)
 
 
