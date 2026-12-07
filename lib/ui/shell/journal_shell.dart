@@ -388,17 +388,6 @@ class _JournalShellState extends State<JournalShell>
     }
   }
 
-  Future<void> _importBeanconqueror() async {
-    final summary = await importFromBeanconqueror(
-      context,
-      repository: repository,
-      photos: services.photos,
-      folder: services.exportFolder,
-    );
-    if (summary == null || !mounted) return;
-    message(bqSummaryMessage(AppLocalizations.of(context), summary));
-  }
-
   void openSettings() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -438,17 +427,18 @@ class _JournalShellState extends State<JournalShell>
               ?widget.driveTile,
             ],
           ),
-          onImportBeanconqueror: _importBeanconqueror,
-          onImportBeanstats: () async {
-            final summary = await importFromBeanstats(
-              context,
-              repository: repository,
-              photos: services.photos,
-            );
-            if (summary != null && mounted) {
-              message(bqSummaryMessage(AppLocalizations.of(context), summary));
-            }
-          },
+          onImportBeanconqueror: () => importJournal(
+            context,
+            repository,
+            services,
+            JournalImportSource.beanconqueror,
+          ),
+          onImportBeanstats: () => importJournal(
+            context,
+            repository,
+            services,
+            JournalImportSource.beanstats,
+          ),
           onConfigureLoffee: services.loffee == null
               ? null
               : () => configureLoffeeKey(context, services.loffee!.keys),

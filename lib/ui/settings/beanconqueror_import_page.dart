@@ -17,6 +17,7 @@ import 'package:holybeans/domain/beanconqueror/bq_import_plan.dart';
 import 'package:holybeans/domain/beanconqueror/bq_values.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/core/form_widgets.dart';
 
 /// What an import brought, in one line.
@@ -44,6 +45,35 @@ String bqSummaryMessage(AppLocalizations s, BqImportSummary summary) {
     ],
   ];
   return parts.isEmpty ? s.bqNothingNew : parts.join(', ');
+}
+
+enum JournalImportSource { beanconqueror, beanstats }
+
+Future<void> importJournal(
+  BuildContext context,
+  JournalRepository repository,
+  AppServices services,
+  JournalImportSource source,
+) async {
+  final summary = await switch (source) {
+    JournalImportSource.beanconqueror => importFromBeanconqueror(
+      context,
+      repository: repository,
+      photos: services.photos,
+      folder: services.exportFolder,
+    ),
+    JournalImportSource.beanstats => importFromBeanstats(
+      context,
+      repository: repository,
+      photos: services.photos,
+    ),
+  };
+  if (summary != null && context.mounted) {
+    showMessage(
+      context,
+      bqSummaryMessage(AppLocalizations.of(context), summary),
+    );
+  }
 }
 
 /// Where an export is read from.
