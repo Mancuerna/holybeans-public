@@ -189,4 +189,60 @@ void main() {
       expect(product.offers, [(grams: 250.0, price: 16.0, currency: 'EUR')]);
     },
   );
+  test(
+    'mixed sizes retain their own prices and the printed metric equivalent',
+    () {
+      final product = parseRoasterProduct(
+        '''
+      <meta property="og:type" content="product"><h1>Las Perlitas</h1>
+      <script>window.ShopifyAnalytics.meta.currency = 'USD';
+      var meta = {"product":{"handle":"kii-ab","variants":[{"price":2700,"public_title":"250g"},{"price":7500,"public_title":"2lb"},{"price":17000,"public_title":"5 pounds"},{"price":1900,"public_title":"4oz (114g)"},{"price":1200,"public_title":"8 ounces"},{"price":5000,"public_title":"1 1/2 lb"},{"price":6000,"public_title":"2 oz (250g)"},{"price":3000,"public_title":"sample pack"},{"price":"?","public_title":"1kg"}]}};
+      </script>
+    ''',
+        nomad,
+        spanish: true,
+      );
+      expect(product.offers.map((b) => (b.grams, b.price)), [
+        (250, 27),
+        (907, 75),
+        (2268, 170),
+        (114, 19),
+        (227, 12),
+        (680, 50),
+        (null, 60),
+        (null, 30),
+        (1000, null),
+      ]);
+      expect(
+        product.offers.every(
+          (b) => b.currency == 'USD' && product.forBag(b).priceCents == null,
+        ),
+        isTrue,
+      );
+    },
+  );
+
+  test(
+    'matches decimal schema prices by variant ID when minor units are unknown',
+    () {
+      final product = parseRoasterProduct(
+        '''
+      <script type="application/ld+json">{"@type":"Product","name":"Rudder Blend","offers":[
+      {"url":"?variant=22","price":3520,"priceCurrency":"JPY"},
+      {"url":"?discount=%FF&variant=11","price":1760,"priceCurrency":"JPY"},
+      {"url":"?variant=99","price":800,"priceCurrency":"JPY"}]}</script>
+      <script>window.ShopifyAnalytics.meta.currency = 'JPY';
+      var meta = {"product":{"handle":"kii-ab","variants":[{"id":11,"public_title":"200g","price":176000},{"id":22,"public_title":"500g","price":352000}]}};
+      </script>
+    ''',
+        nomad,
+        spanish: true,
+      );
+      expect(product.offers.map((b) => (b.grams, b.price)), [
+        (200, 1760),
+        (500, 3520),
+        (null, 800),
+      ]);
+    },
+  );
 }

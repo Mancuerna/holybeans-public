@@ -47,7 +47,11 @@ bool _type(_Json node, String type) {
   return types == type || types is List<Object?> && types.contains(type);
 }
 
-Iterable<BagOffer> _offers(_Json product) sync* {
+typedef _ListedOffer = ({String? variantId, BagOffer bag});
+
+final _variantParam = RegExp(r'(?:^|&)variant=(\d+)(?:&|$)');
+
+Iterable<_ListedOffer> _offers(_Json product) sync* {
   for (final variant in _objects(product['hasVariant'])) {
     yield* _offers(variant);
   }
@@ -74,7 +78,11 @@ Iterable<BagOffer> _offers(_Json product) sync* {
       product['name'],
     ].map(_grams).nonNulls.firstOrNull;
     if (grams != null || price != null && currency != null) {
-      yield (grams: grams, price: price, currency: currency);
+      final link = Uri.tryParse(_text(offer['url'] ?? product['url']) ?? '');
+      yield (
+        variantId: _variantParam.firstMatch(link?.query ?? '')?[1],
+        bag: (grams: grams, price: price, currency: currency),
+      );
     }
   }
 }
@@ -212,7 +220,8 @@ RoasterProduct parseRoasterProduct(
       candidates.where((p) => _type(p, 'ProductGroup')).firstOrNull ??
       candidates.firstOrNull ??
       {};
-  final native = _storeProduct(doc, url);
+  final listed = _offers(product).toList();
+  final native = _storeProduct(doc, url, listed);
   final name =
       native.title ??
       _text(product['name']) ??
@@ -333,7 +342,7 @@ RoasterProduct parseRoasterProduct(
     ),
     native.offers.isNotEmpty
         ? native.offers
-        : _offers(product).toSet().toList(),
+        : listed.map((entry) => entry.bag).toSet().toList(),
     imageUrl,
   );
 }
