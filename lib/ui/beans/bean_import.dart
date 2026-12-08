@@ -8,11 +8,13 @@ import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/bean_exchange.dart';
 import 'package:holybeans/data/services/incoming_shares.dart';
+import 'package:holybeans/data/services/roaster_page.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/bean_add_button.dart';
 import 'package:holybeans/ui/beans/blend_form.dart';
 import 'package:holybeans/ui/beans/coffee_bags.dart';
 import 'package:holybeans/ui/beans/import_photo_tile.dart';
+import 'package:holybeans/ui/beans/roaster_link_dialog.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
@@ -222,6 +224,26 @@ List<BeanAddAction> beanImportActions(
       icon: Icons.blender_outlined,
       label: s.createBlend,
       run: () => openBlendForm(context, actions, coffees),
+    ),
+    BeanAddAction(
+      id: 'import-link',
+      icon: Icons.link,
+      label: s.roasterLink,
+      run: () => run(() async {
+        final selection = await showDialog<RoasterSelection>(
+          context: context,
+          builder: (_) => const RoasterLinkDialog(),
+        );
+        if (selection == null || !context.mounted) return;
+        final card = selection.product.forBag(selection.bag);
+        if (!await confirmBeanImport(context, actions, coffees, card)) return;
+        if (!context.mounted) return;
+        final image = selection.product.imageUrl;
+        await actions.navigation.addCoffeeFromCard(
+          card,
+          importPhoto: image == null ? null : () => readRoasterPhoto(image),
+        );
+      }),
     ),
     if (searchLoffee != null)
       BeanAddAction(

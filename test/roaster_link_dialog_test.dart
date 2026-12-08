@@ -1,0 +1,67 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:holybeans/domain/bean_exchange.dart';
+import 'package:holybeans/domain/roaster_product.dart';
+import 'package:holybeans/ui/beans/roaster_link_dialog.dart';
+
+import 'helpers/ui_test_support.dart';
+
+void main() {
+  testWidgets('validates the URL and returns only the chosen bag for review', (
+    tester,
+  ) async {
+    RoasterSelection? result;
+    var requests = 0;
+    await tester.pumpWidget(
+      localizedApp(
+        locale: const Locale('es'),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                result = await showDialog<RoasterSelection>(
+                  context: context,
+                  builder: (_) => RoasterLinkDialog(
+                    read: (url, {required spanish}) async {
+                      expect(spanish, isTrue);
+                      requests++;
+                      return const RoasterProduct(
+                        SharedBean(name: 'Kii AB', roaster: 'Nomad'),
+                        [
+                          (grams: 250.0, price: 23.0, currency: 'EUR'),
+                          (grams: 1000.0, price: 92.0, currency: 'EUR'),
+                        ],
+                        null,
+                      );
+                    },
+                  ),
+                );
+              },
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'kii-ab');
+    await tester.tap(find.text('Leer ficha'));
+    await tester.pumpAndSettle();
+    expect(requests, 0);
+    expect(find.textContaining('HTTPS'), findsOneWidget);
+    await tester.enterText(
+      find.byType(TextField),
+      'https://nomadcoffee.es/products/kii-ab',
+    );
+    await tester.tap(find.text('Leer ficha'));
+    await tester.pumpAndSettle();
+    expect(requests, 1);
+    expect(result, isNull);
+    await tester.tap(find.byType(ListTile).last);
+    await tester.pumpAndSettle();
+    final selected = result!;
+    expect(selected.product.forBag(selected.bag).bagGrams, 1000);
+    expect(selected.product.forBag(selected.bag).priceCents, 9200);
+  });
+}
