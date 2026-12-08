@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.1](https://github.com/Mancuerna/holybeans-public/compare/v1.28.0...v1.28.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **import:** stream large Beanstats backups and their recordings ([#217](https://github.com/Mancuerna/holybeans-public/issues/217)) ([6b08f3b](https://github.com/Mancuerna/holybeans-public/commit/6b08f3b92b8a95a17cb312c9e4eb60d8ac29f38c))
+
 ## [1.28.0](https://github.com/Mancuerna/holybeans-public/compare/v1.27.0...v1.28.0) (2026-12-07)
 
 
