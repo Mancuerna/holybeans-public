@@ -1,9 +1,12 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:holybeans/domain/bean_exchange.dart';
 import 'package:holybeans/domain/https_link.dart';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html;
+
+part 'roaster_variants.dart';
 
 typedef BagOffer = ({double? grams, double? price, String? currency});
 typedef _Json = Map<String, Object?>;
@@ -42,25 +45,6 @@ String? _text(Object? value) {
 bool _type(_Json node, String type) {
   final types = node['@type'];
   return types == type || types is List<Object?> && types.contains(type);
-}
-
-final _weight = RegExp(
-  r'(?:^|[^\w.,])(\d+(?:[.,]\d+)?)\s*(kg|gr|g)\b',
-  caseSensitive: false,
-);
-
-double? _grams(Object? value) {
-  final text = _text(value);
-  if (text == null) return null;
-  final match = _weight.firstMatch(text);
-  if (match == null ||
-      RegExp(r'\d\s*[x×]\s*\d', caseSensitive: false).hasMatch(text)) {
-    return null;
-  }
-  final grams =
-      double.parse(match[1]!.replaceAll(',', '.')) *
-      (match[2]!.toLowerCase() == 'kg' ? 1000 : 1);
-  return grams > 0 && grams.isFinite ? grams : null;
 }
 
 Iterable<BagOffer> _offers(_Json product) sync* {
@@ -106,6 +90,8 @@ const _labels = {
   'finca': 'farm',
   'producer': 'producer',
   'productor': 'producer',
+  'productores': 'producer',
+  'producers': 'producer',
   'variety': 'variety',
   'varieties': 'variety',
   'varietal': 'variety',
@@ -117,14 +103,64 @@ const _labels = {
   'nota de cata': 'notes',
   'notas de cata': 'notes',
   'tasting notes': 'notes',
+  'notas': 'notes',
   'roast level': 'roast',
   'nivel de tueste': 'roast',
   'altitude': 'altitude',
   'elevation': 'altitude',
   'altitud': 'altitude',
+  'altura': 'altitude',
   'harvest': 'harvest',
   'cosecha': 'harvest',
 };
+
+String? _fieldKey(String? label) =>
+    _labels[label?.trim().toLowerCase().replaceFirst(RegExp(r':$'), '').trim()];
+
+final _navigationText = RegExp(
+  r'^(?:ver|mostrar|leer|consultar|see|show|view|read)\s|[↓→]$',
+  caseSensitive: false,
+);
+final _embeddedLabel = RegExp(
+  r'\b(?:region|región|origen|country|variedad|variety|proceso|process|altitud|altitude|finca|producer|productor|notas de cata)\s*:',
+  caseSensitive: false,
+);
+
+String _cellText(Node node) {
+  if (node is Text) return node.data;
+  if (node is! Element) return '';
+  if (node.localName == 'br') return '\n';
+  return node.nodes.map(_cellText).join();
+}
+
+String? _adjacentValue(Element label) {
+  final parent = label.parent;
+  if (parent == null) return null;
+  final siblings = parent.nodes;
+  final parts = <String>[];
+  for (var i = siblings.indexOf(label) + 1; i < siblings.length; i++) {
+    final node = siblings[i];
+    if (node is Element &&
+        (node.localName == 'br' || _fieldKey(node.text) != null)) {
+      break;
+    }
+    final value = _text(
+      _cellText(node)
+          .trim()
+          .split('\n')
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .join(', '),
+    );
+    if (value != null) parts.add(value);
+    // A definition, table cell, or heading's body is already a whole value.
+    if (node is Element &&
+        const {'dd', 'td', 'th', 'div', 'p', 'li'}.contains(node.localName)) {
+      break;
+    }
+  }
+  return parts.isEmpty ? null : parts.join(' ');
+}
 
 // Keep short, explicitly introduced tasting notes from the product description.
 String? _descriptionNotes(String? description) {
@@ -176,7 +212,9 @@ RoasterProduct parseRoasterProduct(
       candidates.where((p) => _type(p, 'ProductGroup')).firstOrNull ??
       candidates.firstOrNull ??
       {};
+  final native = _storeProduct(doc, url);
   final name =
+      native.title ??
       _text(product['name']) ??
       _text(doc.querySelector('h1')?.text) ??
       meta('og:title');
@@ -189,14 +227,14 @@ RoasterProduct parseRoasterProduct(
       '';
   final fields = <String, Set<String>>{};
   void field(String? label, String? raw) {
-    final key =
-        _labels[label
-            ?.trim()
-            .toLowerCase()
-            .replaceFirst(RegExp(r':$'), '')
-            .trim()];
-    final value = _text(raw);
-    if (key != null && value != null && value.length <= 240) {
+    final key = _fieldKey(label);
+    final value = _text(raw?.replaceFirst(RegExp(r'^\s*:\s*'), ''));
+    if (key != null &&
+        value != null &&
+        value.length <= 240 &&
+        _fieldKey(value) == null &&
+        !_navigationText.hasMatch(value) &&
+        !_embeddedLabel.hasMatch(value)) {
       fields.putIfAbsent(key, () => {}).add(value);
     }
   }
@@ -206,21 +244,24 @@ RoasterProduct parseRoasterProduct(
   }
   final body = doc.querySelector('main') ?? doc.body;
   if (body != null) {
-    for (final br in body.querySelectorAll('br')) {
-      br.replaceWith(Text(', '));
-    }
     for (final element in body.querySelectorAll(
-      'dt,th,td,h3,h4,h5,h6,span,strong,b,label,p,li',
+      'dt,th,td,h3,h4,h5,h6,span,strong,b,label,p,li,summary',
     )) {
       final label = element.text.trim();
-      if (label.length > 255) continue;
-      final colon = label.indexOf(':');
-      if (colon > 0 && colon < label.length - 1) {
+      if (_fieldKey(label) != null) {
+        field(label, _adjacentValue(element));
+      } else if (label.contains(':') && element.children.isEmpty) {
+        final colon = label.indexOf(':');
         field(label.substring(0, colon), label.substring(colon + 1));
-      } else if (_labels.containsKey(
-        label.replaceFirst(RegExp(r':$'), '').trim().toLowerCase(),
-      )) {
-        field(label, element.nextElementSibling?.text);
+      } else if (element.localName == 'p' || element.localName == 'li') {
+        // Read each printed line separately, including text outside inline tags.
+        final lines = _cellText(element).split('\n');
+        for (final line in lines) {
+          final colon = line.indexOf(':');
+          if (colon > 0) {
+            field(line.substring(0, colon), line.substring(colon + 1));
+          }
+        }
       }
     }
   }
@@ -290,7 +331,9 @@ RoasterProduct parseRoasterProduct(
         _ => null,
       },
     ),
-    _offers(product).toSet().toList(),
+    native.offers.isNotEmpty
+        ? native.offers
+        : _offers(product).toSet().toList(),
     imageUrl,
   );
 }

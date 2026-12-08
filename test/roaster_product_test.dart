@@ -94,4 +94,99 @@ void main() {
       throwsFormatException,
     );
   });
+  test(
+    'reads inline text and never treats the next heading or action as a value',
+    () {
+      final product = parseRoasterProduct(
+        '''
+      <h1>La Pila</h1>
+      <p><strong>Origin:</strong><strong>Region:</strong><br>
+      <strong>Variety</strong>: Bourbon, <em>Caturra</em><br>
+      <strong>Process:</strong> Washed<br></p>
+      <dl><dt>Notas de cata</dt><dd><a href="#notes">Ver notas de cata ↓</a></dd></dl>
+    ''',
+        nomad,
+        spanish: true,
+      );
+      final origin = product.bean.origins.single;
+      expect(origin.country, isNull);
+      expect(origin.region, isNull);
+      expect(origin.variety, 'Bourbon, Caturra');
+      expect(origin.process, 'Lavado');
+      expect(product.bean.flavorNotes, isEmpty);
+    },
+  );
+
+  test(
+    'Shopify keeps a size with its own variant price and product handle',
+    () {
+      const source = '''
+      <meta property="og:type" content="product"><h1>Kii AB</h1>
+      <script>window.ShopifyAnalytics.meta.currency = 'EUR';
+      var meta = {"product":{"handle":"kii-ab","variants":[{"price":5100,"public_title":"Kg / Grano"},{"price":1400,"public_title":"250 gramos / Grano"},{"price":5100,"public_title":"1 kilo / Molido"}]}};
+      </script>
+    ''';
+      final product = parseRoasterProduct(source, nomad, spanish: true);
+      expect(product.offers, [
+        (grams: 1000.0, price: 51.0, currency: 'EUR'),
+        (grams: 250.0, price: 14.0, currency: 'EUR'),
+      ]);
+      expect(
+        parseRoasterProduct(source, squareMile, spanish: false).offers,
+        isEmpty,
+      );
+    },
+  );
+
+  test(
+    'WooCommerce uses the visible option label, current total and currency',
+    () {
+      final product = parseRoasterProduct(
+        '''
+      <meta property="og:type" content="product"><h1>Pink Bourbon</h1>
+      <form action="/products/kii-ab" data-product_variations='[
+      {"attributes":{"attribute_peso":"1-4kg"},"display_price":12,"display_regular_price":15,"price_html":"&lt;span class=woocommerce-Price-currencySymbol&gt;€&lt;/span&gt;","weight":"1.032"},
+      {"attributes":{"attribute_peso":"whole"},"display_price":38,"is_in_stock":false}
+      ]'><select name="attribute_peso"><option value="1-4kg">1/4 kg</option><option value="whole">1 kg</option></select></form>
+    ''',
+        nomad,
+        spanish: true,
+      );
+      expect(product.offers, [(grams: 250.0, price: 12.0, currency: 'EUR')]);
+    },
+  );
+
+  test('WooCommerce Blocks joins only current product variation IDs', () {
+    final product = parseRoasterProduct(
+      '''
+      <meta property="og:type" content="product"><h1>Santa María</h1>
+      <script id="wp-script-module-data-@wordpress/interactivity" type="application/json">
+      {"state":{"woocommerce/products":{"productId":17,"products":{"17":{"permalink":"/products/kii-ab","variations":[
+      {"id":22,"attributes":[{"value":"250g"}]},{"id":23,"attributes":[{"value":"1kg"}]}]}},
+      "productVariations":{"22":{"parent":17,"prices":{"price":"1500","currency_code":"EUR","currency_minor_unit":2}},
+      "23":{"parent":99,"prices":{"price":"900","currency_code":"EUR","currency_minor_unit":2}}}}}}</script>
+    ''',
+      nomad,
+      spanish: true,
+    );
+    expect(product.offers, [(grams: 250.0, price: 15.0, currency: 'EUR')]);
+  });
+
+  test(
+    'Squarespace reads the current item and sale price from the same row',
+    () {
+      final product = parseRoasterProduct(
+        '''
+      <meta property="og:type" content="product"><h1>Catalogue</h1>
+      <script data-name="static-context">Static.SQUARESPACE_CONTEXT = {"item":{"title":"ZOQUE","fullUrl":"/products/kii-ab"},
+      "product":{"variants":[{"onSale":true,"price":{"decimalValue":"18.00","currencyCode":"EUR"},
+      "salePrice":{"decimalValue":"16.00","currencyCode":"EUR"},"attributes":{"Tamaño":"250 gr"}}]}};</script>
+    ''',
+        nomad,
+        spanish: true,
+      );
+      expect(product.bean.name, 'ZOQUE');
+      expect(product.offers, [(grams: 250.0, price: 16.0, currency: 'EUR')]);
+    },
+  );
 }
