@@ -222,7 +222,7 @@ class _NanoLabState extends State<NanoLab> with WidgetsBindingObserver {
                   'responseError': audit.responseError,
                   'accepted': {
                     for (final e in audit.accepted.entries)
-                      e.key: {'value': e.value.value, 'quote': e.value.quote},
+                      e.key: e.value.toJson(),
                   },
                   'rejected': audit.rejected,
                   'scores': compareFacts(reference, fields, audit.accepted),
