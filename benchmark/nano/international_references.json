@@ -1,0 +1,120 @@
+{
+  "https://www.dakcoffeeroasters.com/product/sticky-pudding/": {
+    "country": "Colombia",
+    "region": "Huila",
+    "process": "Co-Fermented Washed",
+    "variety": "Bourbon",
+    "harvest": "2026"
+  },
+  "https://www.dakcoffeeroasters.com/product/cream-donut/": {
+    "country": "Colombia",
+    "farm": "Finca El Encanto",
+    "region": "Pitalito",
+    "variety": "Caturra Chiroso",
+    "process": "Yeast Inoculated Natural",
+    "harvest": "2026"
+  },
+  "https://www.dakcoffeeroasters.com/product/milky-cake/": {
+    "country": "Colombia",
+    "region": "Cauca",
+    "farm": "Finca El Paraíso",
+    "variety": "Castillo",
+    "harvest": "2026"
+  },
+  "https://friedhats.com/products/ethiopia-testi-guji-natural-omni": {
+    "country": "Ethiopia",
+    "process": "Natural"
+  },
+  "https://friedhats.com/products/kenya-kimaratia-gachika-090-washed": {
+    "country": "Kenya",
+    "process": "Washed"
+  },
+  "https://friedhats.com/products/el-salvador-los-azacuanes-pacamara-anaerobic-natural": {
+    "country": "El Salvador",
+    "variety": "Pacamara"
+  },
+  "https://flowerchildcoffee.com/products/las-perlitas-chiroso": {
+    "country": "Colombia",
+    "variety": "Chiroso",
+    "process": "Washed",
+    "harvest": "July-August 2026"
+  },
+  "https://flowerchildcoffee.com/products/tamiru-tadesse-landrace-71458": {
+    "country": "Ethiopia",
+    "variety": "Ethiopian Landrace 74158",
+    "process": "Fully Washed",
+    "harvest": "January 2026"
+  },
+  "https://flowerchildcoffee.com/products/duvis-moreno-gesha": {
+    "country": "Honduras",
+    "variety": "Gesha",
+    "process": "Fully Washed",
+    "harvest": "April-May 2026"
+  },
+  "https://september.coffee/products/pepe-jij-n-ty-oxy-mejorado-2026": {
+    "country": "Ecuador",
+    "region": "Imbabura",
+    "variety": "Mejorado",
+    "process": "Ty-Oxy Washed",
+    "farm": "Finca Soledad",
+    "producer": "Pepe Jijón",
+    "harvest": "September 2026"
+  },
+  "https://september.coffee/products/letty-bermudez-colombia-geisha-2026": {
+    "country": "Colombia",
+    "variety": "Geisha",
+    "process": "Double Anaerobic + Thermal Shock Washed",
+    "producer": "Alex Bermudez",
+    "farm": "Finca El Paraiso",
+    "harvest": "Late 2025"
+  },
+  "https://september.coffee/products/reinel-borbon": {
+    "country": "Colombia",
+    "variety": "Caturra",
+    "process": "Washed & Yeast Inoculated",
+    "farm": "Finca El Espejo",
+    "harvest": "Summer 2026"
+  },
+  "https://hydrangea.coffee/products/castillo-lychee-washed-santa-monica-1": {
+    "country": "Colombia",
+    "variety": "Castillo",
+    "producer": "Felipe Arcila",
+    "farm": "Finca Santa Monica",
+    "process": "Washed Co-ferment with Lychee"
+  },
+  "https://hydrangea.coffee/products/catimor-anaerobic-yeast-washed-yi-nian-yi-su-collective": {
+    "country": "China",
+    "variety": "Catimor",
+    "producer": "Luo Yuan Chen",
+    "process": "Anaerobic Yeast Washed"
+  },
+  "https://hydrangea.coffee/products/luna-bermudez": {
+    "country": "Colombia",
+    "variety": "Gesha",
+    "producer": "Samuel Diego Bermudez",
+    "process": "Double fermentation thermal shock"
+  },
+  "https://uncommonams.com/products/flores-de-minas-brazil-natural-espresso-copy": {
+    "country": "Brazil",
+    "region": "Sul de Minas"
+  },
+  "https://uncommonams.com/products/los-rodriguez-bolivia-java-natural": {
+    "country": "Bolivia",
+    "variety": "Java"
+  },
+  "https://uncommonams.com/products/san-ignacio-peru-washed": {
+    "country": "Peru",
+    "region": "Cajamarca"
+  },
+  "https://en.philocoffea.com/collections/coffee/products/012-rudder-blend-medium": {},
+  "https://en.philocoffea.com/collections/coffee/products/152-ethiopia-konga-natural": {
+    "country": "Ethiopia",
+    "variety": "Heirloom",
+    "process": "Natural"
+  },
+  "https://en.philocoffea.com/collections/coffee/products/438-kenya-kiunyu-aa": {
+    "country": "Kenya",
+    "producer": "Kiunyu Factory",
+    "process": "Fully Washed"
+  }
+}
