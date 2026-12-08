@@ -55,6 +55,15 @@ void main() {
       find.byType(TextField),
       'https://nomadcoffee.es/products/kii-ab',
     );
+    await tester.tap(find.byTooltip('Cómo funciona la importación por enlace'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Este paso funciona sin IA'), findsOneWidget);
+    expect(find.textContaining('prototipo HolyBeans Nano'), findsOneWidget);
+    expect(find.textContaining('Dispositivos compatibles'), findsOneWidget);
+    expect(requests, 0);
+    await tester.tap(find.text('Cerrar'));
+    await tester.pumpAndSettle();
+    expect(find.text('https://nomadcoffee.es/products/kii-ab'), findsOneWidget);
     await tester.tap(find.text('Leer ficha'));
     await tester.pumpAndSettle();
     expect(requests, 1);

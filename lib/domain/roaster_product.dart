@@ -32,6 +32,9 @@ class RoasterProduct {
     flavorNotes: bean.flavorNotes,
     shopUrl: bean.shopUrl,
     roastLevel: bean.roastLevel,
+    decaf: bean.decaf,
+    roastDate: bean.roastDate,
+    photo: bean.photo,
     bagGrams: offer?.grams,
     priceCents: offer?.currency == 'EUR' && offer?.price != null
         ? (offer!.price! * 100).round()
@@ -193,14 +196,7 @@ String? _descriptionNotes(String? description) {
   return match?.group(1)?.trim();
 }
 
-RoasterProduct parseRoasterProduct(
-  String source,
-  Uri url, {
-  required bool spanish,
-}) {
-  final doc = html.parse(source);
-  String? meta(String name) =>
-      _text(doc.querySelector('meta[property="$name"]')?.attributes['content']);
+_Json _structuredProduct(Document doc, Uri url) {
   final products = <_Json>[];
   for (final script in doc.querySelectorAll(
     'script[type="application/ld+json"]',
@@ -228,24 +224,12 @@ RoasterProduct parseRoasterProduct(
   if (matching.isEmpty && candidates.map((p) => p['name']).toSet().length > 1) {
     throw const FormatException('Several products');
   }
-  final product =
-      candidates.where((p) => _type(p, 'ProductGroup')).firstOrNull ??
+  return candidates.where((p) => _type(p, 'ProductGroup')).firstOrNull ??
       candidates.firstOrNull ??
       {};
-  final listed = _offers(product).toList();
-  final native = _storeProduct(doc, url, listed);
-  final name =
-      native.title ??
-      _text(product['name']) ??
-      _text(doc.querySelector('h1')?.text) ??
-      meta('og:title');
-  if (name == null) throw const FormatException('Missing product name');
-  final brand = product['brand'];
-  final roaster =
-      _text(brand) ??
-      _text(_objects(brand).firstOrNull?['name']) ??
-      meta('og:site_name') ??
-      '';
+}
+
+Map<String, Set<String>> _readFields(_Json product, Element? body) {
   final fields = <String, Set<String>>{};
   void field(String? label, String? raw) {
     final key = _fieldKey(label);
@@ -263,7 +247,6 @@ RoasterProduct parseRoasterProduct(
   for (final pair in _objects(product['additionalProperty'])) {
     field(_text(pair['name']), _text(pair['value']));
   }
-  final body = doc.querySelector('main') ?? doc.body;
   if (body != null) {
     // Some Shopify themes print the value next to a named pictogram.
     // Scope these pairs to the current product, excluding recommendation cards.
@@ -309,6 +292,34 @@ RoasterProduct parseRoasterProduct(
       }
     }
   }
+  return fields;
+}
+
+RoasterProduct parseRoasterProduct(
+  String source,
+  Uri url, {
+  required bool spanish,
+}) {
+  final doc = html.parse(source);
+  String? meta(String name) =>
+      _text(doc.querySelector('meta[property="$name"]')?.attributes['content']);
+  final product = _structuredProduct(doc, url);
+  final listed = _offers(product).toList();
+  final native = _storeProduct(doc, url, listed);
+  final name =
+      native.title ??
+      _text(product['name']) ??
+      _text(doc.querySelector('h1')?.text) ??
+      meta('og:title');
+  if (name == null) throw const FormatException('Missing product name');
+  final brand = product['brand'];
+  final roaster =
+      _text(brand) ??
+      _text(_objects(brand).firstOrNull?['name']) ??
+      meta('og:site_name') ??
+      '';
+  final body = doc.querySelector('main') ?? doc.body;
+  final fields = _readFields(product, body);
   if (product.isEmpty &&
       !{'product', 'product.item', 'og:product'}.contains(meta('og:type')) &&
       (doc.querySelector('h1') == null || fields.isEmpty)) {
