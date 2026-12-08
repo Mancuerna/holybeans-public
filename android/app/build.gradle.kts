@@ -7,6 +7,7 @@ plugins {
 // patrol_cli 4.7+ passes this property to its Android Gradle invocations.
 // Keep Patrol data in a separate app sandbox without changing regular builds.
 val isPatrolBuild = providers.gradleProperty("patrol-enabled").orNull == "true"
+val nanoPrototype = providers.gradleProperty("nanoPrototype").orNull == "true"
 val holyBeansApplicationId = "com.caffeinateddev.holybeans"
 
 val releaseSigning = listOf(
@@ -30,6 +31,7 @@ gradle.taskGraph.whenReady {
 }
 
 android {
+    sourceSets.getByName("main").java.srcDir(if (nanoPrototype) "src/nano/kotlin" else "src/standard/kotlin")
     namespace = "com.caffeinateddev.holybeans"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -52,7 +54,8 @@ android {
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Keep Android 7 support independent of Flutter's default minimum.
-        minSdk = 24
+        if (nanoPrototype) applicationIdSuffix = ".nano"
+        minSdk = if (nanoPrototype) 26 else 24
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -115,6 +118,7 @@ if (isPatrolBuild) {
 }
 
 dependencies {
+    if (nanoPrototype) implementation("com.google.mlkit:genai-prompt:1.0.0")
     implementation("com.google.android.gms:play-services-auth:22.0.0")
     testImplementation("junit:junit:4.13.2")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")

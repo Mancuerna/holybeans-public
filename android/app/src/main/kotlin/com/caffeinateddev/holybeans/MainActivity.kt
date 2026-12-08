@@ -22,6 +22,7 @@ import io.flutter.plugin.common.MethodChannel
  * progress as an ongoing notification through [LiveUpdateBridge].
  */
 class MainActivity : FlutterActivity() {
+    private val nano = NanoBridge()
     private var tones: ToneGenerator? = null
     private var faaah: MediaPlayer? = null
     private val backupFolder = BackupFolderBridge(this)
@@ -51,6 +52,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        nano.install(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "holybeans/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -179,6 +181,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        nano.close()
         tones?.release()
         tones = null
         faaah?.release()

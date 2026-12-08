@@ -12,7 +12,15 @@ typedef BagOffer = ({double? grams, double? price, String? currency});
 typedef _Json = Map<String, Object?>;
 
 class RoasterProduct {
-  const RoasterProduct(this.bean, this.offers, this.imageUrl);
+  const RoasterProduct(
+    this.bean,
+    this.offers,
+    this.imageUrl, {
+    this.description = '',
+    this.multipleOrigins = false,
+  });
+  final String description;
+  final bool multipleOrigins;
   final SharedBean bean;
   final List<BagOffer> offers;
   final String? imageUrl;
@@ -124,6 +132,8 @@ const _labels = {
 
 String? _fieldKey(String? label) =>
     _labels[label?.trim().toLowerCase().replaceFirst(RegExp(r':$'), '').trim()];
+
+bool isRoasterFieldLabel(String value) => _fieldKey(value) != null;
 
 final _navigationText = RegExp(
   r'^(?:ver|mostrar|leer|consultar|see|show|view|read)\s|[↓→]$',
@@ -315,6 +325,21 @@ RoasterProduct parseRoasterProduct(
       _text(_objects(firstImage).firstOrNull?['url']) ??
       meta('og:image');
   final imageUrl = imagePath == null ? null : url.tryResolveLink(imagePath);
+  final description =
+      [
+            html.parseFragment(_text(product['description']) ?? '').text,
+            body
+                ?.querySelector(
+                  '[itemprop="description"], .product__description, .woocommerce-product-details__short-description, #tab-description',
+                )
+                ?.text,
+            meta('og:description'),
+          ]
+          .whereType<String>()
+          .map((s) => s.replaceAll(RegExp(r'\s+'), ' ').trim())
+          .where((s) => s.isNotEmpty)
+          .toSet()
+          .join('\n');
   return RoasterProduct(
     SharedBean(
       name: name,
@@ -344,6 +369,8 @@ RoasterProduct parseRoasterProduct(
         ? native.offers
         : listed.map((entry) => entry.bag).toSet().toList(),
     imageUrl,
+    description: description.substring(0, math.min(3200, description.length)),
+    multipleOrigins: (fields['country']?.length ?? 0) > 1,
   );
 }
 
