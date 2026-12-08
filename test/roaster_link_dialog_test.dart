@@ -65,6 +65,28 @@ void main() {
     expect(selected.product.forBag(selected.bag).bagGrams, 1000);
     expect(selected.product.forBag(selected.bag).priceCents, 9200);
   });
+  testWidgets('shows device status and refreshes it without reading a URL', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var status = 'unavailable';
+    messenger.setMockMethodCallHandler(nanoChannel, (call) async => status);
+    addTearDown(() => messenger.setMockMethodCallHandler(nanoChannel, null));
+    await tester.pumpWidget(
+      localizedApp(locale: const Locale('en'), home: const RoasterLinkDialog()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('unavailable for HolyBeans'), findsOneWidget);
+    status = 'downloading';
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('downloading on this device'), findsOneWidget);
+    status = 'available';
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CheckboxListTile), findsOneWidget);
+  });
+
   testWidgets('reviews local evidence and imports only selected fields', (
     tester,
   ) async {
