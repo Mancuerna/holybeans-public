@@ -24,13 +24,13 @@ class _RoasterLinkDialogState extends State<RoasterLinkDialog> {
   bool _loading = false;
   String? _error;
   bool _useNano = false;
-  late final Future<String> _status = nanoStatus();
+  late Future<String?> _status = nanoStatus();
 
   Future<RoasterProduct?> _enrich(RoasterProduct product) async {
     final s = AppLocalizations.of(context);
     final prompt = nanoPrompt(product);
     Map<String, NanoFact> facts = {};
-    var message = s.nanoEmpty;
+    var message = prompt == null ? s.nanoSkipped : s.nanoEmpty;
     try {
       if (prompt != null) {
         if (await _status == 'downloadable') {
@@ -179,14 +179,36 @@ class _RoasterLinkDialogState extends State<RoasterLinkDialog> {
                     errorMaxLines: 3,
                   ),
                 ),
-                FutureBuilder<String>(
+                FutureBuilder<String?>(
                   future: _status,
                   builder: (context, snapshot) {
-                    if (!{
-                      'available',
-                      'downloadable',
-                    }.contains(snapshot.data)) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return Text(s.nanoChecking);
+                    }
+                    final status = snapshot.data;
+                    if (status == null && !snapshot.hasError) {
                       return const SizedBox.shrink();
+                    }
+                    if (status != 'available' && status != 'downloadable') {
+                      final message = switch (status) {
+                        'downloading' => s.nanoDownloading,
+                        'unavailable' => s.nanoUnavailable,
+                        _ => s.nanoStatusError,
+                      };
+                      return Column(
+                        children: [
+                          Text(message),
+                          TextButton(
+                            onPressed: _loading
+                                ? null
+                                : () => setState(() {
+                                    _useNano = false;
+                                    _status = nanoStatus();
+                                  }),
+                            child: Text(s.retry),
+                          ),
+                        ],
+                      );
                     }
                     return CheckboxListTile(
                       value: _useNano,

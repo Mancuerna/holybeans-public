@@ -50,7 +50,7 @@ android {
 
     defaultConfig {
         applicationId = if (isPatrolBuild) "$holyBeansApplicationId.patrol" else holyBeansApplicationId
-        manifestPlaceholders["holyBeansLabel"] = "HolyBeans"
+        manifestPlaceholders["holyBeansLabel"] = if (nanoPrototype) "HolyBeans Nano" else "HolyBeans"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Keep Android 7 support independent of Flutter's default minimum.
