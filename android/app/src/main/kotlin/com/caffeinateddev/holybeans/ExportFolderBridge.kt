@@ -25,7 +25,15 @@ class ExportFolderBridge(private val activity: Activity) {
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "pick" -> pick(result)
+            "pick" -> pick(result, false)
+            "pickDocument" -> pick(result, true)
+            "copyDocument" -> background(result) {
+                val uri = Uri.parse(call.argument<String>("uri")!!)
+                val target = java.io.File(call.argument<String>("path")!!)
+                val stream = resolver.openInputStream(uri) ?: error("Could not read document")
+                stream.use { input -> target.outputStream().use { input.copyTo(it) } }
+                null
+            }
             "list" -> background(result) {
                 val tree = Uri.parse(call.argument<String>("uri")!!)
                 files(tree, DocumentsContract.getTreeDocumentId(tree), "", 0)
@@ -53,13 +61,18 @@ class ExportFolderBridge(private val activity: Activity) {
         io.shutdown()
     }
 
-    private fun pick(result: MethodChannel.Result) {
+    private fun pick(result: MethodChannel.Result, document: Boolean) {
         if (pendingPick != null) {
             result.error("busy", "A folder is already being picked", null)
             return
         }
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val intent = if (document) {
+            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/json"
+            }
+        } else Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try {
             pendingPick = result
             activity.startActivityForResult(intent, PICK_EXPORT)

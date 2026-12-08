@@ -10,7 +10,7 @@ class _BqWriter {
     this.repository, {
     required this.known,
     required this.photos,
-    required this.curves,
+    required this.recording,
   }) : now = DateTime.now().toUtc().millisecondsSinceEpoch;
 
   final BeanconquerorRepository repository;
@@ -20,7 +20,7 @@ class _BqWriter {
 
   /// Stored photo names, by BeanConqueror file name.
   final Map<String, String> photos;
-  final Map<String, ShotCurve> curves;
+  final Future<ShotCurve?> Function(String?) recording;
   final int now;
 
   AppDatabase get _database => repository.database;
@@ -38,7 +38,8 @@ class _BqWriter {
   final favorites = <FavoriteCandidate>[];
   int photoCount = 0;
 
-  int get curveCount => _curveRows.length;
+  int curveCount = 0;
+  int _bufferedChars = 0;
 
   List<Recipient>? _jugs;
   final _methodJugs = <String, String?>{};
@@ -80,13 +81,15 @@ class _BqWriter {
     int? importedAt,
   }) {
     final recordId = _uuid.v4();
+    final rawJson = origin.rawJson;
+    _bufferedChars += rawJson.length;
     _records.add(
       ImportRecordsCompanion.insert(
         id: recordId,
         source: repository.importSource,
         kind: origin.kind,
         externalId: origin.externalId,
-        fingerprint: bqFingerprint(origin.rawJson),
+        fingerprint: bqFingerprint(rawJson),
         localEntity: Value(entity),
         localId: Value(localId),
         importedAtMs: importedAt ?? now,
@@ -95,7 +98,7 @@ class _BqWriter {
     _payloads.add(
       LegacyPayloadsCompanion.insert(
         importRecordId: recordId,
-        rawJson: origin.rawJson,
+        rawJson: rawJson,
       ),
     );
     known.putIfAbsent(origin.kind, () => {})[origin.externalId] = localId;
@@ -433,15 +436,16 @@ class _BqWriter {
           archivedByCoffee: Value(brew.archivedAtMs == null ? null : true),
         ),
       );
-      _addBrewExtras(id, brew);
+      await _addBrewExtras(id, brew);
       remember(brew.origin, 'brew', id);
       added++;
+      await _flushIfFull();
     }
     return added;
   }
 
   /// The tools, photos and curve of a new brew.
-  void _addBrewExtras(String id, PlannedBrew brew) {
+  Future<void> _addBrewExtras(String id, PlannedBrew brew) async {
     for (final toolId in {
       for (final external in brew.toolIds) ?local(BqKind.tool, external),
     }) {
@@ -459,31 +463,38 @@ class _BqWriter {
         ),
       );
     }
-    if (curves[brew.flowProfile] case final curve? when !curve.isEmpty) {
+    if (await recording(brew.flowProfile) case final curve?
+        when !curve.isEmpty) {
       _addCurve(id, curve);
     }
   }
 
-  void _addCurve(String brewId, ShotCurve curve) => _curveRows.add(
-    BrewCurvesCompanion.insert(
-      brewId: brewId,
-      source: repository.importSource,
-      samplesJson: curve.toJson(),
-    ),
-  );
+  void _addCurve(String brewId, ShotCurve curve) {
+    final samples = curve.toJson();
+    curveCount++;
+    _bufferedChars += samples.length;
+    _curveRows.add(
+      BrewCurvesCompanion.insert(
+        brewId: brewId,
+        source: repository.importSource,
+        samplesJson: samples,
+      ),
+    );
+  }
 
   /// Gives records imported before the photos and curve they lack.
   Future<void> completeEarlier(List<PlannedUpdate> updates) async {
     for (final update in updates) {
       final localId = local(update.kind, update.externalId);
       if (localId == null || localId.isEmpty) continue;
-      if (curves[update.flowProfile] case final curve?
+      if (await recording(update.flowProfile) case final curve?
           when !curve.isEmpty &&
               await repository._recordings.brewCurve(localId) == null) {
         final exists = await (_database.select(
           _database.brews,
         )..where((row) => row.id.equals(localId))).getSingleOrNull();
         if (exists != null) _addCurve(localId, curve);
+        await _flushIfFull();
       }
       final files = stored(update.photos);
       if (files.isEmpty) continue;
@@ -507,14 +518,27 @@ class _BqWriter {
     }
   }
 
+  Future<void> _flushIfFull() async {
+    if (_bufferedChars >= 1024 * 1024 || _brewRows.length >= 100) await flush();
+  }
+
   /// Writes the brews prepared and the import records.
-  Future<void> flush() => _database.batch((batch) {
-    batch
-      ..insertAll(_database.brews, _brewRows)
-      ..insertAll(_database.brewToolSelections, _toolRows)
-      ..insertAll(_database.brewPhotos, _photoRows)
-      ..insertAll(_database.brewCurves, _curveRows)
-      ..insertAll(_database.importRecords, _records)
-      ..insertAll(_database.legacyPayloads, _payloads);
-  });
+  Future<void> flush() async {
+    await _database.batch((batch) {
+      batch
+        ..insertAll(_database.brews, _brewRows)
+        ..insertAll(_database.brewToolSelections, _toolRows)
+        ..insertAll(_database.brewPhotos, _photoRows)
+        ..insertAll(_database.brewCurves, _curveRows)
+        ..insertAll(_database.importRecords, _records)
+        ..insertAll(_database.legacyPayloads, _payloads);
+    });
+    _brewRows.clear();
+    _toolRows.clear();
+    _photoRows.clear();
+    _curveRows.clear();
+    _records.clear();
+    _payloads.clear();
+    _bufferedChars = 0;
+  }
 }

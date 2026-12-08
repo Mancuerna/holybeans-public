@@ -181,12 +181,18 @@ class BeanconquerorRepository {
     BqImportPlan plan, {
     Map<String, String> photos = const {},
     Map<String, ShotCurve> curves = const {},
+    Future<ShotCurve?> Function(String)? readCurve,
   }) => database.transaction(() async {
+    Future<ShotCurve?> recording(String? name) async {
+      if (name == null) return null;
+      return curves[name] ?? await readCurve?.call(name);
+    }
+
     final writer = _BqWriter(
       this,
       known: (await beanconquerorJournal()).imported,
       photos: photos,
-      curves: curves,
+      recording: recording,
     );
     for (final (origin, localId, importedAt) in plan.aliases) {
       writer.remember(
@@ -246,7 +252,7 @@ class BeanconquerorRepository {
       lotOf: writer.lotOf,
       jugOf: writer.jugOf,
       stored: writer.stored,
-      curves: curves,
+      recording: recording,
       methodNames: methodNames,
       grinderNames: grinderNames,
     );
@@ -321,7 +327,7 @@ class BeanconquerorRepository {
     )
     jugOf,
     required List<String> Function(List<String> names) stored,
-    required Map<String, ShotCurve> curves,
+    required Future<ShotCurve?> Function(String?) recording,
     required Map<String, String> methodNames,
     required Map<String, String> grinderNames,
   }) async {
@@ -335,11 +341,12 @@ class BeanconquerorRepository {
                     row.externalId.equals(origin.externalId),
               ))
               .getSingle();
+      final rawJson = origin.rawJson;
       await (database.update(
         database.importRecords,
       )..where((row) => row.id.equals(record.id))).write(
         ImportRecordsCompanion(
-          fingerprint: Value(bqFingerprint(origin.rawJson)),
+          fingerprint: Value(bqFingerprint(rawJson)),
           importedAtMs: Value(now),
         ),
       );
@@ -348,7 +355,7 @@ class BeanconquerorRepository {
           .insertOnConflictUpdate(
             LegacyPayloadsCompanion.insert(
               importRecordId: record.id,
-              rawJson: origin.rawJson,
+              rawJson: rawJson,
             ),
           );
     }
@@ -550,7 +557,8 @@ class BeanconquerorRepository {
             );
       }
       // A curve recorded since replaces the one here.
-      if (curves[brew.flowProfile] case final curve? when !curve.isEmpty) {
+      if (await recording(brew.flowProfile) case final curve?
+          when !curve.isEmpty) {
         await database
             .into(database.brewCurves)
             .insertOnConflictUpdate(
