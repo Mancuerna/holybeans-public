@@ -491,7 +491,7 @@ class _CoffeeFormState extends State<CoffeeForm> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : const Icon(Icons.image_outlined),
-        label: Text(s.loffeeImportPhoto),
+        label: Text(s.importProductPhoto),
       ),
     if (widget.card?.photo case final photo? when widget.photos != null)
       ImportPhotoTile(
