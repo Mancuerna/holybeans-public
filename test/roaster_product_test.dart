@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:holybeans/domain/bean_exchange.dart';
 import 'package:holybeans/domain/roaster_product.dart';
 
 void main() {
@@ -8,6 +9,23 @@ void main() {
     'https://shop.squaremilecoffee.com/products/la-cidra',
   );
 
+  test('choosing a bag preserves the reviewed coffee details', () {
+    const product = RoasterProduct(
+      SharedBean(
+        name: 'Decaf',
+        roaster: 'Test',
+        decaf: true,
+        roastDate: '2026-12-01',
+      ),
+      [(grams: 250.0, price: 18.0, currency: 'EUR')],
+      null,
+    );
+    expect(product.forBag(product.offers.single).toJson(), {
+      ...product.bean.toJson(),
+      'bagGrams': 250.0,
+      'price': 18.0,
+    });
+  });
   test('reads Tennessee pictograms within the product details', () {
     final product = parseRoasterProduct(
       '''<main><h1>Tennessee</h1>

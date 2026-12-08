@@ -5,6 +5,8 @@ import 'package:holybeans/domain/https_link.dart';
 import 'package:holybeans/domain/nano_import.dart';
 import 'package:holybeans/domain/roaster_product.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/nano_review_dialog.dart';
+import 'package:holybeans/ui/beans/roaster_link_help.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 import 'package:intl/intl.dart';
 
@@ -24,86 +26,7 @@ class _RoasterLinkDialogState extends State<RoasterLinkDialog> {
   bool _loading = false;
   String? _error;
   bool _useNano = false;
-  late Future<String?> _status = nanoStatus();
-
-  Future<RoasterProduct?> _enrich(RoasterProduct product) async {
-    final s = AppLocalizations.of(context);
-    final prompt = nanoPrompt(product);
-    Map<String, NanoFact> facts = {};
-    var message = prompt == null ? s.nanoSkipped : s.nanoEmpty;
-    try {
-      if (prompt != null) {
-        if (await _status == 'downloadable') {
-          if (await nanoChannel.invokeMethod<bool>('download') != true) {
-            throw StateError('download');
-          }
-        }
-        final output = await nanoChannel.invokeMethod<String>(
-          'generate',
-          prompt,
-        );
-        facts = nanoFacts(product, output ?? '');
-      }
-    } catch (_) {
-      message = s.nanoFailure;
-    }
-    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return null;
-    final selected = facts.keys.toSet();
-    final labels = {
-      'country': s.country,
-      'region': s.region,
-      'farm': s.farm,
-      'producer': s.producer,
-      'variety': s.variety,
-      'process': s.process,
-      'harvest': s.harvest,
-      'tastingNotes': s.nanoNotes,
-    };
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, update) => AlertDialog(
-          scrollable: true,
-          title: Text(s.nanoReview),
-          content: facts.isEmpty
-              ? Text(message)
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final entry in facts.entries)
-                      CheckboxListTile(
-                        value: selected.contains(entry.key),
-                        title: Text(
-                          '${labels[entry.key]} · ${entry.value.value}',
-                        ),
-                        subtitle: Text(entry.value.quote),
-                        onChanged: (on) => update(() {
-                          if (on == true) {
-                            selected.add(entry.key);
-                          } else {
-                            selected.remove(entry.key);
-                          }
-                        }),
-                      ),
-                  ],
-                ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(s.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(s.nanoContinue),
-            ),
-          ],
-        ),
-      ),
-    );
-    return accepted == true
-        ? applyNanoFacts(product, {for (final k in selected) k: facts[k]!})
-        : product;
-  }
+  late Future<NanoAvailability> _status = nanoStatus();
 
   @override
   void dispose() {
@@ -130,13 +53,11 @@ class _RoasterLinkDialogState extends State<RoasterLinkDialog> {
       );
       if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       if (_useNano) {
-        final reviewed = await _enrich(product);
-        if (!mounted ||
-            reviewed == null ||
-            ModalRoute.of(context)?.isCurrent != true) {
-          return;
-        }
-        product = reviewed;
+        final suggestions = await suggestNanoFacts(product, await _status);
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+        final selected = await reviewNanoSuggestions(context, suggestions);
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+        if (selected.isNotEmpty) product = applyNanoFacts(product, selected);
       }
       if (product.offers.length <= 1) {
         Navigator.pop(context, (
@@ -160,7 +81,23 @@ class _RoasterLinkDialogState extends State<RoasterLinkDialog> {
     final locale = s.localeName;
     return AlertDialog(
       scrollable: true,
-      title: Text(product?.bean.name ?? s.roasterLink),
+      title: product != null
+          ? Text(product.bean.name)
+          : Row(
+              children: [
+                Expanded(child: Text(s.roasterLink)),
+                IconButton(
+                  tooltip: s.roasterHelpTitle,
+                  icon: const Icon(Icons.info_outline),
+                  onPressed: _loading
+                      ? null
+                      : () => showDialog<void>(
+                          context: context,
+                          builder: (_) => const RoasterLinkHelp(),
+                        ),
+                ),
+              ],
+            ),
       content: product == null
           ? Column(
               mainAxisSize: MainAxisSize.min,
@@ -179,20 +116,21 @@ class _RoasterLinkDialogState extends State<RoasterLinkDialog> {
                     errorMaxLines: 3,
                   ),
                 ),
-                FutureBuilder<String?>(
+                FutureBuilder<NanoAvailability>(
                   future: _status,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState != ConnectionState.done) {
                       return Text(s.nanoChecking);
                     }
                     final status = snapshot.data;
-                    if (status == null && !snapshot.hasError) {
+                    if (status == NanoAvailability.unsupported) {
                       return const SizedBox.shrink();
                     }
-                    if (status != 'available' && status != 'downloadable') {
+                    if (status != NanoAvailability.available &&
+                        status != NanoAvailability.downloadable) {
                       final message = switch (status) {
-                        'downloading' => s.nanoDownloading,
-                        'unavailable' => s.nanoUnavailable,
+                        NanoAvailability.downloading => s.nanoDownloading,
+                        NanoAvailability.unavailable => s.nanoUnavailable,
                         _ => s.nanoStatusError,
                       };
                       return Column(
@@ -213,7 +151,7 @@ class _RoasterLinkDialogState extends State<RoasterLinkDialog> {
                     return CheckboxListTile(
                       value: _useNano,
                       title: Text(
-                        snapshot.data == 'downloadable'
+                        snapshot.data == NanoAvailability.downloadable
                             ? s.nanoDownload
                             : s.nanoFill,
                       ),
