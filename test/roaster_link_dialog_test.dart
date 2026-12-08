@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:holybeans/data/services/nano_import.dart';
 import 'package:holybeans/domain/bean_exchange.dart';
 import 'package:holybeans/domain/roaster_product.dart';
 import 'package:holybeans/ui/beans/roaster_link_dialog.dart';
@@ -63,5 +64,59 @@ void main() {
     final selected = result!;
     expect(selected.product.forBag(selected.bag).bagGrams, 1000);
     expect(selected.product.forBag(selected.bag).priceCents, 9200);
+  });
+  testWidgets('reviews local evidence and imports only selected fields', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      nanoChannel,
+      (call) async => switch (call.method) {
+        'status' => 'available',
+        'generate' => '{"producer":{"value":"Ana","quote":"Producer Ana"},"farm":{"value":"Sol","quote":"Farm Sol"}}',
+        _ => throw StateError(call.method),
+      },
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(nanoChannel, null));
+    RoasterSelection? result;
+    await tester.pumpWidget(
+      localizedApp(
+        locale: const Locale('en'),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              result = await showDialog<RoasterSelection>(
+                context: context,
+                builder: (_) => RoasterLinkDialog(
+                  read: (_, {required spanish}) async => const RoasterProduct(
+                    SharedBean(name: 'Test', roaster: 'Test'),
+                    [],
+                    null,
+                    description: 'Producer Ana. Farm Sol.',
+                  ),
+                ),
+              );
+            },
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField),
+      'https://example.com/coffee',
+    );
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.tap(find.byType(FilledButton));
+    // The underlying reader still shows its progress indicator during review.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(result, isNull);
+    await tester.tap(find.text('Farm Sol'));
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(result!.product.bean.origins.single.toJson(), {'producer': 'Ana'});
   });
 }
