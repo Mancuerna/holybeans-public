@@ -37,7 +37,7 @@ class BleDiagnosticBridge(private val activity: Activity) {
                 try {
                     activity.startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "text/plain"
+                        type = if (call.argument<String>("mime") == "application/zip") "application/zip" else "text/plain"
                         putExtra(Intent.EXTRA_TITLE, call.argument<String>("name"))
                     }, requestCode)
                 } catch (e: Exception) {

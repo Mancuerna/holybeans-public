@@ -7,7 +7,8 @@ plugins {
 // patrol_cli 4.7+ passes this property to its Android Gradle invocations.
 // Keep Patrol data in a separate app sandbox without changing regular builds.
 val isPatrolBuild = providers.gradleProperty("patrol-enabled").orNull == "true"
-val nanoPrototype = providers.gradleProperty("nanoPrototype").orNull == "true"
+val nanoBenchmark = providers.gradleProperty("nanoBenchmark").orNull == "true"
+val nanoPrototype = nanoBenchmark || providers.gradleProperty("nanoPrototype").orNull == "true"
 val holyBeansApplicationId = "com.caffeinateddev.holybeans"
 
 val releaseSigning = listOf(
@@ -32,6 +33,11 @@ gradle.taskGraph.whenReady {
 
 android {
     sourceSets.getByName("main").java.srcDir(if (nanoPrototype) "src/nano/kotlin" else "src/standard/kotlin")
+    if (nanoBenchmark) {
+        val inputs = rootProject.file("../build/nano-lab-assets")
+        require(inputs.resolve("flutter_assets/nano-format-corpus.bin").isFile) { "Prepare the frozen Nano benchmark inputs before building." }
+        sourceSets.getByName("main").assets.srcDir(inputs)
+    }
     namespace = "com.caffeinateddev.holybeans"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -50,11 +56,15 @@ android {
 
     defaultConfig {
         applicationId = if (isPatrolBuild) "$holyBeansApplicationId.patrol" else holyBeansApplicationId
-        manifestPlaceholders["holyBeansLabel"] = if (nanoPrototype) "HolyBeans Nano" else "HolyBeans"
+        manifestPlaceholders["holyBeansLabel"] = when {
+            nanoBenchmark -> "HolyBeans Nano Lab"
+            nanoPrototype -> "HolyBeans Nano"
+            else -> "HolyBeans"
+        }
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Keep Android 7 support independent of Flutter's default minimum.
-        if (nanoPrototype) applicationIdSuffix = ".nano"
+        if (nanoPrototype) applicationIdSuffix = if (nanoBenchmark) ".nano.lab" else ".nano"
         minSdk = if (nanoPrototype) 26 else 24
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
