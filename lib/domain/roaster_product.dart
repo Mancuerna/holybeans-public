@@ -119,6 +119,8 @@ const _labels = {
   'nota de cata': 'notes',
   'notas de cata': 'notes',
   'tasting notes': 'notes',
+  'flavour notes': 'notes',
+  'flavor notes': 'notes',
   'notas': 'notes',
   'roast level': 'roast',
   'nivel de tueste': 'roast',
@@ -263,6 +265,29 @@ RoasterProduct parseRoasterProduct(
   }
   final body = doc.querySelector('main') ?? doc.body;
   if (body != null) {
+    // Some Shopify themes print the value next to a named pictogram.
+    // Scope these pairs to the current product, excluding recommendation cards.
+    final info = body.querySelector('.product__info-container');
+    for (final item
+        in info?.querySelectorAll('li.icon-with-text__item') ?? <Element>[]) {
+      final image = item.querySelector('img');
+      final src = Uri.tryParse(image?.attributes['src'] ?? '');
+      final filename = src?.pathSegments.lastOrNull ?? '';
+      final label = filename
+          .replaceFirst(
+            RegExp(
+              r'(?:_[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?\.[a-z0-9]+$',
+              caseSensitive: false,
+            ),
+            '',
+          )
+          .replaceAll('_', ' ');
+      final alt = image?.attributes['alt'];
+      field(
+        _fieldKey(alt) != null ? alt : label,
+        item.querySelector('.inline-richtext')?.text,
+      );
+    }
     for (final element in body.querySelectorAll(
       'dt,th,td,h3,h4,h5,h6,span,strong,b,label,p,li,summary',
     )) {
@@ -353,7 +378,9 @@ RoasterProduct parseRoasterProduct(
                   _descriptionNotes(
                     _text(product['description']) ?? meta('og:description'),
                   ))
-              ?.split(RegExp(r'[,;|]'))
+              ?.split(
+                RegExp(r'[,;|]\s*(?:(?:and|y)\s+)?', caseSensitive: false),
+              )
               .map((n) => n.trim())
               .where((n) => n.isNotEmpty)
               .toList() ??

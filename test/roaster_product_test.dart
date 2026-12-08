@@ -8,6 +8,28 @@ void main() {
     'https://shop.squaremilecoffee.com/products/la-cidra',
   );
 
+  test('reads Tennessee pictograms within the product details', () {
+    final product = parseRoasterProduct(
+      '''<main><h1>Tennessee</h1>
+      <section class="product__info-container"><ul>
+      <li class="icon-with-text__item"><img src="/files/Origen_8d3cfeaf-e454-4771-a3bc-acc29b701245.png?v=1"><span class="inline-richtext">Ecuador</span></li>
+      <li class="icon-with-text__item"><img src="/Varietal.png"><span class="inline-richtext">Wush Wush</span></li>
+      <li class="icon-with-text__item"><img src="/Process.png"><span class="inline-richtext">Washed Experimental</span></li>
+      <li class="icon-with-text__item"><img src="/Flavour_notes.png"><span class="inline-richtext">Tropical Fruit, Cacao, and Liqueur</span></li>
+      </ul></section><aside><li class="icon-with-text__item"><img src="/Origen.png"><span class="inline-richtext">Kenya</span></li></aside></main>''',
+      Uri.parse(
+        'https://brewingdealers.com/products/tennessee-wushwush-ecuador',
+      ),
+      spanish: true,
+    );
+    expect(product.bean.origins.single.toJson(), {
+      'country': 'Ecuador',
+      'variety': 'Wush Wush',
+      'process': 'Washed Experimental',
+    });
+    expect(product.bean.flavorNotes, ['Tropical Fruit', 'Cacao', 'Liqueur']);
+  });
+
   test('Nomad ProductGroup keeps each bag with its own total incl. tax', () {
     final product = parseRoasterProduct(
       '''
