@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:holybeans/data/services/beanconqueror_sources.dart';
+import 'package:holybeans/data/services/beanstats_json_reader.dart';
 import 'package:holybeans/domain/beanconqueror/bq_import_plan.dart';
 import 'package:holybeans/domain/beanconqueror/bq_values.dart';
 import 'package:holybeans/domain/cafe_journal.dart';
@@ -13,53 +15,129 @@ import 'package:holybeans/domain/shot_curve.dart';
 
 typedef _Row = Map<String, dynamic>;
 
-/// Embedded attachments travel with the preview and are stored only on confirmation.
+/// Temporary attachments live alongside the picked document until the preview closes.
 class BeanstatsBackup implements BqExtraFiles {
-  BeanstatsBackup(this.plan, this.images, this.recordings);
+  BeanstatsBackup(this.plan, this._images, this._recordings);
   final BqImportPlan plan;
-  final Map<String, Uint8List> images;
-  final Map<String, ShotCurve> recordings;
+  final Map<String, File> _images;
+  final Map<String, File> _recordings;
   @override
-  late final Set<String> names = {...images.keys, ...recordings.keys};
+  late final Set<String> names = {..._images.keys, ..._recordings.keys};
   @override
   Future<Map<String, Uint8List>> files(Set<String> wanted) async => {
-    for (final key in wanted) key: ?images[key],
+    for (final key in wanted)
+      if (_images[key] case final file?) key: await file.readAsBytes(),
   };
+
+  Future<ShotCurve?> readCurve(String name) async {
+    final file = _recordings[name];
+    return file == null ? null : ShotCurve.fromJson(await file.readAsString());
+  }
+
   @override
   Future<Map<String, ShotCurve>> curves(
     Set<String> wanted, {
     BqProgress? onProgress,
-  }) async => {for (final key in wanted) key: ?recordings[key]};
+  }) async => {for (final name in wanted) name: ?await readCurve(name)};
 
-  static BeanstatsBackup read((Uint8List, BqJournal, DateTime) input) {
-    final (bytes, journal, now) = input;
-    final json = jsonDecode(utf8.decode(bytes));
-    if (json is! _Row ||
-        json['metadata'] is! _Row ||
-        json['metadata']['backupVersion'] != '1.0' ||
-        ![
-          'beans',
-          'homeBrews',
-          'equipment',
-          'brewMethods',
-          'waterProfiles',
-          'roasters',
-          'freezeEntries',
-          'cafeBrews',
-        ].any(json.containsKey)) {
+  /// Runs in a worker isolate. The caller owns a private temporary directory.
+  static BeanstatsBackup read((File, Directory, BqJournal, DateTime) input) {
+    final (file, directory, journal, now) = input;
+    final planner = _Planner(directory, journal, now);
+    readBeanstatsJson(
+      file,
+      property: (key, value) {
+        if (key == 'metadata' || _collections.contains(key)) {
+          planner.json[key] = value;
+        }
+      },
+      beginArray: (key) {
+        if (key == 'metadata' || _collections.contains(key)) {
+          planner.json[key] = <Object?>[];
+        }
+      },
+      element: planner.addElement,
+    );
+    final metadata = planner.json['metadata'];
+    if (metadata is! _Row ||
+        metadata['backupVersion'] != '1.0' ||
+        !_collections.any(planner.json.containsKey)) {
       throw const FormatException('Expected a Beanstats 1.0 backup');
     }
-    return _Planner(json, journal, now).build();
+    return planner.build();
   }
 }
 
+const _collections = {
+  'beans',
+  'homeBrews',
+  'equipment',
+  'brewMethods',
+  'waterProfiles',
+  'roasters',
+  'freezeEntries',
+  'cafeBrews',
+};
+
+/// Preserve the original payload and its fingerprint for older imports,
+/// without holding every flow sample in the preview.
+class _StoredOrigin extends BqOrigin {
+  _StoredOrigin(String kind, String id, this.file) : super(kind, id, '');
+  final File file;
+  @override
+  String get rawJson => file.readAsStringSync();
+}
+
 class _Planner {
-  _Planner(this.json, this.journal, this.now);
-  final _Row json;
+  _Planner(this.directory, this.journal, this.now);
+  final Directory directory;
+  final json = <String, dynamic>{};
   final BqJournal journal;
   final DateTime now;
-  final images = <String, Uint8List>{};
-  final recordings = <String, ShotCurve>{};
+  final images = <String, File>{};
+  final recordings = <String, File>{};
+  final _origins = Map<_Row, File>.identity();
+  final _photos = Map<_Row, String>.identity();
+  final _curves = Map<_Row, String>.identity();
+  int _serial = 0;
+  File _nextFile() => File('${directory.path}/part-${_serial++}');
+
+  void addElement(String key, Object? value) {
+    if (!_collections.contains(key)) return;
+    if (value is! _Row || value['uuid'] is! String) {
+      throw FormatException('Invalid record in $key');
+    }
+    final row = value;
+    (json[key] as List).add(row);
+    final id = row['uuid'] as String;
+    if (key == 'beans' || key == 'homeBrews' || key == 'cafeBrews') {
+      final encoded = row.remove('imageBase64');
+      if (encoded is String && encoded.isNotEmpty) {
+        final bytes = base64Decode(encoded);
+        final name = '$id-${fnv1a64(bytes).toRadixString(16)}.jpg';
+        images[name] = _nextFile()..writeAsBytesSync(bytes);
+        row['imageFile'] = name;
+        _photos[row] = name;
+      }
+    }
+    if (key == 'homeBrews' &&
+        (row['flowData'] != null || row['weightSamples'] != null)) {
+      final curve =
+          _curve(row['flowData']) ?? _sampledCurve(row['weightSamples']);
+      if (curve != null) {
+        final name = '$id.json';
+        recordings[name] = _nextFile()..writeAsStringSync(curve.toJson());
+        _curves[row] = name;
+      }
+      _origins[row] = _nextFile()..writeAsStringSync(jsonEncode(row));
+      row.remove('flowData');
+      row.remove('weightSamples');
+    } else if (row.containsKey('imageBase64') && key != 'freezeEntries') {
+      _origins[row] = _nextFile()..writeAsStringSync(jsonEncode(row));
+      row.remove('imageBase64');
+    }
+  }
+
   final skipped = <String, int>{};
   final warnings = <BqWarning, int>{};
   final updates = <PlannedUpdate>[];
@@ -95,8 +173,10 @@ class _Planner {
     return result;
   }
 
-  BqOrigin origin(String kind, _Row row) =>
-      BqOrigin(kind, row['uuid'] as String, jsonEncode(row));
+  BqOrigin origin(String kind, _Row row) => switch (_origins[row]) {
+    final file? => _StoredOrigin(kind, row['uuid'] as String, file),
+    null => BqOrigin(kind, row['uuid'] as String, jsonEncode(row)),
+  };
   bool skip(String kind, String id) {
     if (!journal.wasImported(kind, id)) return false;
     skipped.update(kind, (n) => n + 1, ifAbsent: () => 1);
@@ -111,15 +191,7 @@ class _Planner {
     return text.substring(0, math.min(limit, text.length));
   }
 
-  List<String> photos(_Row row) {
-    final encoded = row.remove('imageBase64');
-    if (encoded is! String || encoded.isEmpty) return [];
-    final bytes = base64Decode(encoded);
-    final file = '${row['uuid']}-${fnv1a64(bytes).toRadixString(16)}.jpg';
-    images[file] = bytes;
-    row['imageFile'] = file;
-    return [file];
-  }
+  List<String> photos(_Row row) => [?_photos[row]];
 
   void addRecord<T>(
     BqOrigin source,
@@ -377,9 +449,7 @@ class _Planner {
           .firstOrNull;
       final water = bqText(r['waterProfileUuid']);
       final files = photos(r);
-      final curve = _curve(r['flowData']);
-      final curveName = curve == null ? null : '${r['uuid']}.json';
-      if (curve != null && curveName != null) recordings[curveName] = curve;
+      final curveName = _curves[r];
       final source = origin(BqKind.brew, r);
       final brew = PlannedBrew(
         origin: source,
@@ -574,5 +644,32 @@ ShotCurve? _curve(Object? data) {
     weight: weight,
     pressure: pressure,
     flow: const [],
+  );
+}
+
+/// Scale recordings carry a timestamp for each sample, in seconds.
+ShotCurve? _sampledCurve(Object? data) {
+  if (data is! List || data.isEmpty) return null;
+  final times = <int>[];
+  final weight = <double>[];
+  final flow = <double>[];
+  for (final sample in data) {
+    if (sample case {
+      'elapsedSeconds': final num t,
+      'weightGrams': final num w,
+    }) {
+      times.add((t * 1000).round());
+      weight.add(w.toDouble());
+      if (sample['flowRateGramsPerSecond'] case final num f) {
+        flow.add(f.toDouble());
+      }
+    } else {
+      return null;
+    }
+  }
+  return ShotCurve(
+    timesMs: times,
+    weight: weight,
+    flow: flow.length == times.length ? flow : const [],
   );
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
@@ -9,6 +10,7 @@ import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/services/beanconqueror_archive.dart';
 import 'package:holybeans/data/services/beanconqueror_sources.dart';
 import 'package:holybeans/data/services/beanstats_backup.dart';
+import 'package:holybeans/data/services/beanstats_document.dart';
 import 'package:holybeans/data/services/export_folder.dart';
 import 'package:holybeans/data/services/photo_resizer.dart';
 import 'package:holybeans/data/services/photo_store.dart';
@@ -157,25 +159,25 @@ Future<BqImportSummary?> importFromBeanstats(
   PhotoStore? photos,
 }) async {
   final s = AppLocalizations.of(context);
+  Directory? temporary;
   try {
-    final file = await openFile(
-      acceptedTypeGroups: const [
-        XTypeGroup(
-          label: 'Beanstats',
-          extensions: ['json'],
-          mimeTypes: ['application/json'],
-        ),
-      ],
-    );
-    if (file == null || !context.mounted) return null;
-    final backup = await _whileReading(
-      context,
-      () async => compute(BeanstatsBackup.read, (
-        await file.readAsBytes(),
+    final copy = await pickBeanstatsDocument();
+    if (copy == null || !context.mounted) return null;
+    final backup = await _whileReading(context, () async {
+      final directory = temporary = await Directory.systemTemp.createTemp(
+        'beanstats-',
+      );
+      final file = File('${directory.path}/backup.json');
+      await copy(file);
+      final result = await compute(BeanstatsBackup.read, (
+        file,
+        directory,
         await repository.beanstats.beanconquerorJournal(),
         DateTime.now(),
-      )),
-    );
+      ));
+      await file.delete();
+      return result;
+    });
     if (!context.mounted) return null;
     return await Navigator.of(context).push<BqImportSummary>(
       MaterialPageRoute(
@@ -195,6 +197,12 @@ Future<BqImportSummary?> importFromBeanstats(
     reportError(error, stack);
     if (context.mounted) showOperationError(context, error, s.bqImportFailed);
     return null;
+  } finally {
+    try {
+      await temporary?.delete(recursive: true);
+    } on FileSystemException catch (error, stack) {
+      reportError(error, stack);
+    }
   }
 }
 
@@ -397,6 +405,7 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
       // Curves from a folder or ZIP are read a few at a time and decoded
       // off the UI thread.
       for (final bundle in bundles) {
+        if (bundle is BeanstatsBackup) continue;
         final wanted = _fromBundle(bundle, plan.curveNames, curves.keys);
         if (wanted.isEmpty) continue;
         _show(_BqStage.curves);
@@ -415,6 +424,9 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
         plan,
         photos: stored,
         curves: curves,
+        readCurve: widget.extra is BeanstatsBackup
+            ? (widget.extra as BeanstatsBackup).readCurve
+            : null,
       );
       if (mounted) Navigator.pop(context, summary);
     } on Object catch (error, stack) {
@@ -474,9 +486,10 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
     for (final bundle in bundles) {
       final wanted = _fromBundle(bundle, plan.photoNames, stored.keys).toList()
         ..sort();
-      for (var start = 0; start < wanted.length; start += _photoBatch) {
+      final batchSize = bundle is BeanstatsBackup ? 1 : _photoBatch;
+      for (var start = 0; start < wanted.length; start += batchSize) {
         final files = await bundle.files(
-          wanted.skip(start).take(_photoBatch).toSet(),
+          wanted.skip(start).take(batchSize).toSet(),
         );
         await keep(files.entries);
       }
