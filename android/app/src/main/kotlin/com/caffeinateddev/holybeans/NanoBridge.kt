@@ -1,6 +1,7 @@
 package com.caffeinateddev.holybeans
 
 import android.os.Build
+import androidx.annotation.RequiresApi
 import com.google.mlkit.genai.common.GenAiException
 import com.google.mlkit.genai.prompt.TextPart
 import com.google.mlkit.genai.prompt.generateContentRequest
@@ -15,6 +16,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
+@RequiresApi(Build.VERSION_CODES.O)
 internal class NanoBridge {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val model = lazy { Generation.getClient() }

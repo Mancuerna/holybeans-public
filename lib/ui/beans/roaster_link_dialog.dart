@@ -119,23 +119,11 @@ class _RoasterLinkDialogState extends State<RoasterLinkDialog> {
                 FutureBuilder<NanoAvailability>(
                   future: _status,
                   builder: (context, snapshot) {
-                    if (snapshot.connectionState != ConnectionState.done) {
-                      return Text(s.nanoChecking);
-                    }
                     final status = snapshot.data;
-                    if (status == NanoAvailability.unsupported) {
-                      return const SizedBox.shrink();
-                    }
-                    if (status != NanoAvailability.available &&
-                        status != NanoAvailability.downloadable) {
-                      final message = switch (status) {
-                        NanoAvailability.downloading => s.nanoDownloading,
-                        NanoAvailability.unavailable => s.nanoUnavailable,
-                        _ => s.nanoStatusError,
-                      };
+                    if (status == NanoAvailability.downloading) {
                       return Column(
                         children: [
-                          Text(message),
+                          Text(s.nanoDownloading),
                           TextButton(
                             onPressed: _loading
                                 ? null
@@ -148,10 +136,14 @@ class _RoasterLinkDialogState extends State<RoasterLinkDialog> {
                         ],
                       );
                     }
+                    if (status != NanoAvailability.available &&
+                        status != NanoAvailability.downloadable) {
+                      return const SizedBox.shrink();
+                    }
                     return CheckboxListTile(
                       value: _useNano,
                       title: Text(
-                        snapshot.data == NanoAvailability.downloadable
+                        status == NanoAvailability.downloadable
                             ? s.nanoDownload
                             : s.nanoFill,
                       ),
