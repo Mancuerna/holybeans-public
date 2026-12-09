@@ -129,9 +129,25 @@ The Drive export benchmark is separate:
 Run it when changing that export's performance or contract.
 
 Android permission, lifecycle, system picker and platform-channel changes need
-an appropriate Patrol flow. Use a test device and the isolated Patrol package:
-install a compatible `patrol_cli`, run `patrol doctor`, then
-`patrol test --target patrol_test/<flow>_test.dart`.
+an appropriate Patrol flow. GitHub CI runs Flutter and Android unit tests.
+Run Patrol separately on a test device with the isolated Android package
+`com.caffeinateddev.holybeans.patrol`. Install a compatible Patrol CLI and
+run `patrol doctor`. Select the device explicitly and use the test namespace
+for the simulated Drive server.
+
+```sh
+patrol test --debug --device DEVICE_ID \
+  --dart-define=HOLYBEANS_DRIVE_SPACE=holybeans-journal-patrol-v1 \
+  --target patrol_test/drive_sync_test.dart
+```
+
+For all functional flows, replace the target option with
+`--exclude=patrol_test/beans_scroll_perf_test.dart --exclude=patrol_test/performance_audit_test.dart --exclude-tags=photo-benchmark`.
+Prepare the Android picker fixtures described in
+[backup_steps.dart](patrol_test/steps/backup_steps.dart) and
+[bq_folder_steps.dart](patrol_test/steps/bq_folder_steps.dart).
+The scrolling, photo and journal benchmarks use profile mode. See
+[PERFORMANCE.md](docs/PERFORMANCE.md) and the [photo fixture instructions](patrol_test/steps/photo_benchmark_steps.dart).
 Do not run hardware-writing tests unattended.
 
 ## Hardware boundaries

@@ -67,9 +67,9 @@ Future<void> checkBetaFixes(
   // Archived brews have their own button, outside the filters.
   final archived = find.byKey(const ValueKey('history-show-archived'));
   await $.tap(archived);
-  expect($.tester.widget<FilterChip>(archived).selected, isTrue);
+  expect($.tester.widget<IconButton>(archived).isSelected, isTrue);
   await $.tap(archived);
-  expect($.tester.widget<FilterChip>(archived).selected, isFalse);
+  expect($.tester.widget<IconButton>(archived).isSelected, isFalse);
 
   await _tab($, 'Beans');
   await $.tap(find.text('Add bean'));
@@ -87,10 +87,10 @@ Future<void> checkBetaFixes(
   await $.scrollUntilVisible(finder: grams, view: scroll);
   await $.enterText(grams, '35');
   final addOrigin = find.byKey(const ValueKey('add-coffee-origin'));
-  await $.scrollUntilVisible(finder: addOrigin, view: scroll);
+  await revealControl($.tester, addOrigin);
   await $.tap(addOrigin);
   final producer = find.widgetWithText(TextFormField, 'Producer');
-  await $.scrollUntilVisible(finder: producer, view: scroll);
+  await revealControl($.tester, producer);
   await $.tap(producer);
   await $.tester.enterText(producer, 'Edwin nore');
   await $.tester.pumpAndSettle();

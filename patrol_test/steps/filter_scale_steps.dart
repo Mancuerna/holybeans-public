@@ -90,13 +90,7 @@ Future<void> checkFilterScale(
       await $.tap(plan);
     }
     final toggle = find.byKey(const ValueKey('chart-timer-toggle'));
-    await $.scrollUntilVisible(
-      finder: toggle,
-      view: form,
-      scrollDirection: ownedScale == null
-          ? AxisDirection.down
-          : AxisDirection.up,
-    );
+    await revealControl($.tester, toggle);
     await verifyStoppedTimer?.call(toggle);
     await $.tap(toggle);
     if (ownedScale != null) {
@@ -125,10 +119,16 @@ Future<void> checkFilterScale(
       findsOneWidget,
     );
     final progress = find.byKey(const ValueKey('filter-brew-progress'));
-    await $.scrollUntilVisible(finder: find.text('281 g'), view: form);
+    await revealControl($.tester, progress);
     await $.takeNativeScreenshot('$screenshotPrefix-live-progress');
-    expect(find.byKey(const ValueKey('scale-readout')), findsNothing);
-    expect(find.byKey(const ValueKey('scale-tare')), findsNothing);
+    final scaleReadout = find.byKey(const ValueKey('scale-readout'));
+    expect(
+      find.descendant(
+        of: scaleReadout,
+        matching: find.byKey(const ValueKey('scale-tare')),
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('curve-readout')), findsNothing);
     expect(
       find.descendant(of: progress, matching: find.text('281 g')),
@@ -167,7 +167,11 @@ Future<void> checkFilterScale(
     emit(-120);
     await $.pumpAndSettle();
     await verifyStoppedTimer?.call(toggle);
-    await $.scrollUntilVisible(finder: find.text('281 g'), view: form);
+    await revealControl($.tester, progress);
+    expect(
+      find.descendant(of: progress, matching: find.text('281 g')),
+      findsOneWidget,
+    );
     await $.takeNativeScreenshot('$screenshotPrefix-stopped-progress');
     await $.scrollUntilVisible(
       finder: water,

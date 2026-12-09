@@ -18,6 +18,8 @@ import 'package:holybeans/ui/brews/share_sheet.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:patrol/patrol.dart';
 
+import '../support/smoke_support.dart';
+
 Future<void> checkShareCharts(
   PatrolIntegrationTester $,
   AppDatabase database,
@@ -145,13 +147,14 @@ Future<void> checkShareCharts(
       );
       expect(map, findsOneWidget);
       final height = $.tester.getSize(card).height;
-      await $.scrollUntilVisible(
-        finder: find.byKey(const ValueKey('share-extraction-chart')),
+      await revealControl(
+        $.tester,
+        find.byKey(const ValueKey('share-extraction-chart')),
       );
       await $.takeNativeScreenshot(
         espresso ? 'share-espresso-pressure' : 'share-filter-curve',
       );
-      await $.scrollUntilVisible(finder: map);
+      await revealControl($.tester, map);
       await $.takeNativeScreenshot(
         espresso ? 'share-espresso-map' : 'share-filter-sensory-map',
       );

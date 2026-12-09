@@ -80,7 +80,7 @@ Future<void> checkCafeJournal(
   await $.tap(find.byKey(const ValueKey('cafe-stats-tab')));
   await $.takeNativeScreenshot('cafe-journal-stats');
   await $.tap(find.byKey(const ValueKey('cafe-history-tab')));
-  await $.tap(find.text('Hola Coffee Lagasca · V60'));
+  await $.tap(find.widgetWithText(ListTile, 'Hola Coffee Lagasca\u00a0· V60'));
   await fill('venue', 'Discarded change');
   await $.platformAutomator.android.pressBack();
   await $.pumpAndSettle();

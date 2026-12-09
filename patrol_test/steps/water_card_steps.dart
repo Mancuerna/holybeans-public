@@ -10,6 +10,8 @@ import 'package:holybeans/ui/equipment/water_profile_card.dart';
 import 'package:intl/intl.dart';
 import 'package:patrol/patrol.dart';
 
+import '../support/smoke_support.dart';
+
 Future<void> checkWaterCards(
   PatrolIntegrationTester $,
   AppDatabase database,
@@ -52,6 +54,7 @@ Future<void> checkWaterCards(
   final nav = $.tester.getRect(find.byType(NavigationBar));
   await $.tester.tapAt(Offset(nav.left + nav.width * 3.5 / 4, nav.center.dy));
   await $.pumpAndSettle();
+  await revealControl($.tester, find.text('Agua'));
   await $.tap(find.text('Agua'));
   await $.waitUntilVisible(find.text('Rao/Perger 2012'));
   expect(

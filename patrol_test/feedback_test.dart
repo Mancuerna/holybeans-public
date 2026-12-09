@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/preferences/release_notes_settings.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
+import 'package:holybeans/data/services/drive_sync_contracts.dart';
 import 'package:holybeans/data/services/drive_sync_remote.dart';
 import 'package:holybeans/data/services/journal_backup.dart';
 import 'package:holybeans/data/services/photo_store.dart';
@@ -115,34 +116,30 @@ void main() {
         await $.pumpAndSettle();
         await $.enterText(find.byType(TextField).first, 'Fresh rating');
         await $(const ValueKey('rate-brew-save')).tap();
-        expect(
-          find.text('Waiting for the Drive check to finish…'),
-          findsOneWidget,
-        );
-        await $.takeNativeScreenshot('feedback-rating-wait');
+        await $.waitUntilVisible(find.byType(NavigationBar));
+        expect(find.byKey(const ValueKey('rate-brew-sheet')), findsNothing);
+        expect(model.busy, isTrue);
+        expect((await repository.brew(brew.id))!.notes, 'Fresh rating');
+        await $.takeNativeScreenshot('feedback-rating-during-backup');
+        server.offline = true;
         held.complete();
         await _idle($, model);
-        await $.waitUntilVisible(find.byType(NavigationBar));
-        expect(
-          (await database.select(database.brews).getSingle()).notes,
-          'Fresh rating',
-        );
-        expect(find.byKey(const ValueKey('rate-brew-sheet')), findsNothing);
-        await _idle($, model);
-        server.offline = true;
-        await model.synchronize();
+        expect(model.status, DriveSyncStatus.unavailable);
         unawaited(
-          showRateBrewSheet(context, repository, brew, title: 'Patrol rating'),
+          showRateBrewSheet(
+            context,
+            repository,
+            (await repository.brew(brew.id))!,
+            title: 'Patrol rating',
+          ),
         );
         await $.pumpAndSettle();
+        await $.enterText(find.byType(TextField).first, 'Offline rating');
         await $(const ValueKey('rate-brew-save')).tap();
-        expect(
-          find.textContaining('Your rating is still here.'),
-          findsOneWidget,
-        );
-        expect(find.byType(SnackBar), findsNothing);
-        await $.takeNativeScreenshot('feedback-rating-error');
-        await $('Cancel').tap();
+        await $.waitUntilVisible(find.byType(NavigationBar));
+        expect(find.byKey(const ValueKey('rate-brew-sheet')), findsNothing);
+        expect((await repository.brew(brew.id))!.notes, 'Offline rating');
+        await $.takeNativeScreenshot('feedback-rating-offline');
         await _idle($, model);
       } finally {
         if (!held.isCompleted) held.complete();

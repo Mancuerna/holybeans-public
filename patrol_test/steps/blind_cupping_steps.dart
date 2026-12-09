@@ -171,8 +171,14 @@ Future<void> checkBlindCupping(
   expect((await r.frozenPortionsForLot(lot)).single.remainingGrams, 39);
   expect((await r.frozenPortionsForLot(lot)).single.id, portion);
   await $.tap(find.byKey(const ValueKey('cupping-share')));
-  await $.waitUntilVisible(find.byKey(const ValueKey('cupping-share-card')));
-  expect(find.text('Blind cupping'), findsOneWidget);
+  await $.waitUntilVisible(find.byKey(const ValueKey('cupping-share-preview')));
+  expect(
+    find.descendant(
+      of: find.byKey(const ValueKey('cupping-share-card')),
+      matching: find.text('Blind cupping'),
+    ),
+    findsOneWidget,
+  );
   await $.takeNativeScreenshot('blind-cupping-share');
   await $.tap(find.text('Cancel').last);
   expect(await r.allBrews(), hasLength(2));

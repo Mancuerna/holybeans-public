@@ -55,7 +55,7 @@ void main() {
           ('Dose (g)', '20'),
         ]) {
           final field = find.widgetWithText(TextFormField, label);
-          await $.scrollUntilVisible(finder: field, view: form);
+          await revealControl($.tester, field);
           await $.enterText(field, value);
         }
         final slider = find.byKey(const ValueKey('brew-ratio-slider'));

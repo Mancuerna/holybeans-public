@@ -23,6 +23,12 @@ Future<AppDatabase> openTestDatabase() async {
   return AppDatabase.forTesting(NativeDatabase.createInBackground(file));
 }
 
+/// Centres a mounted control in its scrollable, including horizontal tab bars.
+Future<void> revealControl(WidgetTester tester, Finder control) async {
+  await Scrollable.ensureVisible(tester.element(control), alignment: 0.5);
+  await tester.pumpAndSettle();
+}
+
 /// Waits for the soft keyboard to open.
 Future<void> waitForKeyboard(WidgetTester tester) async {
   for (

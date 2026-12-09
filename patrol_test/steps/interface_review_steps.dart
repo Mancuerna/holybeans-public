@@ -131,7 +131,7 @@ Future<void> checkInterfaceReview(
     reason: 'the notification goes when the timer stops',
   );
 
-  // History: archived brews and filters are chips under the search.
+  // The archive button toggles archived brews independently of the filters.
   await $.tap(
     find.descendant(
       of: find.byType(NavigationBar),
@@ -142,8 +142,8 @@ Future<void> checkInterfaceReview(
   await $.tap(find.byKey(const ValueKey('history-show-archived')));
   expect(
     $.tester
-        .widget<FilterChip>(find.byKey(const ValueKey('history-show-archived')))
-        .selected,
+        .widget<IconButton>(find.byKey(const ValueKey('history-show-archived')))
+        .isSelected,
     isTrue,
   );
   await $.tap(find.byKey(const ValueKey('history-show-archived')));

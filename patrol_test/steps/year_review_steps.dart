@@ -90,8 +90,8 @@ Future<void> checkYearReview(
     expect(exported, isNotNull);
     final codec = await ui.instantiateImageCodec(exported!);
     final frame = await codec.getNextFrame();
-    expect(frame.image.width, 1120);
-    expect(frame.image.height, greaterThan(800));
+    expect(frame.image.width, 1080);
+    expect(frame.image.height, 1920);
     frame.image.dispose();
     codec.dispose();
     Navigator.of(
@@ -100,8 +100,16 @@ Future<void> checkYearReview(
     await $.pumpAndSettle();
     await $.tap(find.byKey(const ValueKey('year-selector')));
     await $.tap(find.text('${now.year - 1}').last);
-    expect(find.text('January 1 – December 31'), findsOneWidget);
-    expect(find.text('1 / 7'), findsOneWidget);
+    await $.waitUntilVisible(find.text('1 / 7'));
+    expect(
+      $.tester
+          .widget<DropdownButton<int>>(
+            find.byKey(const ValueKey('year-selector')),
+          )
+          .value,
+      now.year - 1,
+    );
+    expect(find.text('HolyBeans · Your coffee journal'), findsOneWidget);
     expect(await repository.allBrews(), before);
     await $.takeNativeScreenshot('year-review-previous-year');
   } finally {
