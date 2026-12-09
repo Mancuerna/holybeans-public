@@ -133,10 +133,7 @@ Future<void> brewFirstCup(
     find.widgetWithText(TextFormField, 'Grind setting'),
     '22 clicks',
   );
-  await $.scrollUntilVisible(
-    finder: find.widgetWithText(TextFormField, 'Dose (g)'),
-    view: brewScrollable,
-  );
+  await revealControl($.tester, find.widgetWithText(TextFormField, 'Dose (g)'));
   await $.enterText(find.widgetWithText(TextFormField, 'Dose (g)'), '18');
   final brewWater = find.widgetWithText(TextFormField, 'Water (g)');
   await $.scrollUntilVisible(finder: brewWater, view: brewScrollable);

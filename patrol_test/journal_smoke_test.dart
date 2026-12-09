@@ -565,7 +565,7 @@ void main() {
   );
   patrolTest(
     'beta fixes preserve timer, suggestions, sorting and first drip',
-    tags: ['android'],
+    tags: ['android', 'beta-fixes'],
     ($) async {
       final database = await openTestDatabase();
       try {

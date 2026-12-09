@@ -99,8 +99,15 @@ Future<void> checkPressureChart(
       find.byKey(const ValueKey('espresso-brew-progress')),
       findsOneWidget,
     );
+    final clock = Stopwatch()..start();
+    void emit(double grams, double flow) => scale.emit(
+      grams,
+      flow: flow,
+      timerMs: clock.elapsedMilliseconds,
+      timerRunning: true,
+    );
     for (final grams in [0.0, 5.0, 15.0, 25.0, 38.0]) {
-      scale.emit(grams, flow: grams == 0 ? 0 : 4);
+      emit(grams, grams == 0 ? 0 : 4);
       pressure(4.3);
       await Future<void>.delayed(const Duration(milliseconds: 100));
       if (grams == 15) {
@@ -117,7 +124,7 @@ Future<void> checkPressureChart(
       (38.9, -165.52),
       (-310.0, -100.0),
     ]) {
-      scale.emit(grams, flow: flow);
+      emit(grams, flow);
       pressure(0);
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
@@ -131,7 +138,12 @@ Future<void> checkPressureChart(
     pressure(12);
     await $.pumpAndSettle();
     expect(find.text('Target beverage: 33.6 g'), findsNWidgets(2));
-    expect(find.text('Weight: 38.9 g'), findsOneWidget);
+    expect(
+      $.tester
+          .widget<Text>(find.byKey(const ValueKey('espresso-current-weight')))
+          .data,
+      'Weight: 38.9 g',
+    );
     final readout = find.byKey(const ValueKey('curve-readout'));
     expect(
       find.descendant(of: readout, matching: find.text('max 7.2 bar')),

@@ -55,7 +55,16 @@ void main() {
         await $.platform.mobile.openApp();
         await $.pumpAndSettle();
         await $.tap(find.text('Image'));
-        await $.tap(find.byKey(const ValueKey('share-transparent-background')));
+        await revealControl(
+          $.tester,
+          find.byKey(const ValueKey('share-customize')),
+        );
+        await $.tap(find.byKey(const ValueKey('share-customize')));
+        final transparent = find.byKey(
+          const ValueKey('share-transparent-background'),
+        );
+        await revealControl($.tester, transparent);
+        await $.tap(transparent);
         await $.tap(copy);
         await $.waitUntilVisible(find.text('Image copied'));
         await $.takeNativeScreenshot('brew-image-copied');

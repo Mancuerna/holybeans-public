@@ -92,6 +92,7 @@ void main() {
           ),
         );
         await $(Icons.settings_outlined).tap();
+        await $(const ValueKey('settings-backup')).tap();
         await $.scrollUntilVisible(finder: $(DriveSyncTile));
         await $(DriveSyncTile).tap();
         await $('Enable with Google').tap(settlePolicy: SettlePolicy.noSettle);
@@ -118,6 +119,8 @@ void main() {
         await $('Cancel').tap();
         expect(model.enabled, isTrue);
         Navigator.of($.tester.element(find.byType(DriveSyncPage))).pop();
+        await $.pumpAndSettle();
+        await $.tester.pageBack();
         await $.pumpAndSettle();
         await $.tester.pageBack();
         await _idle($, model);

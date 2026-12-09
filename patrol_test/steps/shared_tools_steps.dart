@@ -6,6 +6,8 @@ import 'package:holybeans/main.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:patrol/patrol.dart';
 
+import '../support/smoke_support.dart';
+
 Future<void> checkSharedTools(
   PatrolIntegrationTester $,
   AppDatabase database,
@@ -51,12 +53,6 @@ Future<void> checkSharedTools(
       matching: find.byTooltip('Actions'),
     ),
   );
-  // Drags on the phone fling past a field, so the form centres it instead.
-  Future<void> showBrewField(Finder field) async {
-    await Scrollable.ensureVisible($.tester.element(field), alignment: 0.5);
-    await $.pumpAndSettle();
-  }
-
   await $.pumpWidgetAndSettle(
     HolyBeansApp(
       services: AppServices(database: database),
@@ -75,6 +71,7 @@ Future<void> checkSharedTools(
       .id;
   expect(catalog.methodsByTool[shared], {v60});
 
+  await revealControl($.tester, find.text('Methods').first);
   await $.tap(find.text('Methods').first);
   await $.tap(
     find.descendant(
@@ -110,7 +107,7 @@ Future<void> checkSharedTools(
   await $.tap(methodChoice);
   await $.tap(find.text('V60').last);
   final chip = find.widgetWithText(FilterChip, 'Cafec Abaca');
-  await showBrewField(chip);
+  await revealControl($.tester, chip);
   await $.tap(chip);
   expect($.tester.widget<FilterChip>(chip).selected, isTrue);
   await $.takeNativeScreenshot('shared-tool-brew-chip');
@@ -120,7 +117,7 @@ Future<void> checkSharedTools(
     ('Minutes', '3'),
   ]) {
     final field = find.widgetWithText(TextFormField, label);
-    await showBrewField(field);
+    await revealControl($.tester, field);
     await $.enterText(field, value);
   }
   await $.tap(find.text('Save').last);
@@ -163,7 +160,7 @@ Future<void> checkSharedTools(
   );
   await $.tap(find.text('Edit').last);
   final archivedChip = find.widgetWithText(FilterChip, 'Cafec Abaca 02');
-  await showBrewField(archivedChip);
+  await revealControl($.tester, archivedChip);
   expect($.tester.widget<FilterChip>(archivedChip).selected, isTrue);
   expect(
     find.descendant(of: archivedChip, matching: find.text('2')),

@@ -36,10 +36,8 @@ Future<void> checkWaterCalculator(
   );
   await $.tap(find.byKey(const ValueKey('water-preset')));
   await $.tap(find.text('Rao/Perger (Gagné 2018)').last);
-  await $.scrollUntilVisible(
-    finder: find.byKey(const ValueKey('water-use-recipe-salts')),
-  );
-  await $.tap(find.byKey(const ValueKey('water-use-recipe-salts')));
+  // Selecting a preset supplies its salts automatically.
+  expect(find.byKey(const ValueKey('water-use-recipe-salts')), findsNothing);
   await $.scrollUntilVisible(
     finder: find.byKey(const ValueKey('water-calcium-form')),
     scrollDirection: AxisDirection.up,
@@ -353,10 +351,12 @@ Future<void> checkSavedWaterTarget(
     finder: find.byKey(const ValueKey('water-preset')),
   );
   await $.tap(find.byKey(const ValueKey('water-preset')));
-  await $.scrollUntilVisible(
-    finder: find.text(source.name),
-    view: find.byType(Scrollable).last,
+  await $.tester.scrollUntilVisible(
+    find.text(source.name).hitTestable(),
+    120,
+    scrollable: find.byType(Scrollable).last,
   );
+  await $.pumpAndSettle();
   await $.takeNativeScreenshot('water-saved-target-menu');
   await $.tap(find.text(source.name).last);
   await $.scrollUntilVisible(

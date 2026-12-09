@@ -186,8 +186,9 @@ void main() {
             (await settings.load()).labelTemplates.single.name,
             'Sidama ${model.label}',
           );
-          await $.scrollUntilVisible(
-            finder: $(const ValueKey('label-preview')),
+          await revealControl(
+            $.tester,
+            find.byKey(const ValueKey('label-preview')),
           );
           await $.tester.drag(
             find.byType(ListView).first,

@@ -133,7 +133,10 @@ void main() {
         await $.pumpAndSettle();
         final logo = await preview('label-editor-logo-left');
         expect(logo.fitsPaper, isTrue);
-        expect(logo.graphicBounds.overlaps(logo.textBounds), isFalse);
+        expect(logo.textLines, isNotEmpty);
+        for (final line in logo.textLines) {
+          expect(logo.graphicBounds.overlaps(line.bounds), isFalse);
+        }
         expect(logo.imageOptions.position, LabelImagePosition.left);
         expect(logo.imageOptions.size, isNot(0.4));
         await choose('label-image-mode', s.labelImagePhoto);

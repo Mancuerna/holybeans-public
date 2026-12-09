@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/main.dart';
+import 'package:holybeans/ui/brews/brew_card.dart';
 import 'package:holybeans/ui/brews/brew_form.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/equipment/equipment_page.dart';
@@ -45,12 +46,8 @@ Future<void> checkInterfaceUxForm(
   await $.tap(find.text('Brew'));
   await $.waitUntilVisible(find.byType(BrewForm));
   final form = verticalScrollable(find.byType(BrewForm));
-  final singleLot = find.byKey(const ValueKey('brew-single-lot'));
-  expect(singleLot, findsOneWidget);
-  expect(
-    find.descendant(of: singleLot, matching: find.text('Inventory 1, 500 g')),
-    findsOneWidget,
-  );
+  final lot = (await repository.coffeeLots(coffeeId)).single;
+  expect(find.text('Inventory lot'), findsNothing);
 
   Future<void> chooseMethod(
     String name, {
@@ -150,6 +147,7 @@ Future<void> checkInterfaceUxForm(
   );
   expect((saved.doseGrams, saved.waterGrams), (18, 396));
   expect(saved.methodId, isNot(espressoId));
+  expect(saved.lotId, lot.id);
 }
 
 Future<void> checkInterfaceUxHistory(
@@ -173,7 +171,7 @@ Future<void> checkInterfaceUxHistory(
     doseGrams: 18,
     beverageGrams: 36,
   );
-  await repository.createBrew(
+  final otherBrew = await repository.createBrew(
     coffeeId: coffeeId,
     methodName: 'V60',
     doseGrams: 18,
@@ -197,7 +195,7 @@ Future<void> checkInterfaceUxHistory(
   await $.tap(find.byKey(const ValueKey('history-period-week')));
   await $.platformAutomator.android.pressBack();
   await $.pumpAndSettle();
-  expect(find.byType(Card), findsNothing);
+  expect(find.byType(BrewCard), findsNothing);
 
   await tab('Equipment');
   final methodBrews = find.byKey(ValueKey('method-brews-$methodId'));
@@ -213,11 +211,12 @@ Future<void> checkInterfaceUxHistory(
   );
   expect(find.byKey(const ValueKey('history-active-date')), findsNothing);
   expect(find.text('Renamed lever'), findsWidgets);
-  expect(find.textContaining('Old espresso name'), findsWidgets);
+  expect(find.byKey(ValueKey('brew-card-$otherBrew')), findsNothing);
   await $.takeNativeScreenshot('interface-ux-renamed-method');
 
   await $.tap(find.byTooltip('Clear filter: Renamed lever'));
   await $.pumpAndSettle();
-  expect(find.byType(Card), findsNWidgets(2));
+  expect(find.byKey(ValueKey('brew-card-$otherBrew')), findsOneWidget);
+  expect(find.byKey(ValueKey('brew-card-$brewId')), findsOneWidget);
   expect(await repository.allBrews(), hasLength(2));
 }

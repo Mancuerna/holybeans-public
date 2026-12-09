@@ -10,6 +10,7 @@ import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/domain/share_template.dart';
 import 'package:holybeans/main.dart';
+import 'package:holybeans/ui/brews/coffee_selection_sheet.dart';
 import 'package:holybeans/ui/brews/share_sheet.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:patrol/patrol.dart';
@@ -96,16 +97,27 @@ Future<void> checkShareTemplates(
       ),
     );
     await tab('Beans');
-    // Frozen badges were renamed in the 15 October interface review.
-    await $.waitUntilVisible(find.text('Part'));
+    await $.waitUntilVisible(find.text('30 g · 1 portion'));
     await $.takeNativeScreenshot('accents-partial-frozen');
     await $.tap(find.text('Frozen (2)'));
-    await $.waitUntilVisible(find.text('Frozen').first);
+    await $.waitUntilVisible(find.text('100 g · 1 portion'));
     await $.takeNativeScreenshot('accents-all-frozen');
     await tab('Brews');
     await $.tap(find.text('Brew').last);
     await $.tap(find.byKey(const ValueKey('brew-coffee-picker')));
     await $.waitUntilVisible(find.text('Patrol all frozen').last);
+    for (final hint in [
+      'All remaining coffee is frozen',
+      'Has frozen portions',
+    ]) {
+      expect(
+        find.descendant(
+          of: find.byType(CoffeeSelectionSheet),
+          matching: find.byTooltip(hint),
+        ),
+        findsOneWidget,
+      );
+    }
     await $.takeNativeScreenshot('accents-coffee-picker');
     await $.tap(find.text('Patrol partial frozen').last);
     await $.tap(find.text('Cancel').last);
