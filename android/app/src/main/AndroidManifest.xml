@@ -1,4 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Both GenAI libraries require API 26. MainActivity only installs their
+         bridge on API 26+, so the rest of the app can still run on Android 7. -->
+    <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt,com.google.mlkit.genai.common" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Reads the shot history of a Meticulous machine on the local network. -->
     <uses-permission android:name="android.permission.INTERNET"/>

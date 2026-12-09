@@ -32,7 +32,6 @@ gradle.taskGraph.whenReady {
 }
 
 android {
-    sourceSets.getByName("main").java.srcDir(if (nanoPrototype) "src/nano/kotlin" else "src/standard/kotlin")
     if (nanoBenchmark) {
         val inputs = rootProject.file("../build/nano-lab-assets")
         require(inputs.resolve("flutter_assets/nano-format-corpus.bin").isFile) { "Prepare the frozen Nano benchmark inputs before building." }
@@ -128,7 +127,7 @@ if (isPatrolBuild) {
 }
 
 dependencies {
-    if (nanoPrototype) implementation("com.google.mlkit:genai-prompt:1.0.0")
+    implementation("com.google.mlkit:genai-prompt:1.0.0")
     implementation("com.google.android.gms:play-services-auth:22.0.0")
     testImplementation("junit:junit:4.13.2")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")

@@ -11,6 +11,12 @@ void main() {
   testWidgets('validates the URL and returns only the chosen bag for review', (
     tester,
   ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(nanoChannel, (call) async {
+      expect(call.method, 'status');
+      return 'unavailable';
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(nanoChannel, null));
     RoasterSelection? result;
     var requests = 0;
     await tester.pumpWidget(
@@ -46,6 +52,7 @@ void main() {
     );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
+    expect(find.byType(CheckboxListTile), findsNothing);
     await tester.enterText(find.byType(TextField), 'kii-ab');
     await tester.tap(find.text('Leer ficha'));
     await tester.pumpAndSettle();
@@ -58,7 +65,7 @@ void main() {
     await tester.tap(find.byTooltip('Cómo funciona la importación por enlace'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Este paso funciona sin IA'), findsOneWidget);
-    expect(find.textContaining('prototipo HolyBeans Nano'), findsOneWidget);
+    expect(find.textContaining('Si tu móvil es compatible'), findsOneWidget);
     expect(find.textContaining('Dispositivos compatibles'), findsOneWidget);
     expect(requests, 0);
     await tester.tap(find.text('Cerrar'));
@@ -74,26 +81,30 @@ void main() {
     expect(selected.product.forBag(selected.bag).bagGrams, 1000);
     expect(selected.product.forBag(selected.bag).priceCents, 9200);
   });
-  testWidgets('shows device status and refreshes it without reading a URL', (
+  testWidgets('offers the download after refreshing an ongoing download', (
     tester,
   ) async {
     final messenger = tester.binding.defaultBinaryMessenger;
-    var status = 'unavailable';
+    var status = 'downloading';
     messenger.setMockMethodCallHandler(nanoChannel, (call) async => status);
     addTearDown(() => messenger.setMockMethodCallHandler(nanoChannel, null));
     await tester.pumpWidget(
       localizedApp(locale: const Locale('en'), home: const RoasterLinkDialog()),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('unavailable for HolyBeans'), findsOneWidget);
-    status = 'downloading';
-    await tester.tap(find.text('Retry'));
-    await tester.pumpAndSettle();
+    expect(find.byType(CheckboxListTile), findsNothing);
     expect(find.textContaining('downloading on this device'), findsOneWidget);
-    status = 'available';
+    status = 'downloadable';
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
-    expect(find.byType(CheckboxListTile), findsOneWidget);
+    expect(
+      find.text('Download Gemini Nano and fill empty fields'),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      isFalse,
+    );
   });
 
   testWidgets('reviews local evidence and imports only selected fields', (

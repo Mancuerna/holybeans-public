@@ -1,6 +1,6 @@
 # Gemini Nano import prototype
 
-Build the interactive Android prototype with the following command. The prototype uses an independent package ID ending in `.nano` and requires Android API 26 or higher. ML Kit checks device eligibility at runtime. In the link import dialog select the Gemini Nano option to enable inference or download the model. Review the quoted evidence before accepting each suggestion.
+The main Android app offers optional Nano suggestions on eligible devices. To install a separate copy for testing, build the interactive prototype with the following command. The prototype uses an independent package ID ending in `.nano` and requires Android API 26 or higher. ML Kit checks device eligibility at runtime. In the link import dialog select the Gemini Nano option to enable inference or download the model. Review the quoted evidence before accepting each suggestion.
 
 ```sh
 ORG_GRADLE_PROJECT_nanoPrototype=true flutter build apk --debug
