@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show mergeSort;
 import 'package:flutter/material.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/smooth_floating_button.dart';
@@ -37,6 +38,31 @@ class BeanAddButton extends StatefulWidget {
 class _BeanAddButtonState extends State<BeanAddButton> {
   bool _expanded = false;
 
+  List<BeanAddAction> _actionsByWidth(BuildContext context) {
+    final style =
+        FilledButtonTheme.of(context).style?.textStyle?.resolve({}) ??
+        Theme.of(context).textTheme.labelLarge!;
+    final labelStyle = MediaQuery.boldTextOf(context)
+        ? style.copyWith(fontWeight: FontWeight.bold)
+        : style;
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      locale: Localizations.localeOf(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    );
+    final widths = <BeanAddAction, double>{};
+    for (final action in widget.actions) {
+      painter.text = TextSpan(text: action.label, style: labelStyle);
+      painter.layout();
+      widths[action] = painter.width;
+    }
+    painter.dispose();
+    // Every action has the same icon size and padding. Keep ties in source order.
+    final actions = widget.actions.toList();
+    mergeSort(actions, compare: (a, b) => widths[a]!.compareTo(widths[b]!));
+    return actions;
+  }
+
   Future<void> _open(BuildContext context) async {
     if (_expanded) return;
     final s = AppLocalizations.of(context);
@@ -45,6 +71,7 @@ class _BeanAddButtonState extends State<BeanAddButton> {
     final bottom =
         MediaQuery.sizeOf(context).height - position.dy - box.size.height;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final actions = _actionsByWidth(context);
     setState(() => _expanded = true);
     final route = RawDialogRoute<BeanAddAction>(
       barrierLabel: s.cancel,
@@ -74,11 +101,11 @@ class _BeanAddButtonState extends State<BeanAddButton> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    for (final (index, action) in widget.actions.indexed)
+                    for (final (index, action) in actions.indexed)
                       _MenuArrival(
                         animation: animation,
-                        order: widget.actions.length - index - 1,
-                        count: widget.actions.length,
+                        order: actions.length - index - 1,
+                        count: actions.length,
                         reduceMotion: reduceMotion,
                         child: Padding(
                           padding: const EdgeInsets.only(bottom: 10),
