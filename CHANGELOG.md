@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.29.0](https://github.com/Mancuerna/holybeans-public/compare/v1.28.1...v1.29.0) (2026-12-09)
+
+
+### Features
+
+* **beans:** arrange add actions by label width ([#229](https://github.com/Mancuerna/holybeans-public/issues/229)) ([bd89441](https://github.com/Mancuerna/holybeans-public/commit/bd89441117e0503855731fc7216d7fd651d2bc8e))
+* import coffees from roaster product links ([#219](https://github.com/Mancuerna/holybeans-public/issues/219)) ([658de06](https://github.com/Mancuerna/holybeans-public/commit/658de06afe9418b6f83eaf5867cd25a23c41f2ef))
+* **import:** benchmark three Gemini Nano input formats on device ([#226](https://github.com/Mancuerna/holybeans-public/issues/226)) ([d43db8f](https://github.com/Mancuerna/holybeans-public/commit/d43db8f7772f588807a4e58ca89cc32fb01ef954))
+* **import:** explain link import and isolate Nano suggestions ([#228](https://github.com/Mancuerna/holybeans-public/issues/228)) ([1387610](https://github.com/Mancuerna/holybeans-public/commit/13876103ab1a3bae7ef82a63a755234bf9e9e1ad))
+* **import:** prototype local Gemini Nano suggestions for empty fields ([#223](https://github.com/Mancuerna/holybeans-public/issues/223)) ([b523f58](https://github.com/Mancuerna/holybeans-public/commit/b523f589d375f209d7f03ae029d1a4a3d629459a))
+
+
+### Bug Fixes
+
+* **import:** read coffee facts paired with Shopify pictograms ([#225](https://github.com/Mancuerna/holybeans-public/issues/225)) ([a1ad2de](https://github.com/Mancuerna/holybeans-public/commit/a1ad2de275762659f7b05faada31a166adf2ad6a))
+* **import:** show Gemini Nano availability in the prototype ([#224](https://github.com/Mancuerna/holybeans-public/issues/224)) ([7dc18a5](https://github.com/Mancuerna/holybeans-public/commit/7dc18a50b5bcdfc70cca1163beb934f0f6bd13a6))
+* **import:** validate cited tasting notes and reject process as harvest ([#227](https://github.com/Mancuerna/holybeans-public/issues/227)) ([721ef69](https://github.com/Mancuerna/holybeans-public/commit/721ef69e012b67f5e645900cc5388067b3586bfc))
+* match roaster fields and prices to their product variants ([#221](https://github.com/Mancuerna/holybeans-public/issues/221)) ([b199cda](https://github.com/Mancuerna/holybeans-public/commit/b199cda91887e041d3afee286e2554be96ba047a))
+* read mixed-unit coffee bag variants independently ([#222](https://github.com/Mancuerna/holybeans-public/issues/222)) ([5256d47](https://github.com/Mancuerna/holybeans-public/commit/5256d47455d1f0fb73cbbb9b50820f68f395c54d))
+
 ## [1.28.1](https://github.com/Mancuerna/holybeans-public/compare/v1.28.0...v1.28.1) (2026-12-08)
 
 
