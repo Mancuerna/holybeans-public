@@ -6,12 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
+import 'package:holybeans/data/services/incoming_shares.dart';
 import 'package:holybeans/data/services/loffee_api.dart';
 import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/domain/loffee_bean.dart';
 import 'package:holybeans/main.dart';
 import 'package:holybeans/ui/beans/coffee_form.dart';
 import 'package:holybeans/ui/beans/loffee_search_page.dart';
+import 'package:holybeans/ui/beans/roaster_link_dialog.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:image/image.dart' as img;
 
@@ -32,6 +34,7 @@ void main() {
   Future<void> launch(
     WidgetTester tester, {
     PhotoStore? photos,
+    IncomingShares? incoming,
     Locale locale = const Locale('en'),
   }) async {
     tester.view.physicalSize = const Size(400, 900);
@@ -43,6 +46,7 @@ void main() {
         services: AppServices(
           database: database,
           photos: photos,
+          incoming: incoming,
           loffee: LoffeeServices(api: api, keys: keys),
         ),
         initialLocale: locale,
@@ -76,6 +80,38 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
+  }
+
+  for (final language in ['en', 'es']) {
+    testWidgets('bean actions widen towards the bottom in $language', (
+      tester,
+    ) async {
+      final incoming = IncomingShares();
+      addTearDown(incoming.dispose);
+      await launch(tester, locale: Locale(language), incoming: incoming);
+      await tester.tap(find.byKey(const ValueKey('bean-add-options')));
+      await tester.pumpAndSettle();
+      final buttons = [
+        for (final id in [
+          'create-blend',
+          'import-link',
+          'import-loffee',
+          'import-scan',
+          'import-paste',
+          'import-file',
+          'import-ai',
+        ])
+          tester.getRect(find.byKey(ValueKey(id))),
+      ]..sort((a, b) => a.top.compareTo(b.top));
+      for (var i = 1; i < buttons.length; i++) {
+        expect(buttons[i].right, closeTo(buttons.first.right, 0.01));
+        expect(buttons[i].width, greaterThanOrEqualTo(buttons[i - 1].width));
+      }
+      await tester.tap(find.byKey(const ValueKey('import-link')));
+      await tester.pumpAndSettle();
+      expect(find.byType(RoasterLinkDialog), findsOneWidget);
+      await finish(tester);
+    });
   }
 
   testWidgets(
