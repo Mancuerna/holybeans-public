@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.30.0](https://github.com/Mancuerna/holybeans-public/compare/v1.29.0...v1.30.0) (2026-12-09)
+
+
+### Features
+
+* **import:** offer Gemini Nano on compatible Android devices ([#231](https://github.com/Mancuerna/holybeans-public/issues/231)) ([3f89a9d](https://github.com/Mancuerna/holybeans-public/commit/3f89a9d3ecb2846a8ea25d70fa5ddde3f0c128bc))
+
 ## [1.29.0](https://github.com/Mancuerna/holybeans-public/compare/v1.28.1...v1.29.0) (2026-12-09)
 
 
