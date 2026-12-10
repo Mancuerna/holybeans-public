@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.31.0](https://github.com/Mancuerna/holybeans-public/compare/v1.30.0...v1.31.0) (2026-12-10)
+
+
+### Features
+
+* **cupping:** keep elapsed time visible and allow saved score edits ([#233](https://github.com/Mancuerna/holybeans-public/issues/233)) ([9fe721c](https://github.com/Mancuerna/holybeans-public/commit/9fe721c01fbea8cb22c0ae4f419f20f5cc8c6e77))
+* **water:** show GH/KH in the calculator target list ([#235](https://github.com/Mancuerna/holybeans-public/issues/235)) ([19bc8e6](https://github.com/Mancuerna/holybeans-public/commit/19bc8e6a148efd75276cd6b474203d847cb306b4))
+
+
+### Bug Fixes
+
+* **import:** recover coffee facts and tasting notes from product blocks ([#236](https://github.com/Mancuerna/holybeans-public/issues/236)) ([ff5685d](https://github.com/Mancuerna/holybeans-public/commit/ff5685d7a22f4181ca97109c6b1585a5620cb75d))
+
 ## [1.30.0](https://github.com/Mancuerna/holybeans-public/compare/v1.29.0...v1.30.0) (2026-12-09)
 
 
