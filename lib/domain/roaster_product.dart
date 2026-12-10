@@ -2,11 +2,13 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:holybeans/domain/bean_exchange.dart';
+import 'package:holybeans/domain/flavor_descriptors.dart';
 import 'package:holybeans/domain/https_link.dart';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html;
 
 part 'roaster_variants.dart';
+part 'roaster_description.dart';
 
 typedef BagOffer = ({double? grams, double? price, String? currency});
 typedef _Json = Map<String, Object?>;
@@ -125,6 +127,10 @@ const _labels = {
   'flavour notes': 'notes',
   'flavor notes': 'notes',
   'notas': 'notes',
+  'notes': 'notes',
+  'taste like': 'notes',
+  'tastes like': 'notes',
+
   'roast level': 'roast',
   'nivel de tueste': 'roast',
   'altitude': 'altitude',
@@ -183,17 +189,6 @@ String? _adjacentValue(Element label) {
     }
   }
   return parts.isEmpty ? null : parts.join(' ');
-}
-
-// Keep short, explicitly introduced tasting notes from the product description.
-String? _descriptionNotes(String? description) {
-  if (description == null) return null;
-  final text = html.parseFragment(description).text ?? '';
-  final match = RegExp(
-    r'\b(?:tastes? like|tasting notes of|notas de cata de|recuerda (?:a la|al|a))\s+([^.;!?\n]{2,100})(?:[.;!?]|$)',
-    caseSensitive: false,
-  ).firstMatch(text);
-  return match?.group(1)?.trim();
 }
 
 _Json _structuredProduct(Document doc, Uri url) {
@@ -271,6 +266,16 @@ Map<String, Set<String>> _readFields(_Json product, Element? body) {
         item.querySelector('.inline-richtext')?.text,
       );
     }
+    // A specification row can consist entirely of generic sibling divs.
+    for (final value in body.querySelectorAll('div + div')) {
+      final label = value.previousElementSibling!;
+      if (label.children.length <= 1 &&
+          label.parent?.children.length == 2 &&
+          _fieldKey(label.text) != null &&
+          value.querySelector('div,dl,table,button,a') == null) {
+        field(label.text, _cellText(value));
+      }
+    }
     for (final element in body.querySelectorAll(
       'dt,th,td,h3,h4,h5,h6,span,strong,b,label,p,li,summary',
     )) {
@@ -318,7 +323,17 @@ RoasterProduct parseRoasterProduct(
       _text(_objects(brand).firstOrNull?['name']) ??
       meta('og:site_name') ??
       '';
-  final body = doc.querySelector('main') ?? doc.body;
+  final body = doc.querySelector('main, [role=main]') ?? doc.body;
+  // Variant scripts have already been read. Only consider current product copy.
+  for (final extra
+      in body?.querySelectorAll(
+            'script,style,template,noscript,nav,footer,[hidden]:not([hidden="until-found"]),[aria-hidden=true],'
+            'product-recommendations,.product-recommendations,.related,.related-products,'
+            '.upsells,.cross-sells,.product-card,product-card,.cart-drawer,#reviews',
+          ) ??
+          <Element>[]) {
+    extra.remove();
+  }
   final fields = _readFields(product, body);
   if (product.isEmpty &&
       !{'product', 'product.item', 'og:product'}.contains(meta('og:type')) &&
@@ -361,21 +376,8 @@ RoasterProduct parseRoasterProduct(
       _text(_objects(firstImage).firstOrNull?['url']) ??
       meta('og:image');
   final imageUrl = imagePath == null ? null : url.tryResolveLink(imagePath);
-  final description =
-      [
-            html.parseFragment(_text(product['description']) ?? '').text,
-            body
-                ?.querySelector(
-                  '[itemprop="description"], .product__description, .woocommerce-product-details__short-description, #tab-description',
-                )
-                ?.text,
-            meta('og:description'),
-          ]
-          .whereType<String>()
-          .map((s) => s.replaceAll(RegExp(r'\s+'), ' ').trim())
-          .where((s) => s.isNotEmpty)
-          .toSet()
-          .join('\n');
+  final copy = _productCopy(body, product, meta('og:description'));
+  final notes = fields['notes'];
   return RoasterProduct(
     SharedBean(
       name: name,
@@ -384,18 +386,9 @@ RoasterProduct parseRoasterProduct(
       origins: origin.isEmpty || (fields['country']?.length ?? 0) > 1
           ? []
           : [origin],
-      flavorNotes:
-          (one('notes') ??
-                  _descriptionNotes(
-                    _text(product['description']) ?? meta('og:description'),
-                  ))
-              ?.split(
-                RegExp(r'[,;|]\s*(?:(?:and|y)\s+)?', caseSensitive: false),
-              )
-              .map((n) => n.trim())
-              .where((n) => n.isNotEmpty)
-              .toList() ??
-          [],
+      flavorNotes: notes == null
+          ? copy.notes
+          : _splitNotes(notes.singleOrNull ?? ''),
       roastLevel: switch (one('roast')?.toLowerCase()) {
         'light' || 'claro' => 'light',
         'medium' || 'medio' => 'medium',
@@ -407,7 +400,7 @@ RoasterProduct parseRoasterProduct(
         ? native.offers
         : listed.map((entry) => entry.bag).toSet().toList(),
     imageUrl,
-    description: description.substring(0, math.min(3200, description.length)),
+    description: copy.evidence,
     multipleOrigins: (fields['country']?.length ?? 0) > 1,
   );
 }
