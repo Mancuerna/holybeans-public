@@ -212,6 +212,11 @@ void main() {
           (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
         ),
       );
+      final firstCup = find.descendant(
+        of: horizontal,
+        matching: find.text(locale == 'es' ? 'Taza 1' : 'Cup 1'),
+      );
+      await tester.ensureVisible(firstCup);
       await tester.dragFrom(
         tester.getTopLeft(horizontal) + const Offset(140, 24),
         const Offset(-1500, 0),
@@ -244,9 +249,8 @@ void main() {
           ..tastingAtMs = 721000
           ..phase = CuppingPhase.tasting;
     d.cups[0].scores[4] = null;
-    await tester.pumpWidget(
-      app(CuppingPage(repository: r, session: await session(d))),
-    );
+    final row = await session(d);
+    await tester.pumpWidget(app(CuppingPage(repository: r, session: row)));
     await tester.pumpAndSettle();
     expect(
       tester
@@ -276,6 +280,10 @@ void main() {
     await tester.tap(find.text('3').last);
     await tester.pumpAndSettle();
     expect(
+      find.byKey(const ValueKey('cupping-elapsed')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(
       tester
           .widget<FilledButton>(find.byKey(const ValueKey('cupping-finish')))
           .onPressed,
@@ -284,6 +292,42 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('cupping-finish')));
     await tester.pumpAndSettle();
     expect(find.text('Cupping saved'), findsOneWidget);
+    expect(find.byKey(const ValueKey('cupping-elapsed')), findsNothing);
+    final edit = find.text('Edit scores');
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    expect(find.text('Cancel'), findsOneWidget);
+    final matrix = find.byKey(const ValueKey('cupping-view'));
+    await tester.tap(matrix);
+    await tester.pumpAndSettle();
+    final firstRating = find.byKey(const ValueKey('cupping-score-0-null-0.0'));
+    Future<void> changeRating() async {
+      await tester.ensureVisible(firstRating);
+      expect(
+        tester.widget<DropdownButtonFormField<double>>(firstRating).onChanged,
+        isNotNull,
+      );
+      await tester.tap(firstRating);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('1').hitTestable().last);
+      await tester.pumpAndSettle();
+    }
+
+    await changeRating();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(firstRating, findsOneWidget);
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    await changeRating();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(edit, findsOneWidget);
+    final saved = (await r.cuppingSession(row.id))!;
+    final shared = await r.cuppingShareData(saved.id);
+    expect(shared.cups.first.brew!.rating, 1);
+    expect(shared.cups.last.brew!.rating, 0);
+    expect(CuppingDraft.fromJson(saved.draftJson).cups.first.rating, 1);
     expect(await r.allBrews(), hasLength(2));
     expect((await r.coffeeLot(lot))!.remainingGrams, 228);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -351,6 +395,9 @@ void main() {
       m.tick();
       expect(d.tastingAlerted, true);
       m.taste();
+      now += 5000;
+      m.tick();
+      expect(m.elapsedSeconds.value, 905);
       m.change(() => d.cups[0].notes = 'A');
       final a = m.flush();
       m.change(() => d.cups[0].notes = 'B');
@@ -361,7 +408,7 @@ void main() {
         (await r.cuppingSession(m.session.id))!.draftJson,
       );
       expect(restored.cups[0].notes, 'B');
-      expect(restored.elapsedAt(now), 900);
+      expect(restored.elapsedAt(now), 905);
       expect(restored.crustAlerted && restored.tastingAlerted, true);
       m.dispose();
     },

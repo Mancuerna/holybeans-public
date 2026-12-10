@@ -15,7 +15,9 @@ class CuppingModel extends ChangeNotifier {
     this.draft, {
     int Function()? clock,
   }) : clock = clock ?? (() => DateTime.now().millisecondsSinceEpoch) {
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
+    if (!completed) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
+    }
     _wake();
   }
 
@@ -41,6 +43,11 @@ class CuppingModel extends ChangeNotifier {
   bool matrix = false;
   bool reviewingBlindScores = false;
   bool get completed => session.completedAtMs != null;
+  late final elapsedSeconds = ValueNotifier<int>(elapsed);
+  bool editingScores = false;
+  final _scoreEdits = <CuppingScorePosition, double?>{};
+  bool get hasScoreEdits => _scoreEdits.isNotEmpty;
+
   int get elapsed => draft.elapsedAt(clock());
   bool get canStart =>
       draft.phase == CuppingPhase.setup &&
@@ -157,6 +164,65 @@ class CuppingModel extends ChangeNotifier {
     _notify();
   }
 
+  void editSavedScores(bool editing) {
+    if (!completed || busy) return;
+    editingScores = editing;
+    _scoreEdits.clear();
+    error = null;
+    _notify();
+  }
+
+  double? scoreValue(int cup, int slot) {
+    final position = (cup: cup, slot: slot);
+    if (_scoreEdits.containsKey(position)) return _scoreEdits[position] ?? -1;
+    final row = draft.cups[cup];
+    if (row.notEvaluated[slot]) return -1;
+    return slot == 0 ? row.rating : row.scores[slot - 1]?.toDouble();
+  }
+
+  void changeScore(int cup, int slot, double? selection) {
+    final skipped = selection == -1;
+    final value = skipped ? null : selection;
+    if (completed) {
+      if (!editingScores ||
+          busy ||
+          missingCups.contains(cup) ||
+          selection == null) {
+        return;
+      }
+      _scoreEdits[(cup: cup, slot: slot)] = value;
+      _notify();
+    } else if (!scoresLocked) {
+      change(() => draft.cups[cup].setScore(slot, value, skipped: skipped));
+    }
+  }
+
+  Future<void> saveScores() async {
+    if (!editingScores || busy || !hasScoreEdits) return;
+    busy = true;
+    _notify();
+    try {
+      await repository.updateCuppingScores(session.id, _scoreEdits);
+      for (final entry in _scoreEdits.entries) {
+        final (:cup, :slot) = entry.key;
+        draft.cups[cup].setScore(
+          slot,
+          entry.value,
+          skipped: entry.value == null,
+        );
+      }
+      _scoreEdits.clear();
+      editingScores = false;
+      error = null;
+    } catch (e, stack) {
+      reportError(e, stack);
+      error = e;
+    } finally {
+      busy = false;
+      _notify();
+    }
+  }
+
   void select(int index) {
     selected = index;
     _notify();
@@ -170,7 +236,8 @@ class CuppingModel extends ChangeNotifier {
   /// The clock continues from a timestamp across navigation and app restarts.
   void tick() {
     if (_disposed || completed || clockPaused) return;
-    // Only timed phases show elapsed time or trigger clock alerts.
+    elapsedSeconds.value = elapsed;
+    // Only infusion and cooling have countdowns and trigger alerts.
     if (draft.phase != CuppingPhase.infusion &&
         draft.phase != CuppingPhase.cooling) {
       return;
@@ -321,7 +388,7 @@ class CuppingModel extends ChangeNotifier {
       _timer?.cancel();
       if (_awake) {
         _awake = false;
-        await feedback.keepScreenOn(false);
+        unawaited(feedback.keepScreenOn(false));
       }
       return true;
     } catch (e, stack) {
@@ -342,7 +409,9 @@ class CuppingModel extends ChangeNotifier {
   }
 
   void _notify() {
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    if (!completed) elapsedSeconds.value = elapsed;
+    notifyListeners();
   }
 
   @override
@@ -350,6 +419,7 @@ class CuppingModel extends ChangeNotifier {
     _timer?.cancel();
     _autosave?.cancel();
     _disposed = true;
+    elapsedSeconds.dispose();
     if (_awake) unawaited(feedback.keepScreenOn(false));
     super.dispose();
   }

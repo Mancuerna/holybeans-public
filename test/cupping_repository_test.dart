@@ -80,6 +80,34 @@ void main() {
     },
   );
   test(
+    'saved corrections update only the selected scores atomically',
+    () async {
+      final d = draft();
+      final id = await r.createCuppingSession(d);
+      const firstRating = (cup: 0, slot: 0);
+      const firstBody = (cup: 0, slot: 4);
+      await expectLater(
+        r.updateCuppingScores(id, {firstRating: 9}),
+        throwsStateError,
+      );
+      final ids = await r.finishCupping(id, d);
+      await r.deleteBrew(ids.last);
+      await expectLater(
+        r.updateCuppingScores(id, {firstRating: 9, (cup: 1, slot: 1): 3}),
+        throwsStateError,
+      );
+      expect((await r.brew(ids.first))!.rating, 0);
+      await r.updateCuppingScores(id, {firstRating: 9, firstBody: null});
+      final shared = await r.cuppingShareData(id);
+      expect(shared.cups.first.brew!.rating, 9);
+      expect(shared.cups.first.scores, [1, 2, 3, null, 5]);
+      final cup = CuppingDraft.fromJson(shared.session.draftJson).cups.first;
+      expect(cup.notEvaluated[4], true);
+      expect(cup.complete, true);
+      expect((await r.coffeeLot(lot))!.remainingGrams, 89);
+    },
+  );
+  test(
     'common equipment and explicit per-cup overrides save actual values',
     () async {
       final g = await r.createGrinder(name: 'Common');

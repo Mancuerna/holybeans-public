@@ -24,6 +24,11 @@ extension CuppingOperations on JournalRepository {
   Future<void> saveCuppingDraft(String id, CuppingDraft draft) =>
       cupping.saveCuppingDraft(id, draft);
 
+  Future<void> updateCuppingScores(
+    String id,
+    Map<CuppingScorePosition, double?> edits,
+  ) => cupping.updateCuppingScores(id, edits);
+
   /// Discards only an unfinished session; no brew or inventory was created.
   Future<void> discardCuppingDraft(String id) =>
       cupping.discardCuppingDraft(id);

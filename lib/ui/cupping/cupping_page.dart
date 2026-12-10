@@ -120,6 +120,10 @@ class _CuppingPageState extends State<CuppingPage> with WidgetsBindingObserver {
 
   Future<void> _close() async {
     if (closing || model.busy) return;
+    if (model.editingScores) {
+      model.editSavedScores(false);
+      return;
+    }
     closing = true;
     if (await model.flush() && mounted) {
       setState(() => allowPop = true);
@@ -166,7 +170,7 @@ class _CuppingPageState extends State<CuppingPage> with WidgetsBindingObserver {
               ),
               leading: BackButton(onPressed: _close),
               actions: [
-                if (model.completed && loaded)
+                if (model.completed && loaded && !model.editingScores)
                   IconButton(
                     key: const ValueKey('cupping-share'),
                     tooltip: s.cuppingShare,
@@ -184,6 +188,8 @@ class _CuppingPageState extends State<CuppingPage> with WidgetsBindingObserver {
                     children: [
                       if (model.error != null)
                         _CuppingErrorBanner(model: model),
+                      if (!model.completed && model.draft.startedAtMs != null)
+                        _ElapsedTime(model: model, showPause: scores),
                       Expanded(
                         child: identifying
                             ? CuppingIdentification(model: model)
@@ -195,8 +201,10 @@ class _CuppingPageState extends State<CuppingPage> with WidgetsBindingObserver {
                       ),
                     ],
                   ),
-            bottomNavigationBar: !loaded || model.completed
+            bottomNavigationBar: !loaded
                 ? null
+                : model.completed
+                ? _SavedScoreActions(model: model)
                 : _CuppingActions(
                     model: model,
                     formKey: formKey,
@@ -205,6 +213,83 @@ class _CuppingPageState extends State<CuppingPage> with WidgetsBindingObserver {
                   ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _SavedScoreActions extends StatelessWidget {
+  const _SavedScoreActions({required this.model});
+  final CuppingModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: model.editingScores
+            ? OverflowBar(
+                alignment: MainAxisAlignment.end,
+                spacing: 8,
+                children: [
+                  TextButton(
+                    onPressed: model.busy
+                        ? null
+                        : () => model.editSavedScores(false),
+                    child: Text(s.cancel),
+                  ),
+                  FilledButton(
+                    onPressed: model.busy || !model.hasScoreEdits
+                        ? null
+                        : model.saveScores,
+                    child: Text(s.save),
+                  ),
+                ],
+              )
+            : OutlinedButton.icon(
+                onPressed: model.missingCups.length == model.draft.cups.length
+                    ? null
+                    : () => model.editSavedScores(true),
+                icon: const Icon(Icons.edit_outlined),
+                label: Text(s.cuppingEditScores),
+              ),
+      ),
+    );
+  }
+}
+
+class _ElapsedTime extends StatelessWidget {
+  const _ElapsedTime({required this.model, required this.showPause});
+  final CuppingModel model;
+  final bool showPause;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          const Icon(Icons.timer_outlined),
+          const SizedBox(width: 8),
+          Expanded(
+            child: ValueListenableBuilder<int>(
+              valueListenable: model.elapsedSeconds,
+              builder: (context, seconds, _) => Text(
+                '${s.time}: ${formatCuppingDuration(seconds)}',
+                key: const ValueKey('cupping-elapsed'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+          ),
+          if (showPause)
+            IconButton(
+              tooltip: model.clockPaused ? s.cuppingResume : s.cuppingPause,
+              onPressed: model.busy ? null : model.toggleClock,
+              icon: Icon(model.clockPaused ? Icons.play_arrow : Icons.pause),
+            ),
+        ],
       ),
     );
   }
@@ -294,8 +379,6 @@ class CuppingClock extends StatelessWidget {
             style: Theme.of(context).textTheme.displayLarge,
           ),
         ),
-        const SizedBox(height: 12),
-        Center(child: Text('${s.time}: ${time(model.elapsed)}')),
         const SizedBox(height: 24),
         LinearProgressIndicator(
           value:
@@ -405,7 +488,11 @@ class _CuppingErrorBanner extends StatelessWidget {
             ),
             IconButton(
               tooltip: s.save,
-              onPressed: model.busy ? null : model.flush,
+              onPressed: model.busy
+                  ? null
+                  : model.editingScores
+                  ? model.saveScores
+                  : model.flush,
               icon: const Icon(Icons.refresh),
             ),
           ],
