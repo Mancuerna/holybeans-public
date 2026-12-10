@@ -33,6 +33,11 @@ void main() {
                   model: m,
                   savedProfiles: const [
                     WaterProfile(
+                      id: 'partial',
+                      name: 'Only alkalinity',
+                      khPpmAsCaCO3: 0,
+                    ),
+                    WaterProfile(
                       id: 'my-water',
                       name: 'My saved water',
                       calciumPpm: 20,
@@ -58,12 +63,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(s.waterMyTargets), findsOneWidget);
+      expect(find.text('(—/0)'), findsOneWidget);
       await tester.tap(find.text('My saved water').last);
       await tester.pumpAndSettle();
       expect(m.isSavedTarget, isTrue);
       expect(m.recipe!.target![WaterIon.calcium], 20);
       expect(m.recipe!.result[WaterIon.magnesium], closeTo(5, .001));
       expect(find.text('My saved water'), findsOneWidget);
+      expect(find.text('(71/30)'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('water-use-recipe-salts')),
         findsNothing,
