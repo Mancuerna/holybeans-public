@@ -2,6 +2,9 @@ import 'dart:convert';
 
 enum CuppingPhase { setup, infusion, cooling, tasting, review }
 
+/// Slot zero is the overall rating, followed by the five sensory scores.
+typedef CuppingScorePosition = ({int cup, int slot});
+
 /// A cup's choices, including explicit overrides of the shared equipment.
 class CuppingCupDraft {
   factory CuppingCupDraft.fromMap(Map<String, dynamic> map) {
@@ -59,6 +62,29 @@ class CuppingCupDraft {
   List<int?> scores = List.filled(5, null);
   List<bool> notEvaluated = List.filled(6, false);
   String notes = '';
+
+  void setScore(int slot, double? value, {required bool skipped}) {
+    if (slot == 0) {
+      if (value != null &&
+          (!value.isFinite ||
+              value < 0 ||
+              value > 10 ||
+              value * 2 != (value * 2).round())) {
+        throw ArgumentError.value(value, 'rating');
+      }
+      rating = value;
+    } else {
+      if (value != null &&
+          (!value.isFinite ||
+              value < 1 ||
+              value > 5 ||
+              value != value.truncate())) {
+        throw ArgumentError.value(value, 'score');
+      }
+      scores[slot - 1] = value?.toInt();
+    }
+    notEvaluated[slot] = skipped;
+  }
 
   bool get complete =>
       (rating != null || notEvaluated[0]) &&

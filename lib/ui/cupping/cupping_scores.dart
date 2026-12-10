@@ -178,39 +178,37 @@ class CuppingScore extends StatelessWidget {
   final String label;
   @override
   Widget build(BuildContext context) {
-    final cup = model.draft.cups[index];
     final s = AppLocalizations.of(context);
     final n = NumberFormat('0.#', regionalLocale.toString());
     final slot = score == null ? 0 : score! + 1;
-    final value = cup.notEvaluated[slot]
-        ? -1.0
-        : score == null
-        ? cup.rating
-        : cup.scores[score!]?.toDouble();
+    final value = model.scoreValue(index, slot);
+    final editable = model.completed
+        ? model.editingScores &&
+              !model.busy &&
+              !model.missingCups.contains(index)
+        : !model.scoresLocked;
     final options = score == null
         ? [for (var j = 0; j <= 20; j++) j / 2]
-        : [1.0, 2.0, 3.0, 4.0, 5.0];
+        : [if (value == 0) 0.0, 1.0, 2.0, 3.0, 4.0, 5.0];
     return DropdownButtonFormField<double>(
       key: ValueKey('cupping-score-$index-$score-$value'),
       initialValue: value,
       isExpanded: true,
       decoration: InputDecoration(labelText: label),
       items: [
-        DropdownMenuItem(child: Text(s.cuppingUnanswered)),
+        DropdownMenuItem(
+          enabled: !model.completed,
+          child: Text(s.cuppingUnanswered),
+        ),
         DropdownMenuItem(value: -1.0, child: Text(s.cuppingNotEvaluated)),
         for (final v in options)
-          DropdownMenuItem(value: v, child: Text(n.format(v))),
+          DropdownMenuItem(
+            enabled: score == null || v > 0,
+            value: v,
+            child: Text(n.format(v)),
+          ),
       ],
-      onChanged: model.scoresLocked
-          ? null
-          : (v) => model.change(() {
-              cup.notEvaluated[slot] = v == -1;
-              if (score == null) {
-                cup.rating = v == -1 ? null : v;
-              } else {
-                cup.scores[score!] = v == -1 ? null : v?.toInt();
-              }
-            }),
+      onChanged: editable ? (v) => model.changeScore(index, slot, v) : null,
     );
   }
 }

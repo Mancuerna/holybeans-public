@@ -153,6 +153,51 @@ class CuppingRepository {
         if (changed != 1) throw StateError('Cupping draft is not editable');
       });
 
+  /// A null correction explicitly marks the score as not evaluated.
+  Future<void> updateCuppingScores(
+    String id,
+    Map<CuppingScorePosition, double?> edits,
+  ) => database.transaction(() async {
+    final session = await cuppingSession(id);
+    if (session == null || session.completedAtMs == null) {
+      throw StateError('Only completed cupping scores can be edited');
+    }
+    final draft = CuppingDraft.fromJson(session.draftJson);
+    final links = {
+      for (final link in await cuppingCups(id)) link.position: link.brewId,
+    };
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final entry in edits.entries) {
+      final (:cup, :slot) = entry.key;
+      final value = entry.value;
+      final brewId = links[cup];
+      if (brewId == null) throw StateError('Cupping brew no longer exists');
+      draft.cups[cup].setScore(slot, value, skipped: value == null);
+      final score = Value(value?.toInt());
+      await (database.update(
+        database.brews,
+      )..where((b) => b.id.equals(brewId))).write(
+        BrewsCompanion(
+          rating: slot == 0 ? Value(value) : const Value.absent(),
+          acidity: slot == 1 ? score : const Value.absent(),
+          sweetness: slot == 2 ? score : const Value.absent(),
+          bitterness: slot == 3 ? score : const Value.absent(),
+          body: slot == 4 ? score : const Value.absent(),
+          aftertaste: slot == 5 ? score : const Value.absent(),
+          updatedAtMs: Value(now),
+        ),
+      );
+    }
+    await (database.update(
+      database.cuppingSessions,
+    )..where((s) => s.id.equals(id))).write(
+      CuppingSessionsCompanion(
+        draftJson: Value(draft.toJson()),
+        updatedAtMs: Value(now),
+      ),
+    );
+  });
+
   /// Discards only an unfinished session; no brew or inventory was created.
   Future<void> discardCuppingDraft(String id) async {
     await (database.delete(
