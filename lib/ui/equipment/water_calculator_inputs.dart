@@ -315,11 +315,7 @@ class WaterCalculatorInputs extends StatelessWidget {
           for (final preset in WaterPreset.values)
             DropdownMenuItem(
               value: 'preset:${preset.name}',
-              child: Text(
-                presetLabel(s, preset),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: _targetLabel(presetLabel(s, preset), preset.composition),
             ),
           if (savedProfiles.isNotEmpty || model.isSavedTarget)
             DropdownMenuItem<String>(
@@ -329,17 +325,16 @@ class WaterCalculatorInputs extends StatelessWidget {
           for (final profile in savedProfiles)
             DropdownMenuItem(
               value: 'water:${profile.id}',
-              child: Text(
-                profile.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: _targetLabel(profile.name, compositionOf(profile)),
             ),
           if (model.isSavedTarget &&
               !savedProfiles.any((p) => p.id == model.savedTargetId))
             DropdownMenuItem(
               value: model.targetSelection,
-              child: Text(model.savedTargetName ?? s.waterSavedTarget),
+              child: _targetLabel(
+                model.savedTargetName ?? s.waterSavedTarget,
+                model.savedTarget,
+              ),
             ),
         ],
         onChanged: (value) {
@@ -380,6 +375,15 @@ class WaterCalculatorInputs extends StatelessWidget {
       ],
     ],
   );
+
+  Widget _targetLabel(String name, WaterComposition? water) => Row(
+    spacing: 4,
+    children: [
+      Flexible(child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis)),
+      Text('(${water?.gh?.round() ?? '—'}/${water?.kh?.round() ?? '—'})'),
+    ],
+  );
+
   Widget _ghFields(AppLocalizations s) => Column(
     children: [
       waterInput(model.targetGh, s.waterHardness, s, key: 'water-target-gh'),

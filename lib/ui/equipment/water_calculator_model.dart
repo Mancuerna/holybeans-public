@@ -122,6 +122,7 @@ class WaterCalculatorModel extends ChangeNotifier {
 
   WaterComposition? initialComposition;
   WaterComposition? _savedTarget;
+  WaterComposition? get savedTarget => _savedTarget;
   bool _settingFields = false;
   double _manualVolume = 1;
 

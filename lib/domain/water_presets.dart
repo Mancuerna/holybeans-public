@@ -340,7 +340,9 @@ extension WaterPresetRecipe on WaterPreset {
     };
   }
 
-  WaterComposition get composition => waterFromSalts(
+  static final _compositions = <WaterPreset, WaterComposition>{};
+
+  WaterComposition get composition => _compositions[this] ??= waterFromSalts(
     gramsPerLitre(CalciumForm.anhydrous),
     1,
     CalciumForm.anhydrous,

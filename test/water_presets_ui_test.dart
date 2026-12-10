@@ -49,11 +49,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       final scroll = find.byType(Scrollable).first;
-      for (final preset in [
-        WaterPreset.holyWater,
-        WaterPreset.raoLotus,
-        WaterPreset.gwoNoSeaSalt,
-        WaterPreset.budapestBh,
+      expect(find.text('(80/40)'), findsOneWidget);
+      for (final (preset, hardness) in [
+        (WaterPreset.hendon, '(100/31)'),
+        (WaterPreset.holyWater, '(62/23)'),
+        (WaterPreset.raoLotus, '(72/20)'),
+        (WaterPreset.gwoNoSeaSalt, '(27/6)'),
+        (WaterPreset.budapestBh, '(51/40)'),
       ]) {
         final selector = find.byKey(const ValueKey('water-preset'));
         await tester.drag(scroll, const Offset(0, 3000));
@@ -69,8 +71,14 @@ void main() {
           scrollable: find.byType(Scrollable).last,
         );
         await tester.pumpAndSettle();
+        final row = find.ancestor(of: option, matching: find.byType(Row)).first;
+        expect(
+          find.descendant(of: row, matching: find.text(hardness)),
+          findsOneWidget,
+        );
         await tester.tap(option);
         await tester.pumpAndSettle();
+        expect(find.text(hardness), findsOneWidget);
         expect(model.missingPresetSalts, isEmpty);
         if (preset == WaterPreset.holyWater) {
           final remove = find.byKey(
