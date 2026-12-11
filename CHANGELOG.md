@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.32.0](https://github.com/Mancuerna/holybeans-public/compare/v1.31.0...v1.32.0) (2026-12-11)
+
+
+### Features
+
+* **profiles:** configure Smart Sync, filter by tags and show shot instructions ([#239](https://github.com/Mancuerna/holybeans-public/issues/239)) ([986267b](https://github.com/Mancuerna/holybeans-public/commit/986267b6f808528306e67c1fbf915edfa3fafe8b))
+* **profiles:** ship eight V2 recipes with bilingual instructions ([#240](https://github.com/Mancuerna/holybeans-public/issues/240)) ([f9f7e6a](https://github.com/Mancuerna/holybeans-public/commit/f9f7e6a7b696d35c2102803b0adab268c0c1a557))
+
+
+### Bug Fixes
+
+* **brews:** follow assistant pour targets for weight alerts ([#237](https://github.com/Mancuerna/holybeans-public/issues/237)) ([6337362](https://github.com/Mancuerna/holybeans-public/commit/6337362a7b8c0a93c51923a07e673482cc48e1ec))
+
 ## [1.31.0](https://github.com/Mancuerna/holybeans-public/compare/v1.30.0...v1.31.0) (2026-12-10)
 
 
