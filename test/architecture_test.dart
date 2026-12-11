@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -48,28 +49,29 @@ void main() {
     expect(oversized, isEmpty);
   });
 
-  test('new dependency cycles cannot enter the app', () {
-    final graph = <String, Set<String>>{};
-    final imports = RegExp(r"(?:import|export)\s+'package:holybeans/([^']+)'");
-    for (final file in Directory(
-      'lib',
-    ).listSync(recursive: true).whereType<File>()) {
-      if (!file.path.endsWith('.dart') ||
-          file.path.endsWith('.g.dart') ||
-          file.path.contains('l10n')) {
-        continue;
-      }
-      graph[path.posix.joinAll(path.split(file.path))] = {
-        for (final match in imports.allMatches(file.readAsStringSync()))
-          'lib/${match[1]}',
-      };
-    }
-    expect(importCycles(graph), isEmpty);
+  test('layer checks follow shared helpers and exports', () {
+    final graph = {
+      'domain/recipe': {'core/numbers'},
+      'core/numbers': {'core/format'},
+      'core/format': {'dart:io'},
+      'core/log': {'package:flutter/foundation.dart'},
+    };
+    expect(reachableLibraries(graph, 'domain/'), {
+      'domain/recipe',
+      'core/numbers',
+      'core/format',
+      'dart:io',
+    });
   });
 
-  test('application files stay small and data/domain do not depend on presentation', () {
-    final violations = <String>[];
-    final imports = RegExp(r'''(?:import|export)\s+['"]([^'"]+)['"]''');
+  const package = 'package:holybeans/';
+  final graph = <String, Set<String>>{};
+  final violations = <String>[];
+  setUpAll(() {
+    final imports = RegExp(
+      r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
+      multiLine: true,
+    );
     for (final file in Directory(
       'lib',
     ).listSync(recursive: true).whereType<File>()) {
@@ -79,42 +81,66 @@ void main() {
         continue;
       }
       final source = file.readAsStringSync();
-      final segments = path.split(file.path);
-      final layer = segments[1];
-      if (layer == 'domain' && source.contains('DateTime.now(')) {
+      final segments = path.split(file.path).skip(1);
+      final library = '$package${path.posix.joinAll(segments)}';
+      final dependencies = {
+        for (final match in imports.allMatches(source)) match.group(1)!,
+      };
+      graph[library] = dependencies;
+      if (segments.first == 'domain' && source.contains('DateTime.now(')) {
         violations.add('${file.path}: pass the current time into domain logic');
       }
-      if (source.split('\n').length - 1 > 800) {
+      if (const LineSplitter().convert(source).length > 800) {
         violations.add('${file.path}: over 800 lines');
       }
-      for (final match in imports.allMatches(source)) {
-        final uri = match.group(1)!;
+      for (final uri in dependencies) {
         if (!uri.startsWith('dart:') && !uri.startsWith('package:')) {
           violations.add('${file.path}: use a package import for $uri');
         }
-        if (layer == 'ui' && uri.startsWith('package:drift/')) {
+        if (segments.first == 'ui' && uri.startsWith('package:drift/')) {
           violations.add('${file.path}: SQL access belongs in data');
-        }
-        if (layer == 'data' || layer == 'domain') {
-          if (uri.contains('/ui/') ||
-              uri.contains('/l10n/') ||
-              uri == 'package:holybeans/main.dart') {
-            violations.add('${file.path}: presentation dependency $uri');
-          }
-        }
-        if (layer == 'domain') {
-          if (uri.startsWith('package:flutter/') || uri == 'dart:ui') {
-            violations.add('${file.path}: Flutter dependency');
-          }
-          if (uri == 'dart:io') {
-            violations.add('${file.path}: platform I/O belongs in data');
-          }
-          if (uri.contains('/data/')) {
-            violations.add('${file.path}: undocumented data dependency $uri');
-          }
         }
       }
     }
+  });
+
+  test('new dependency cycles cannot enter the app', () {
+    expect(importCycles(graph), isEmpty);
+  });
+
+  test('application files respect size, import and clock rules', () {
     expect(violations, isEmpty, reason: violations.join('\n'));
+  });
+
+  test('data and domain stay independent of presentation', () {
+    for (final layer in ['data', 'domain']) {
+      final reachable = reachableLibraries(graph, '$package$layer/');
+      expect(
+        reachable.where(
+          (uri) =>
+              uri.startsWith('${package}ui/') ||
+              uri.startsWith('${package}l10n/') ||
+              uri.startsWith('${package}app/') ||
+              uri == '${package}main.dart',
+        ),
+        isEmpty,
+        reason: 'Presentation dependencies reachable from $layer',
+      );
+    }
+  });
+
+  test('domain stays independent of Flutter, I/O and storage', () {
+    final reachable = reachableLibraries(graph, '${package}domain/');
+    expect(
+      reachable.where(
+        (uri) =>
+            uri.startsWith('package:flutter/') ||
+            uri == 'dart:ui' ||
+            uri == 'dart:io' ||
+            uri.startsWith('package:drift/') ||
+            uri.startsWith('${package}data/'),
+      ),
+      isEmpty,
+    );
   });
 }

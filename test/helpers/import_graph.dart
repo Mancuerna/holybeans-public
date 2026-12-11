@@ -27,3 +27,15 @@ List<String> importCycles(Map<String, Set<String>> graph) {
   }
   return cycles.toList()..sort();
 }
+
+/// Collects libraries reachable from a layer, including shared helpers and
+/// external imports. A shared library can belong to several such sets.
+Set<String> reachableLibraries(Map<String, Set<String>> graph, String prefix) {
+  final pending = graph.keys.where((uri) => uri.startsWith(prefix)).toList();
+  final visited = <String>{};
+  while (pending.isNotEmpty) {
+    final uri = pending.removeLast();
+    if (visited.add(uri)) pending.addAll(graph[uri] ?? const {});
+  }
+  return visited;
+}
