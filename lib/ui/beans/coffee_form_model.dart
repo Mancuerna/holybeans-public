@@ -22,7 +22,11 @@ class CoffeeFormModel extends ChangeNotifier {
     this.lots = const [],
     PhotoStore? photoStore,
     List<String> savedPhotos = const [],
-  }) : photos = PhotosDraft(photoStore, savedPhotos) {
+  }) : photos = PhotosDraft(
+         photoStore,
+         repository.photoRecords.unreferencedPhotos,
+         savedPhotos,
+       ) {
     photos.addListener(_notify);
     final storedRoastDate = lots.length == 1
         ? lots.single.roastDate
@@ -90,24 +94,28 @@ class CoffeeFormModel extends ChangeNotifier {
   late final String _initialState;
   bool get changed => fingerprint != _initialState;
 
+  List<TextEditingController> get _editableFields => [
+    name,
+    roaster,
+    notes,
+    flavorProfile,
+    shopUrl,
+    restDays,
+    initialGrams,
+    currentGrams,
+    paidPrice,
+    frozenGrams,
+    frozenNotes,
+  ];
+
+  // The text controller only displays the localized date.
+  String? get _roastDate => selectedRoastDate == null
+      ? null
+      : formatIsoCalendarDate(selectedRoastDate!);
+
   String get fingerprint => jsonEncode([
-    for (final field in [
-      name,
-      roaster,
-      notes,
-      flavorProfile,
-      shopUrl,
-      restDays,
-      initialGrams,
-      currentGrams,
-      paidPrice,
-      frozenGrams,
-      frozenNotes,
-    ])
-      field.text,
-    selectedRoastDate == null
-        ? null
-        : formatIsoCalendarDate(selectedRoastDate!),
+    for (final field in _editableFields) field.text,
+    _roastDate,
     roastLevel,
     isDecaf,
     saveFrozen,
@@ -116,21 +124,7 @@ class CoffeeFormModel extends ChangeNotifier {
     formatIsoCalendarDate(frozenDate),
     photos.current,
     for (final origin in origins)
-      [
-        origin.componentId,
-        for (final field in [
-          origin.country,
-          origin.region,
-          origin.farm,
-          origin.producer,
-          origin.variety,
-          origin.process,
-          origin.altitude,
-          origin.altitudeMax,
-          origin.harvest,
-        ])
-          field.text,
-      ],
+      [origin.componentId, for (final field in origin.fields) field.text],
   ]);
 
   static String _initialNumber(double? value) =>
@@ -185,11 +179,7 @@ class CoffeeFormModel extends ChangeNotifier {
               ? lots.single.id
               : null,
           createInventoryLot: lots.isEmpty,
-          roastDate: profileInventory
-              ? (selectedRoastDate == null
-                    ? null
-                    : formatIsoCalendarDate(selectedRoastDate!))
-              : null,
+          roastDate: profileInventory ? _roastDate : null,
           initialGrams: profileInventory
               ? parseNumber(initialGrams.text)
               : null,
@@ -212,9 +202,7 @@ class CoffeeFormModel extends ChangeNotifier {
           roaster: roaster.text,
           components: originInputs,
           notes: notes.text,
-          roastDate: roastDate.text.trim().isEmpty
-              ? null
-              : formatIsoCalendarDate(selectedRoastDate!),
+          roastDate: _roastDate,
           initialGrams: parseNumber(initialGrams.text),
           paidPriceCents: parsePriceCents(paidPrice.text),
           roastLevel: roastLevel,
@@ -236,7 +224,7 @@ class CoffeeFormModel extends ChangeNotifier {
       }
       return null;
     } catch (_) {
-      if (coverFile != null) await photos.store?.delete(coverFile);
+      if (coverFile != null) await photos.store?.deleteBestEffort([coverFile]);
       rethrow;
     } finally {
       photos.endSave();
@@ -248,20 +236,8 @@ class CoffeeFormModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    for (final field in [
-      name,
-      roaster,
-      notes,
-      flavorProfile,
-      shopUrl,
-      roastDate,
-      restDays,
-      initialGrams,
-      currentGrams,
-      paidPrice,
-      frozenGrams,
-      frozenNotes,
-    ]) {
+    roastDate.dispose();
+    for (final field in _editableFields) {
       field.dispose();
     }
     for (final origin in origins) {

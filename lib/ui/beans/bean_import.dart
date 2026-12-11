@@ -373,7 +373,7 @@ class _BeanImportPageState extends State<BeanImportPage> {
             photos: file == null ? null : [file],
           );
         } catch (_) {
-          await store?.delete(file);
+          if (file != null) await store?.deleteBestEffort([file]);
           rethrow;
         }
         added++;

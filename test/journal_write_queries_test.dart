@@ -26,7 +26,8 @@ class _Queries extends QueryInterceptor {
   ) async {
     final rows = await executor.runSelect(statement, args);
     if (statement.contains('FROM "coffee_photos"') ||
-        statement.contains('FROM "brew_photos"')) {
+        statement.contains('FROM "brew_photos"') ||
+        statement.contains('FROM "cafe_drink_photos"')) {
       photoRows += rows.length;
     }
     if (statement.contains('FROM "brews"')) brewRows += rows.length;

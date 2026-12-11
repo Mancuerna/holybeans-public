@@ -10,6 +10,7 @@ import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/domain/brew_input.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/ui/beans/coffee_form_model.dart';
+import 'package:holybeans/ui/brews/brew_form_changes.dart';
 import 'package:holybeans/ui/brews/brew_form_model.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 
@@ -58,6 +59,10 @@ class _FailWriteOnce extends QueryInterceptor {
 class _FailCleanup extends PhotoStore {
   _FailCleanup() : super(Directory.systemTemp);
   @override
+  Future<String> add(Uint8List bytes) async =>
+      '11111111-1111-1111-1111-111111111111.jpg';
+
+  @override
   Future<void> delete(String? name) async =>
       throw const FileSystemException('Cleanup failure');
 }
@@ -84,6 +89,102 @@ void main() {
   const photo = '11111111-1111-1111-1111-111111111111.jpg';
   const removed = '22222222-2222-2222-2222-222222222222.jpg';
   final curve = ShotCurve(timesMs: [0, 1000], flow: [0, 1], weight: [0, 1]);
+
+  test(
+    'editing coffee and brew photos preserves files used elsewhere',
+    () async {
+      final directory = await Directory.systemTemp.createTemp('shared-photo-');
+      addTearDown(() => directory.delete(recursive: true));
+      final store = PhotoStore(directory);
+      final shared = await store.add(Uint8List.fromList([1]));
+      final unique = await store.add(Uint8List.fromList([2]));
+      final coffee = await repository.createCoffee(
+        name: 'Coffee',
+        roaster: 'R',
+      );
+      final method = await repository.createMethod(
+        name: 'V60',
+        category: 'pourover',
+      );
+      final brew = await repository.createBrew(
+        coffeeId: coffee,
+        methodId: method,
+        methodName: 'V60',
+      );
+      await repository.setCoffeePhotos(coffee, [shared, unique]);
+      await repository.setBrewPhotos(brew, [shared]);
+      final coffeeForm = CoffeeFormModel(
+        repository: repository,
+        existing: await repository.coffee(coffee),
+        lots: await repository.coffeeLots(coffee),
+        photoStore: store,
+        savedPhotos: await repository.coffeePhotos(coffee),
+      );
+      addTearDown(coffeeForm.dispose);
+      coffeeForm.photos.set([]);
+      await coffeeForm.save(const []);
+      expect(await repository.coffeePhotos(coffee), isEmpty);
+      expect(await store.names(), {shared});
+
+      final brewForm = BrewFormModel(
+        services: AppServices(
+          database: db,
+          repository: repository,
+          photos: store,
+        ),
+        existing: await db.select(db.brews).getSingle(),
+        coffees: await repository.allCoffees(),
+        savedPhotos: await repository.brewPhotos(brew),
+      );
+      addTearDown(brewForm.dispose);
+      await _settle(brewForm);
+      await repository.setCoffeePhotos(coffee, [shared]);
+      brewForm.setPhotos([]);
+      expect(await brewForm.save(), isNotNull);
+      expect(await repository.brewPhotos(brew), isEmpty);
+      expect(await store.names(), {shared});
+    },
+  );
+
+  test(
+    'switching a saved Brix reading to direct TDS is a reversible edit',
+    () async {
+      final coffee = await repository.createCoffee(
+        name: 'Coffee',
+        roaster: 'R',
+      );
+      final method = await repository.createMethod(
+        name: 'Espresso',
+        category: 'espresso',
+      );
+      await repository.createBrew(
+        coffeeId: coffee,
+        methodId: method,
+        methodName: 'Espresso',
+        tdsPercent: 6.8,
+        brix: 8,
+        brixFactor: 0.85,
+      );
+      final model = BrewFormModel(
+        services: AppServices(database: db, repository: repository),
+        existing: await db.select(db.brews).getSingle(),
+        coffees: await repository.allCoffees(),
+      );
+      addTearDown(model.dispose);
+      await _settle(model);
+      final changes = BrewFormChanges(model);
+      model.setBrixMode(false);
+      expect(changes.changed, isTrue);
+      model.setBrixMode(true);
+      expect(changes.changed, isFalse);
+      model.setBrixMode(false);
+      expect(await model.save(), isNotNull);
+      final saved = await db.select(db.brews).getSingle();
+      expect(saved.tdsPercent, 6.8);
+      expect(saved.brix, isNull);
+      expect(saved.brixFactor, isNull);
+    },
+  );
 
   test('brew photo failure rolls back dose, lot opening, tools and curve; retry saves once', () async {
     final coffee = await repository.createCoffee(
@@ -221,6 +322,28 @@ void main() {
       expect(await model.save(), isNull);
       expect(await db.select(db.brews).get(), hasLength(1));
       expect((await repository.coffeeLots(coffee)).single.remainingGrams, 85);
+    },
+  );
+
+  test(
+    'a failed cover cleanup preserves the original save error and retry',
+    () async {
+      final model = CoffeeFormModel(
+        repository: repository,
+        photoStore: _FailCleanup(),
+      );
+      addTearDown(model.dispose);
+      model.name.text = 'Coffee';
+      model.selectedRoastDate = DateTime(2026, 1, 7);
+      fault.table = 'coffee_photos';
+      await expectLater(
+        model.save(const [], cover: Uint8List(1)),
+        throwsStateError,
+      );
+      expect(await repository.allCoffees(), isEmpty);
+      expect(model.photos.locked, isFalse);
+      await model.save(const []);
+      expect((await repository.allLots()).single.roastDate, '2026-01-07');
     },
   );
 

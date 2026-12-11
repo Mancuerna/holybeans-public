@@ -60,6 +60,8 @@ class BrewFormPersistence {
             water: parseNumber(draft.water.text),
             hasCurve: hasCurve,
           );
+    final reading = draft.reading;
+    final profile = draft.profileSnapshot;
     final outcome = await repository.saveBrewWithOutcome(
       BrewInput(
         coffeeId: coffeeId,
@@ -82,11 +84,9 @@ class BrewFormPersistence {
         temperatureC: parseNumber(draft.temperature.text),
         beverageGrams: parseNumber(draft.beverage.text),
         timeSeconds: draft.timeSeconds,
-        tdsPercent: draft.effectiveTds,
-        brix: draft.brixMode ? parseNumber(draft.brix.text) : null,
-        brixFactor: draft.brixMode && parseNumber(draft.brix.text) != null
-            ? parseNumber(draft.brixFactor.text)
-            : null,
+        tdsPercent: reading.tdsPercent,
+        brix: reading.brix,
+        brixFactor: reading.brixFactor,
         feederRpm: !isPreGround && grinder?.hasAdjustableFeederRpm == true
             ? integer(draft.feederRpm)
             : null,
@@ -100,8 +100,8 @@ class BrewFormPersistence {
         firstDripSeconds: espresso ? integer(draft.firstDrip) : null,
         rating: rating,
         notes: draft.notes.text,
-        profileName: draft.profile.text,
-        extractionProfileJson: espresso ? draft.extractionProfileJson : null,
+        profileName: profile.name,
+        extractionProfileJson: espresso ? profile.json : null,
         replaceExtractionProfile: true,
         brewedAt: brewedAt,
       ),

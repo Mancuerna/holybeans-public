@@ -16,7 +16,7 @@ void _checkPhotoNames(List<String> files) {
   }
 }
 
-/// Ordered photo references for coffees and brews.
+/// Ordered coffee and brew photos, and shared file ownership across the journal.
 class PhotoRepository {
   PhotoRepository(this.database);
   final AppDatabase database;
@@ -81,6 +81,11 @@ class PhotoRepository {
         batch,
       );
       await collect(database.brewPhotos, database.brewPhotos.fileName, batch);
+      await collect(
+        database.cafeDrinkPhotos,
+        database.cafeDrinkPhotos.fileName,
+        batch,
+      );
     }
     return files.where((name) => !referenced.contains(name)).toList();
   }

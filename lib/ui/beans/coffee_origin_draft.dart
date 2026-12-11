@@ -63,7 +63,7 @@ class CoffeeOriginDraft {
   final TextEditingController altitudeMax;
   final TextEditingController harvest;
 
-  bool get isBlank => [
+  List<TextEditingController> get fields => [
     country,
     region,
     farm,
@@ -73,18 +73,14 @@ class CoffeeOriginDraft {
     altitude,
     altitudeMax,
     harvest,
-  ].every((controller) => controller.text.trim().isEmpty);
+  ];
+
+  bool get isBlank => fields.every((field) => field.text.trim().isEmpty);
 
   void dispose() {
-    country.dispose();
     countryFocus.dispose();
-    region.dispose();
-    farm.dispose();
-    producer.dispose();
-    variety.dispose();
-    process.dispose();
-    altitude.dispose();
-    altitudeMax.dispose();
-    harvest.dispose();
+    for (final field in fields) {
+      field.dispose();
+    }
   }
 }

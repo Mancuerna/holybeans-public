@@ -33,7 +33,7 @@ class _CafesPageState extends State<CafesPage> {
           ),
         ),
       );
-  Future<void> remove(CafeJournalData data, CafeDrink drink) async {
+  Future<void> remove(CafeDrink drink) async {
     final s = AppLocalizations.of(context);
     final yes = await showDialog<bool>(
       context: context,
@@ -54,10 +54,8 @@ class _CafesPageState extends State<CafesPage> {
     );
     if (yes != true || !mounted) return;
     try {
-      await widget.repository.delete(drink.id);
-      for (final name in data.photosOf(drink.id)) {
-        await widget.repository.deletePhotoIfUnused(widget.photos, name);
-      }
+      final files = await widget.repository.delete(drink.id);
+      await widget.photos?.deleteBestEffort(files);
     } catch (error, stack) {
       reportError(error, stack);
       if (mounted) {
@@ -176,7 +174,7 @@ class _CafesPageState extends State<CafesPage> {
                                           icon: const Icon(
                                             Icons.delete_outline,
                                           ),
-                                          onPressed: () => remove(data, d),
+                                          onPressed: () => remove(d),
                                         ),
                                       ],
                                     ),

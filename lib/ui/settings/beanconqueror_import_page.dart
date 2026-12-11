@@ -388,6 +388,7 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
     final s = AppLocalizations.of(context);
     setState(() => importing = true);
     final stored = <String, String>{};
+    final BqImportSummary summary;
     try {
       if (widget.photos case final store?) await _storePhotos(store, stored);
       final curves = <String, ShotCurve>{};
@@ -420,7 +421,7 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
       final importer = widget.beanstats
           ? widget.repository.beanstats
           : widget.repository.beanconqueror;
-      final summary = await importer.importBeanconqueror(
+      summary = await importer.importBeanconqueror(
         plan,
         photos: stored,
         curves: curves,
@@ -428,17 +429,10 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
             ? (widget.extra as BeanstatsBackup).readCurve
             : null,
       );
-      if (mounted) Navigator.pop(context, summary);
     } on Object catch (error, stack) {
       reportError(error, stack);
       // The journal is untouched; drop the photos copied for it.
-      for (final name in stored.values) {
-        try {
-          await widget.photos?.delete(name);
-        } catch (cleanupError, cleanupStack) {
-          reportError(cleanupError, cleanupStack);
-        }
-      }
+      await widget.photos?.deleteBestEffort(stored.values);
       if (mounted) {
         setState(() {
           importing = false;
@@ -446,7 +440,9 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
         });
         showOperationError(context, error, s.bqImportFailed);
       }
+      return;
     }
+    if (mounted) Navigator.pop(context, summary);
   }
 
   /// Photos read per trip to a folder or ZIP, so only a few full-size ones

@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/data/repositories/photos_repository.dart';
 import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/domain/cafe_journal.dart';
 import 'package:uuid/uuid.dart';
@@ -28,6 +29,8 @@ class CafeJournalData {
 class CafeRepository {
   CafeRepository(this.database);
   final AppDatabase database;
+  late final photoRecords = PhotoRepository(database);
+
   static String? _clean(String? s) =>
       s == null || s.trim().isEmpty ? null : s.trim();
 
@@ -150,29 +153,17 @@ class CafeRepository {
     });
   }
 
-  Future<void> deletePhotoIfUnused(PhotoStore? store, String name) async {
-    if (store == null) return;
-    final used = await database
-        .customSelect(
-          'SELECT 1 FROM coffee_photos WHERE file_name = ? '
-          'UNION ALL SELECT 1 FROM brew_photos WHERE file_name = ? '
-          'UNION ALL SELECT 1 FROM cafe_drink_photos WHERE file_name = ? LIMIT 1',
-          variables: [
-            Variable.withString(name),
-            Variable.withString(name),
-            Variable.withString(name),
-          ],
-        )
-        .get();
-    if (used.isEmpty) await store.delete(name);
-  }
-
-  Future<void> delete(String id) => database.transaction(() async {
+  /// Returns only files that can be removed after the transaction commits.
+  Future<List<String>> delete(String id) => database.transaction(() async {
+    final files = await (database.select(
+      database.cafeDrinkPhotos,
+    )..where((row) => row.drinkId.equals(id))).map((row) => row.fileName).get();
     await (database.delete(
       database.cafeDrinkPhotos,
     )..where((r) => r.drinkId.equals(id))).go();
     await (database.delete(
       database.cafeDrinks,
     )..where((r) => r.id.equals(id))).go();
+    return photoRecords.unreferencedPhotos(files);
   });
 }

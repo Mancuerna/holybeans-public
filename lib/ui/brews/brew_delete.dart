@@ -63,16 +63,7 @@ Future<void> deleteBrewAfterConfirming(
     );
     if (confirmed != true) return;
     final files = await actions.commands.mutations.deleteBrew(brew.id);
-    // The deletion is committed; a photo file left behind is harmless, as
-    // backups skip files nothing refers to.
-    for (final file in files) {
-      try {
-        await actions.read.photos?.delete(file);
-      } catch (error, stack) {
-        reportError(error, stack);
-        // Storage may be briefly unavailable.
-      }
-    }
+    await actions.read.photos?.deleteBestEffort(files);
     actions.navigation.message(s.brewDeleted);
   } on BrewArchivedWithCoffeeException {
     actions.navigation.message(s.restoreCoffeeFirst);
