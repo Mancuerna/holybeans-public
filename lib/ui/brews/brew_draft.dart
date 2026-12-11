@@ -11,6 +11,9 @@ import 'package:holybeans/ui/brews/brew_pours_draft.dart';
 import 'package:holybeans/ui/brews/brew_timer.dart';
 import 'package:holybeans/ui/core/form_widgets.dart';
 
+typedef BrewReading = ({double? tdsPercent, double? brix, double? brixFactor});
+typedef BrewProfile = ({String name, String? json});
+
 /// The brew form's text fields. They start from the brew being edited, or
 /// the one being repeated (recipe and notes), and can later be filled from the
 /// method memory or from a machine's shot.
@@ -92,9 +95,6 @@ class BrewDraft {
   late bool brixMode;
   late final TextEditingController brix;
   late final TextEditingController brixFactor;
-  double? get effectiveTds => brixMode
-      ? brixToTds(parseNumber(brix.text), parseNumber(brixFactor.text))
-      : parseNumber(tds.text);
   late final TextEditingController tds;
   late final TextEditingController grindRpm;
   late final TextEditingController feederRpm;
@@ -110,6 +110,26 @@ class BrewDraft {
   late final TextEditingController notes;
   late final TextEditingController profile;
   String? extractionProfileJson;
+
+  /// Both saving and the exit guard use the active reading. Switching back to
+  /// direct TDS drops the original Brix values even if the TDS stays the same.
+  BrewReading get reading {
+    if (!brixMode) {
+      return (tdsPercent: parseNumber(tds.text), brix: null, brixFactor: null);
+    }
+    final value = parseNumber(brix.text);
+    final factor = value == null ? null : parseNumber(brixFactor.text);
+    return (
+      tdsPercent: brixToTds(value, factor),
+      brix: value,
+      brixFactor: factor,
+    );
+  }
+
+  double? get effectiveTds => reading.tdsPercent;
+
+  BrewProfile get profileSnapshot =>
+      (name: profile.text, json: extractionProfileJson);
 
   /// Values last written by the method memory, so a later method change can
   /// replace them without touching anything the user typed.

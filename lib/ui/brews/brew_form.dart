@@ -104,8 +104,7 @@ class _BrewFormState extends State<BrewForm> {
   bool _timerWasRunning = false;
   late final BrewFormModel model;
   late bool fullForm = !widget.adjust;
-  bool _initialLoaded = false;
-  late final BrewFormChanges changes;
+  BrewFormChanges? _changes;
 
   BrewDraft get draft => model.draft;
 
@@ -127,7 +126,6 @@ class _BrewFormState extends State<BrewForm> {
       initialPreset: widget.initialPreset,
       savedPhotos: widget.savedPhotos,
     );
-    changes = BrewFormChanges(model);
     model.timer.addListener(_timerChanged);
     // Long brews must not lose the screen halfway.
     unawaited(const DeviceFeedback().keepScreenOn(true));
@@ -388,119 +386,114 @@ class _BrewFormState extends State<BrewForm> {
                 .where((option) => option.id == widget.seed?.waterProfileId)
                 .firstOrNull
           : null;
-      changes.settleInitial();
-      // Reveal the first snapshot together. Later loads must keep the mounted
-      // fields and everything the user has already entered.
-      if (!model.busy) _initialLoaded = true;
+      // Capture the baseline when fields first become editable. Later catalog
+      // reloads must keep both the mounted fields and the original baseline.
+      if (!model.busy) _changes ??= BrewFormChanges(model);
+      final loaded = _changes != null;
       return FormExitGuard(
-        hasChanges: () => _initialLoaded && changes.changed,
+        hasChanges: () => _changes?.changed ?? false,
         busy: () => model.saving || model.photoDraft.picking,
-        child: Listener(
-          onPointerDown: (_) {
-            if (_initialLoaded) changes.interacted();
-          },
-          child: SheetFrame(
-            title: widget.existing != null
-                ? s.editBrew
-                : widget.adjust
-                ? s.adjustBrew
-                : widget.repeat
-                ? s.repeatBrew
-                : s.formPreviewTitle,
-            header: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_initialLoaded && !model.loadingMethods)
-                  BrewRecipeHeader(model: model),
-                if (model.hasLoadError)
-                  ListTile(
-                    key: const ValueKey('brew-load-error'),
-                    title: Text(s.dataError),
-                    trailing: TextButton(
-                      onPressed: model.retryLoads,
-                      child: Text(s.retry),
-                    ),
-                  ),
-              ],
-            ),
-            formKey: formKey,
-            saving: model.busy,
-            onSave: save,
-            showScrollCue: true,
+        child: SheetFrame(
+          title: widget.existing != null
+              ? s.editBrew
+              : widget.adjust
+              ? s.adjustBrew
+              : widget.repeat
+              ? s.repeatBrew
+              : s.formPreviewTitle,
+          header: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              if (!_initialLoaded) ...[
-                if (!model.hasLoadError) const _InitialBrewLoading(),
-              ] else
-                // A handful of sections form one scroll child. Keeping them
-                // mounted avoids fractional sliver estimates when returning
-                // to the first section and preserves field state off screen.
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 20,
-                  children: [
-                    if (model.loadingMethods && !fullForm)
-                      const LinearProgressIndicator()
-                    else if (!fullForm) ...[
-                      ...brewHelpCards(model, actions),
+              if (loaded && !model.loadingMethods)
+                BrewRecipeHeader(model: model),
+              if (model.hasLoadError)
+                ListTile(
+                  key: const ValueKey('brew-load-error'),
+                  title: Text(s.dataError),
+                  trailing: TextButton(
+                    onPressed: model.retryLoads,
+                    child: Text(s.retry),
+                  ),
+                ),
+            ],
+          ),
+          formKey: formKey,
+          saving: model.busy,
+          onSave: save,
+          showScrollCue: true,
+          children: [
+            if (!loaded) ...[
+              if (!model.hasLoadError) const _InitialBrewLoading(),
+            ] else
+              // A handful of sections form one scroll child. Keeping them
+              // mounted avoids fractional sliver estimates when returning
+              // to the first section and preserves field state off screen.
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 20,
+                children: [
+                  if (model.loadingMethods && !fullForm)
+                    const LinearProgressIndicator()
+                  else if (!fullForm) ...[
+                    ...brewHelpCards(model, actions),
+                    ListenableBuilder(
+                      listenable: recipeInputs,
+                      builder: (_, _) =>
+                          BrewAdjustSection(model: model, seed: widget.seed),
+                    ),
+                    ListTile(
+                      key: const ValueKey('brew-full-form'),
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.unfold_more_rounded),
+                      title: Text(s.adjustFullForm),
+                      subtitle: Text(s.adjustFullFormHint),
+                      onTap: () => setState(() => fullForm = true),
+                    ),
+                    BrewTimingSection(
+                      model: model,
+                      liveChartKey: _liveChartKey,
+                      previousDuration: _previousBrewDurationReference(s),
+                    ),
+                    result(),
+                  ] else ...[
+                    BrewDateTimeChips(
+                      value: model.brewedAt,
+                      onChanged: model.setBrewedAt,
+                    ),
+                    BrewChoiceSection(
+                      model: model,
+                      coffees: widget.coffees,
+                      isNew: widget.existing == null && !widget.repeat,
+                      actions: actions,
+                    ),
+                    if (!model.loadingMethods)
                       ListenableBuilder(
                         listenable: recipeInputs,
                         builder: (_, _) =>
-                            BrewAdjustSection(model: model, seed: widget.seed),
+                            BrewRecipeSection(model: model, actions: actions),
                       ),
-                      ListTile(
-                        key: const ValueKey('brew-full-form'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.unfold_more_rounded),
-                        title: Text(s.adjustFullForm),
-                        subtitle: Text(s.adjustFullFormHint),
-                        onTap: () => setState(() => fullForm = true),
-                      ),
+                    BrewEquipmentSection(
+                      model: model,
+                      actions: actions,
+                      existingWaterProfileId: widget.existing?.waterProfileId,
+                      repeatedWaterProfileName:
+                          repeatedWaterProfile?.archivedAtMs == null
+                          ? null
+                          : widget.seed?.waterProfileName ??
+                                repeatedWaterProfile!.name,
+                    ),
+                    if (!model.loadingMethods) ...[
                       BrewTimingSection(
                         model: model,
                         liveChartKey: _liveChartKey,
                         previousDuration: _previousBrewDurationReference(s),
                       ),
                       result(),
-                    ] else ...[
-                      BrewDateTimeChips(
-                        value: model.brewedAt,
-                        onChanged: model.setBrewedAt,
-                      ),
-                      BrewChoiceSection(
-                        model: model,
-                        coffees: widget.coffees,
-                        isNew: widget.existing == null && !widget.repeat,
-                        actions: actions,
-                      ),
-                      if (!model.loadingMethods)
-                        ListenableBuilder(
-                          listenable: recipeInputs,
-                          builder: (_, _) =>
-                              BrewRecipeSection(model: model, actions: actions),
-                        ),
-                      BrewEquipmentSection(
-                        model: model,
-                        actions: actions,
-                        existingWaterProfileId: widget.existing?.waterProfileId,
-                        repeatedWaterProfileName:
-                            repeatedWaterProfile?.archivedAtMs == null
-                            ? null
-                            : widget.seed?.waterProfileName ??
-                                  repeatedWaterProfile!.name,
-                      ),
-                      if (!model.loadingMethods) ...[
-                        BrewTimingSection(
-                          model: model,
-                          liveChartKey: _liveChartKey,
-                          previousDuration: _previousBrewDurationReference(s),
-                        ),
-                        result(),
-                      ],
                     ],
                   ],
-                ),
-            ],
-          ),
+                ],
+              ),
+          ],
         ),
       );
     },

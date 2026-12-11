@@ -10,6 +10,7 @@ import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/domain/brew_input.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/ui/beans/coffee_form_model.dart';
+import 'package:holybeans/ui/brews/brew_form_changes.dart';
 import 'package:holybeans/ui/brews/brew_form_model.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 
@@ -138,6 +139,46 @@ void main() {
       expect(await brewForm.save(), isNotNull);
       expect(await repository.brewPhotos(brew), isEmpty);
       expect(await store.names(), {shared});
+    },
+  );
+
+  test(
+    'switching a saved Brix reading to direct TDS is a reversible edit',
+    () async {
+      final coffee = await repository.createCoffee(
+        name: 'Coffee',
+        roaster: 'R',
+      );
+      final method = await repository.createMethod(
+        name: 'Espresso',
+        category: 'espresso',
+      );
+      await repository.createBrew(
+        coffeeId: coffee,
+        methodId: method,
+        methodName: 'Espresso',
+        tdsPercent: 6.8,
+        brix: 8,
+        brixFactor: 0.85,
+      );
+      final model = BrewFormModel(
+        services: AppServices(database: db, repository: repository),
+        existing: await db.select(db.brews).getSingle(),
+        coffees: await repository.allCoffees(),
+      );
+      addTearDown(model.dispose);
+      await _settle(model);
+      final changes = BrewFormChanges(model);
+      model.setBrixMode(false);
+      expect(changes.changed, isTrue);
+      model.setBrixMode(true);
+      expect(changes.changed, isFalse);
+      model.setBrixMode(false);
+      expect(await model.save(), isNotNull);
+      final saved = await db.select(db.brews).getSingle();
+      expect(saved.tdsPercent, 6.8);
+      expect(saved.brix, isNull);
+      expect(saved.brixFactor, isNull);
     },
   );
 
