@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/catalog_validation.dart';
+import 'package:holybeans/data/repositories/coffee_commands.dart';
 import 'package:holybeans/data/repositories/coffee_profile_writer.dart';
 import 'package:holybeans/data/repositories/coffee_suggestions.dart';
 import 'package:holybeans/data/repositories/freezer_repository.dart';
@@ -17,7 +18,7 @@ import 'package:uuid/uuid.dart';
 part 'coffee_bag_writer.dart';
 
 /// Coffee profiles, imported cards and their associated inventory entries.
-class CoffeeRepository with _CoffeeBagWriter {
+class CoffeeRepository with _CoffeeBagWriter, CoffeeCommands {
   CoffeeRepository(
     this.database,
     this._freezer,
@@ -102,233 +103,127 @@ class CoffeeRepository with _CoffeeBagWriter {
     },
   );
 
-  Future<String> createCoffee({
-    required String name,
-    required String roaster,
-    String? country,
-    String? region,
-    String? farm,
-    String? producer,
-    String? variety,
-    String? process,
-    int? altitudeMeters,
-    int? altitudeMaxMeters,
-    String? roastDate,
-    double? initialGrams,
-    int? paidPriceCents,
-    String? notes,
-    String? roastLevel,
-    String? flavorProfile,
-    int? restDays,
-  }) {
-    final hasOrigin = [
-      country,
-      region,
-      farm,
-      producer,
-      variety,
-      process,
-      altitudeMeters?.toString(),
-      altitudeMaxMeters?.toString(),
-    ].any((value) => trimOrNull(value) != null);
-    return _createCoffee(
-      name: name,
-      roaster: roaster,
-      components: hasOrigin
-          ? [
-              CoffeeComponentInput(
-                country: country,
-                region: region,
-                farm: farm,
-                producer: producer,
-                variety: variety,
-                process: process,
-                altitudeMeters: altitudeMeters,
-                altitudeMaxMeters: altitudeMaxMeters,
-              ),
-            ]
-          : const [],
-      roastDate: roastDate,
-      initialGrams: initialGrams,
-      paidPriceCents: paidPriceCents,
-      notes: notes,
-      roastLevel: roastLevel,
-      flavorProfile: flavorProfile,
-      restDays: restDays,
-    );
-  }
+  /// Read all related rows from one snapshot before opening the form.
+  Future<
+    ({
+      List<CoffeeComponent> components,
+      List<CoffeeLot> lots,
+      List<String> photos,
+    })
+  >
+  editorData(String id) => database.transaction(
+    () async => (
+      components: await _records.coffeeComponents(id),
+      lots: await _records.coffeeLots(id),
+      photos: await _photos.coffeePhotos(id),
+    ),
+  );
 
-  /// Creates a coffee with an ordered list of origins, suitable for blends.
-  /// An empty list is allowed for coffees whose origin is not recorded yet.
-  /// Creates a coffee and, when [freeze] is given, freezes part or all of its
-  /// purchased quantity in the same transaction.
-  Future<String> createCoffeeWithComponents({
-    required String name,
-    required String roaster,
-    required List<CoffeeComponentInput> components,
-    String? roastDate,
-    double? initialGrams,
-    int? paidPriceCents,
-    String? notes,
-    String? roastLevel,
-    String? flavorProfile,
-    int? restDays,
-    FreezeRequest? freeze,
-    bool isDecaf = false,
-    String? shopUrl,
-    List<String>? photos,
-  }) async => (await createCoffeeEntry(
-    name: name,
-    roaster: roaster,
-    components: components,
-    roastDate: roastDate,
-    initialGrams: initialGrams,
-    paidPriceCents: paidPriceCents,
-    notes: notes,
-    roastLevel: roastLevel,
-    flavorProfile: flavorProfile,
-    restDays: restDays,
-    freeze: freeze,
-    isDecaf: isDecaf,
-    shopUrl: shopUrl,
-    photos: photos,
-  )).id;
+  @override
+  Future<CoffeeEntryResult> insertCoffee(CoffeeEntryInput input) =>
+      database.transaction(() async {
+        final coffeeId = await _createCoffee(input);
+        final freeze = input.freeze;
+        final photos = input.photos;
+        if (input.freezeReminder == true) {
+          await (database.update(database.coffeeLots)
+                ..where((l) => l.coffeeId.equals(coffeeId)))
+              .write(const CoffeeLotsCompanion(freezeReminder: Value(true)));
+        }
+        String? frozenLabel;
+        if (freeze != null) {
+          final lot = (await _records.coffeeLots(coffeeId)).single;
+          final portionId = await _freezer.freezeCoffee(
+            lotId: lot.id,
+            grams: freeze.grams,
+            frozenDate: freeze.frozenDate,
+            container: freeze.container,
+            notes: freeze.notes,
+          );
+          frozenLabel = (await (database.select(
+            database.frozenPortions,
+          )..where((row) => row.id.equals(portionId))).getSingle()).label;
+        }
+        if (input.isDecaf || input.shopUrl != null) {
+          await setCoffeeExtras(
+            coffeeId,
+            isDecaf: input.isDecaf,
+            shopUrl: input.shopUrl,
+          );
+        }
+        if (photos != null) await _photos.setCoffeePhotos(coffeeId, photos);
+        return (id: coffeeId, frozenLabel: frozenLabel);
+      });
 
-  Future<({String id, String? frozenLabel})> createCoffeeEntry({
-    required String name,
-    required String roaster,
-    required List<CoffeeComponentInput> components,
-    String? roastDate,
-    double? initialGrams,
-    int? paidPriceCents,
-    String? notes,
-    String? roastLevel,
-    String? flavorProfile,
-    int? restDays,
-    FreezeRequest? freeze,
-    bool isDecaf = false,
-    String? shopUrl,
-    List<String>? photos,
-    bool? freezeReminder,
-  }) => database.transaction(() async {
-    final coffeeId = await _createCoffee(
-      name: name,
-      roaster: roaster,
-      components: components,
-      roastDate: roastDate,
-      initialGrams: initialGrams,
-      paidPriceCents: paidPriceCents,
-      notes: notes,
-      roastLevel: roastLevel,
-      flavorProfile: flavorProfile,
-      restDays: restDays,
-    );
-    if (freezeReminder == true) {
-      await (database.update(database.coffeeLots)
-            ..where((l) => l.coffeeId.equals(coffeeId)))
-          .write(const CoffeeLotsCompanion(freezeReminder: Value(true)));
-    }
-    String? frozenLabel;
-    if (freeze != null) {
-      final lot = (await _records.coffeeLots(coffeeId)).single;
-      final portionId = await _freezer.freezeCoffee(
-        lotId: lot.id,
-        grams: freeze.grams,
-        frozenDate: freeze.frozenDate,
-        container: freeze.container,
-        notes: freeze.notes,
-      );
-      frozenLabel = (await (database.select(
-        database.frozenPortions,
-      )..where((row) => row.id.equals(portionId))).getSingle()).label;
-    }
-    await setCoffeeExtras(coffeeId, isDecaf: isDecaf, shopUrl: shopUrl);
-    if (photos != null) await _photos.setCoffeePhotos(coffeeId, photos);
-    return (id: coffeeId, frozenLabel: frozenLabel);
-  });
-
-  Future<String> _createCoffee({
-    required String name,
-    required String roaster,
-    required List<CoffeeComponentInput> components,
-    String? roastDate,
-    double? initialGrams,
-    int? paidPriceCents,
-    String? notes,
-    String? roastLevel,
-    String? flavorProfile,
-    int? restDays,
-  }) async {
-    final cleanName = name.trim();
-    if (cleanName.isEmpty) throw ArgumentError.value(name, 'name');
-    validateStockDate(roastDate);
-    validatePositive(initialGrams, 'initialGrams');
-    validateCoffeePrice(paidPriceCents);
-    validateRoastLevel(roastLevel);
-    validateRestDays(restDays);
-    final cleanComponents = normalizeCoffeeComponents(components);
+  Future<String> _createCoffee(CoffeeEntryInput input) async {
+    final cleanName = input.name.trim();
+    if (cleanName.isEmpty) throw ArgumentError.value(input.name, 'name');
+    validateStockDate(input.roastDate);
+    validatePositive(input.initialGrams, 'initialGrams');
+    validateCoffeePrice(input.paidPriceCents);
+    validateRoastLevel(input.roastLevel);
+    validateRestDays(input.restDays);
+    final cleanComponents = normalizeCoffeeComponents(input.components);
     if (cleanComponents.any((component) => component.id != null)) {
       throw ArgumentError('New coffee components cannot have existing IDs');
     }
 
     final coffeeId = _uuid.v4();
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
-    await database.transaction(() async {
+    await database
+        .into(database.coffees)
+        .insert(
+          Coffee(
+            id: coffeeId,
+            name: cleanName,
+            roaster: input.roaster.trim(),
+            notes: trimOrNull(input.notes),
+            paidPriceCents: input.paidPriceCents,
+            roastLevel: input.roastLevel,
+            flavorProfile: normalizeFlavorNotes(input.flavorProfile),
+            restDays: input.restDays,
+            isFavorite: false,
+            isDecaf: false,
+            createdAtMs: now,
+            updatedAtMs: now,
+          ),
+        );
+    await RoasterRegistry(database).linkCoffee(coffeeId, input.roaster);
+    for (var position = 0; position < cleanComponents.length; position++) {
+      final component = cleanComponents[position];
       await database
-          .into(database.coffees)
+          .into(database.coffeeComponents)
           .insert(
-            Coffee(
-              id: coffeeId,
-              name: cleanName,
-              roaster: roaster.trim(),
-              notes: trimOrNull(notes),
-              paidPriceCents: paidPriceCents,
-              roastLevel: roastLevel,
-              flavorProfile: normalizeFlavorNotes(flavorProfile),
-              restDays: restDays,
-              isFavorite: false,
-              isDecaf: false,
-              createdAtMs: now,
-              updatedAtMs: now,
-            ),
-          );
-      await RoasterRegistry(database).linkCoffee(coffeeId, roaster);
-      for (var position = 0; position < cleanComponents.length; position++) {
-        final component = cleanComponents[position];
-        await database
-            .into(database.coffeeComponents)
-            .insert(
-              CoffeeComponent(
-                id: _uuid.v4(),
-                coffeeId: coffeeId,
-                position: position,
-                country: component.country,
-                region: component.region,
-                farm: component.farm,
-                producer: component.producer,
-                variety: component.variety,
-                process: component.process,
-                altitudeMeters: component.altitudeMeters,
-                altitudeMaxMeters: component.altitudeMaxMeters,
-                harvest: component.harvest,
-              ),
-            );
-      }
-      await database
-          .into(database.coffeeLots)
-          .insert(
-            CoffeeLot(
+            CoffeeComponent(
               id: _uuid.v4(),
               coffeeId: coffeeId,
-              roastDate: roastDate,
-              purchasePriceCents: paidPriceCents,
-              initialGrams: initialGrams,
-              remainingGrams: initialGrams,
-              createdAtMs: now,
-              updatedAtMs: now,
+              position: position,
+              country: component.country,
+              region: component.region,
+              farm: component.farm,
+              producer: component.producer,
+              variety: component.variety,
+              process: component.process,
+              altitudeMeters: component.altitudeMeters,
+              altitudeMaxMeters: component.altitudeMaxMeters,
+              harvest: component.harvest,
             ),
           );
-    });
+    }
+    await database
+        .into(database.coffeeLots)
+        .insert(
+          CoffeeLot(
+            id: _uuid.v4(),
+            coffeeId: coffeeId,
+            roastDate: input.roastDate,
+            purchasePriceCents: input.paidPriceCents,
+            initialGrams: input.initialGrams,
+            remainingGrams: input.initialGrams,
+            createdAtMs: now,
+            updatedAtMs: now,
+          ),
+        );
     return coffeeId;
   }
 
@@ -357,54 +252,19 @@ class CoffeeRepository with _CoffeeBagWriter {
     });
   }
 
-  Future<void> updateCoffeeProfile({
-    required String id,
-    required String name,
-    required String roaster,
-    String? notes,
-    String? country,
-    String? region,
-    String? farm,
-    String? producer,
-    String? variety,
-    String? process,
-    int? altitudeMeters,
-    int? altitudeMaxMeters,
-    required int? paidPriceCents,
-    String? roastLevel,
-    bool updateRoastLevel = false,
-    String? flavorProfile,
-    int? restDays,
-    bool updateFlavorProfile = false,
-    bool updateRestDays = false,
-    String? inventoryLotId,
-    bool createInventoryLot = false,
-    String? roastDate,
-    double? initialGrams,
-    double? remainingGrams,
-    bool updateRemainingStock = false,
-    bool updateOrigin = true,
-    List<CoffeeComponentInput>? originComponents,
-  }) async {
-    if (name.trim().isEmpty) throw ArgumentError.value(name, 'name');
-    _profile.checkProfileEdit(
-      paidPriceCents: paidPriceCents,
-      roastLevel: updateRoastLevel ? roastLevel : null,
-      checkRoastLevel: updateRoastLevel,
-      restDays: updateRestDays ? restDays : null,
-      checkRestDays: updateRestDays,
-      altitudeMeters: altitudeMeters,
-      altitudeMaxMeters: altitudeMaxMeters,
-      inventoryLotId: inventoryLotId,
-      createInventoryLot: createInventoryLot,
-      roastDate: roastDate,
-      initialGrams: initialGrams,
-      remainingGrams: remainingGrams,
-      updateRemainingStock: updateRemainingStock,
-    );
-    final cleanComponents = originComponents == null
+  @override
+  Future<void> editCoffee(CoffeeProfileEdit input) async {
+    final id = input.id;
+    final inventoryLotId = input.inventoryLotId;
+    final createInventoryLot = input.createInventoryLot;
+    if (input.name.trim().isEmpty) {
+      throw ArgumentError.value(input.name, 'name');
+    }
+    _profile.checkProfileEdit(input);
+    final components = input.components;
+    final cleanComponents = components == null
         ? null
-        : normalizeCoffeeComponents(originComponents);
+        : normalizeCoffeeComponents(components);
     await database.transaction(() async {
       final separate =
           await (database.select(database.coffeeLots)
@@ -419,39 +279,41 @@ class CoffeeRepository with _CoffeeBagWriter {
             database.coffees,
           )..where((coffee) => coffee.id.equals(id))).write(
             CoffeesCompanion(
-              name: Value(name.trim()),
-              roaster: Value(roaster.trim()),
-              notes: Value(trimOrNull(notes)),
+              name: Value(input.name.trim()),
+              roaster: Value(input.roaster.trim()),
+              notes: Value(trimOrNull(input.notes)),
               paidPriceCents: separate == null
-                  ? Value(paidPriceCents)
+                  ? Value(input.paidPriceCents)
                   : const Value.absent(),
-              roastLevel: updateRoastLevel
-                  ? Value(roastLevel)
+              roastLevel: input.updateRoastLevel
+                  ? Value(input.roastLevel)
                   : const Value.absent(),
-              flavorProfile: updateFlavorProfile
-                  ? Value(normalizeFlavorNotes(flavorProfile))
+              flavorProfile: input.updateFlavorProfile
+                  ? Value(normalizeFlavorNotes(input.flavorProfile))
                   : const Value.absent(),
-              restDays: updateRestDays ? Value(restDays) : const Value.absent(),
+              restDays: input.updateRestDays
+                  ? Value(input.restDays)
+                  : const Value.absent(),
               updatedAtMs: Value(DateTime.now().toUtc().millisecondsSinceEpoch),
             ),
           );
       if (updated == 0) throw StateError('Coffee not found');
-      await RoasterRegistry(database).linkCoffee(id, roaster);
+      await RoasterRegistry(database).linkCoffee(id, input.roaster);
 
       if (createInventoryLot) {
         await _profile.createFirstLot(
           id,
-          roastDate: roastDate,
-          grams: initialGrams,
+          roastDate: input.roastDate,
+          grams: input.initialGrams,
         );
       } else if (inventoryLotId != null) {
         await _profile.editSingleLot(
           id,
           inventoryLotId,
-          roastDate: roastDate,
-          initialGrams: initialGrams,
-          remainingGrams: remainingGrams,
-          updateRemainingStock: updateRemainingStock,
+          roastDate: input.roastDate,
+          initialGrams: input.initialGrams,
+          remainingGrams: input.remainingGrams,
+          updateRemainingStock: input.updateRemainingStock,
         );
       }
 
@@ -465,87 +327,34 @@ class CoffeeRepository with _CoffeeBagWriter {
           await (database.update(
             database.coffeeLots,
           )..where((l) => l.id.equals(historical.single.id))).write(
-            CoffeeLotsCompanion(purchasePriceCents: Value(paidPriceCents)),
+            CoffeeLotsCompanion(
+              purchasePriceCents: Value(input.paidPriceCents),
+            ),
           );
         }
       }
       if (cleanComponents != null) {
         await _replaceCoffeeComponents(id, cleanComponents);
-      } else if (updateOrigin) {
-        await _profile.saveSingleOrigin(
-          id,
-          country: country,
-          region: region,
-          farm: farm,
-          producer: producer,
-          variety: variety,
-          process: process,
-          altitudeMeters: altitudeMeters,
-          altitudeMaxMeters: altitudeMaxMeters,
-        );
+      } else if (input.origin case final origin? when input.updateOrigin) {
+        await _profile.saveSingleOrigin(id, origin);
       }
+      final freezeReminder = input.freezeReminder;
+      final isDecaf = input.isDecaf;
+      final photos = input.photos;
+      if (freezeReminder != null &&
+          (inventoryLotId != null || createInventoryLot)) {
+        final lotId =
+            inventoryLotId ?? (await _records.coffeeLots(id)).single.id;
+        await (database.update(database.coffeeLots)
+              ..where((l) => l.coffeeId.equals(id) & l.id.equals(lotId)))
+            .write(CoffeeLotsCompanion(freezeReminder: Value(freezeReminder)));
+      }
+      if (isDecaf != null) {
+        await setCoffeeExtras(id, isDecaf: isDecaf, shopUrl: input.shopUrl);
+      }
+      if (photos != null) await _photos.setCoffeePhotos(id, photos);
     });
   }
-
-  /// Atomically updates a coffee profile and replaces its ordered origins.
-  /// Pass an empty [components] list to remove all saved origins.
-  Future<void> updateCoffeeProfileWithComponents({
-    required String id,
-    required String name,
-    required String roaster,
-    required int? paidPriceCents,
-    required List<CoffeeComponentInput> components,
-    String? notes,
-    String? roastLevel,
-    bool updateRoastLevel = false,
-    String? flavorProfile,
-    int? restDays,
-    bool updateFlavorProfile = false,
-    bool updateRestDays = false,
-    String? inventoryLotId,
-    bool createInventoryLot = false,
-    String? roastDate,
-    double? initialGrams,
-    double? remainingGrams,
-    bool updateRemainingStock = false,
-    bool? isDecaf,
-    String? shopUrl,
-    List<String>? photos,
-    bool? freezeReminder,
-  }) => database.transaction(() async {
-    await updateCoffeeProfile(
-      id: id,
-      name: name,
-      roaster: roaster,
-      notes: notes,
-      paidPriceCents: paidPriceCents,
-      roastLevel: roastLevel,
-      updateRoastLevel: updateRoastLevel,
-      flavorProfile: flavorProfile,
-      restDays: restDays,
-      updateFlavorProfile: updateFlavorProfile,
-      updateRestDays: updateRestDays,
-      inventoryLotId: inventoryLotId,
-      createInventoryLot: createInventoryLot,
-      roastDate: roastDate,
-      initialGrams: initialGrams,
-      remainingGrams: remainingGrams,
-      updateRemainingStock: updateRemainingStock,
-      updateOrigin: false,
-      originComponents: components,
-    );
-    if (freezeReminder != null &&
-        (inventoryLotId != null || createInventoryLot)) {
-      final lotId = inventoryLotId ?? (await _records.coffeeLots(id)).single.id;
-      await (database.update(database.coffeeLots)
-            ..where((l) => l.coffeeId.equals(id) & l.id.equals(lotId)))
-          .write(CoffeeLotsCompanion(freezeReminder: Value(freezeReminder)));
-    }
-    if (isDecaf != null) {
-      await setCoffeeExtras(id, isDecaf: isDecaf, shopUrl: shopUrl);
-    }
-    if (photos != null) await _photos.setCoffeePhotos(id, photos);
-  });
 
   Future<void> _replaceCoffeeComponents(
     String coffeeId,
@@ -660,8 +469,10 @@ class CoffeeRepository with _CoffeeBagWriter {
   Future<String> createCoffeeFromCard(
     SharedBean bean, {
     List<String>? photos,
-  }) => database.transaction(() async {
-    final id = await createCoffeeWithComponents(
+  }) async => (await insertCoffee(
+    CoffeeEntryInput(
+      isDecaf: bean.decaf,
+      shopUrl: bean.shopUrl,
       name: bean.name,
       photos: photos,
       roaster: bean.roaster,
@@ -684,10 +495,8 @@ class CoffeeRepository with _CoffeeBagWriter {
       paidPriceCents: bean.priceCents,
       roastLevel: bean.roastLevel,
       flavorProfile: bean.flavorProfile,
-    );
-    await setCoffeeExtras(id, isDecaf: bean.decaf, shopUrl: bean.shopUrl);
-    return id;
-  });
+    ),
+  )).id;
 
   /// Whether the coffee is decaf, and its shop page; blank clears it.
   Future<void> setCoffeeExtras(

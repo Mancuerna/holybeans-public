@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/data/repositories/brew_commands.dart';
 import 'package:holybeans/data/repositories/brew_stock_ledger.dart';
 import 'package:holybeans/data/repositories/brew_writer.dart';
 import 'package:holybeans/data/repositories/catalog_validation.dart';
@@ -12,16 +13,14 @@ import 'package:holybeans/data/repositories/stock.dart';
 import 'package:holybeans/data/services/meticulous_client.dart';
 import 'package:holybeans/data/services/meticulous_free_pour.dart';
 import 'package:holybeans/domain/brew_input.dart';
-import 'package:holybeans/domain/brew_pours.dart';
 import 'package:holybeans/domain/brew_ratio.dart';
-import 'package:holybeans/domain/frozen_brew.dart';
 import 'package:holybeans/domain/gaggimate/shot.dart';
 import 'package:holybeans/domain/profile_suggestions.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 import 'package:uuid/uuid.dart';
 
 /// Brew commands coordinate catalog resolution, stock and recorded details.
-class BrewRepository {
+class BrewRepository with BrewCommands {
   BrewRepository(
     this.database,
     this._photos,
@@ -53,140 +52,7 @@ class BrewRepository {
     ]);
   }
 
-  Future<String> createBrew({
-    required String coffeeId,
-    required String methodName,
-    String? lotId,
-    String? methodId,
-    String? grinderName,
-    String? grinderId,
-    String? waterProfileId,
-    bool isPreGround = false,
-    String? grindSetting,
-    List<String>? methodToolIds,
-    double? doseGrams,
-    FrozenBrewSource? frozenSource,
-    double? waterGrams,
-    double? beverageGrams,
-    int? timeSeconds,
-    double? temperatureC,
-    double? tdsPercent,
-    double? brix,
-    double? brixFactor,
-    int? grindRpm,
-    int? feederRpm,
-    double? pressureBar,
-    int? preinfusionSeconds,
-    int? bloomSeconds,
-    BrewPours? pours,
-    int? firstDripSeconds,
-    double? rating,
-    String? notes,
-    String? profileName,
-    DateTime? brewedAt,
-  }) => saveBrew(
-    coffeeId: coffeeId,
-    methodName: methodName,
-    lotId: lotId,
-    methodId: methodId,
-    grinderName: grinderName,
-    grinderId: grinderId,
-    waterProfileId: waterProfileId,
-    isPreGround: isPreGround,
-    grindSetting: grindSetting,
-    methodToolIds: methodToolIds,
-    doseGrams: doseGrams,
-    frozenSource: frozenSource,
-    waterGrams: waterGrams,
-    beverageGrams: beverageGrams,
-    timeSeconds: timeSeconds,
-    temperatureC: temperatureC,
-    tdsPercent: tdsPercent,
-    brix: brix,
-    brixFactor: brixFactor,
-    grindRpm: grindRpm,
-    feederRpm: feederRpm,
-    pressureBar: pressureBar,
-    preinfusionSeconds: preinfusionSeconds,
-    bloomSeconds: bloomSeconds,
-    pours: pours,
-    firstDripSeconds: firstDripSeconds,
-    rating: rating,
-    notes: notes,
-    profileName: profileName,
-    brewedAt: brewedAt,
-  );
-
-  /// Creates or updates a brew and adjusts the selected bag in one transaction.
-  /// Unknown bag weights remain unknown; archiving preserves consumption.
-  Future<String> saveBrew({
-    String? id,
-    required String coffeeId,
-    required String methodName,
-    String? lotId,
-    String? methodId,
-    String? grinderName,
-    String? grinderId,
-    String? waterProfileId,
-    bool isPreGround = false,
-    String? grindSetting,
-    List<String>? methodToolIds,
-    double? doseGrams,
-    FrozenBrewSource? frozenSource,
-    double? waterGrams,
-    double? beverageGrams,
-    int? timeSeconds,
-    double? temperatureC,
-    double? tdsPercent,
-    double? brix,
-    double? brixFactor,
-    int? grindRpm,
-    int? feederRpm,
-    double? pressureBar,
-    int? preinfusionSeconds,
-    int? bloomSeconds,
-    BrewPours? pours,
-    int? firstDripSeconds,
-    double? rating,
-    String? notes,
-    String? profileName,
-    DateTime? brewedAt,
-  }) async => (await saveBrewWithOutcome(
-    BrewInput(
-      coffeeId: coffeeId,
-      methodName: methodName,
-      lotId: lotId,
-      methodId: methodId,
-      grinderName: grinderName,
-      grinderId: grinderId,
-      waterProfileId: waterProfileId,
-      isPreGround: isPreGround,
-      grindSetting: grindSetting,
-      methodToolIds: methodToolIds,
-      doseGrams: doseGrams,
-      frozenSource: frozenSource,
-      waterGrams: waterGrams,
-      beverageGrams: beverageGrams,
-      timeSeconds: timeSeconds,
-      temperatureC: temperatureC,
-      tdsPercent: tdsPercent,
-      brix: brix,
-      brixFactor: brixFactor,
-      grindRpm: grindRpm,
-      feederRpm: feederRpm,
-      pressureBar: pressureBar,
-      preinfusionSeconds: preinfusionSeconds,
-      bloomSeconds: bloomSeconds,
-      pours: pours,
-      firstDripSeconds: firstDripSeconds,
-      rating: rating,
-      notes: notes,
-      profileName: profileName,
-      brewedAt: brewedAt,
-    ),
-    id: id,
-  )).id;
-
+  @override
   Future<BrewSaveOutcome> saveBrewWithOutcome(
     BrewInput input, {
     String? id,

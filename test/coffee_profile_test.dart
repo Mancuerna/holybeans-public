@@ -29,6 +29,86 @@ void main() {
   });
 
   test(
+    'typed writes and named arguments share inventory and editor data',
+    () async {
+      const first = '00000000-0000-4000-8000-000000000001.jpg';
+      const next = '00000000-0000-4000-8000-000000000002.jpg';
+      final entry = await repository.insertCoffee(
+        const CoffeeEntryInput(
+          name: 'Blend',
+          roaster: 'R',
+          components: [CoffeeComponentInput(country: 'Kenya')],
+          initialGrams: 250,
+          freeze: FreezeRequest(grams: 100, frozenDate: '2026-10-19'),
+          photos: [first],
+          freezeReminder: true,
+        ),
+      );
+      final before = await repository.coffees.editorData(entry.id);
+      expect(before.photos, [first]);
+      expect(before.lots.single.freezeReminder, isTrue);
+      expect(before.lots.single.remainingGrams, 150);
+      final lot = before.lots.single.id;
+      final brew = await repository.brews.createBrew(
+        coffeeId: entry.id,
+        methodName: 'V60',
+        lotId: lot,
+        doseGrams: 18,
+      );
+      await repository.editCoffee(
+        CoffeeProfileEdit(
+          id: entry.id,
+          name: 'Updated',
+          roaster: 'R',
+          paidPriceCents: 1000,
+          photos: const [next],
+          components: [
+            CoffeeComponentInput(
+              id: before.components.single.id,
+              country: 'Kenya',
+              region: 'Nyeri',
+            ),
+          ],
+        ),
+      );
+      final after = await repository.coffees.editorData(entry.id);
+      expect(after.components.single.id, before.components.single.id);
+      expect(after.components.single.region, 'Nyeri');
+      expect(after.photos, [next]);
+      expect(after.lots.single.id, lot);
+      expect(after.lots.single.remainingGrams, 132);
+      expect(
+        (await repository.frozenPortionsForLot(lot)).single.remainingGrams,
+        100,
+      );
+      await repository.deleteBrew(brew);
+      expect((await repository.coffeeLot(lot))!.remainingGrams, 150);
+    },
+  );
+
+  test(
+    'an invalid photo rolls back the coffee, lot and frozen stock',
+    () async {
+      await expectLater(
+        repository.insertCoffee(
+          const CoffeeEntryInput(
+            name: 'Blend',
+            roaster: 'R',
+            components: [],
+            initialGrams: 250,
+            freeze: FreezeRequest(grams: 100, frozenDate: '2026-10-19'),
+            photos: ['invalid.jpg'],
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(await repository.records.allCoffees(), isEmpty);
+      expect(await repository.records.allLots(), isEmpty);
+      expect(await repository.watchFrozenPortions().first, isEmpty);
+    },
+  );
+
+  test(
     'brew and coffee ratings accept half steps from zero to ten only',
     () async {
       final coffeeId = await repository.createCoffee(

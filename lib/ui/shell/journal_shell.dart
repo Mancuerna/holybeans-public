@@ -324,15 +324,9 @@ class _JournalShellState extends State<JournalShell>
 
   @override
   Future<void> addCoffee([Coffee? existing]) async {
-    final components = existing == null
-        ? <CoffeeComponent>[]
-        : await repository.coffeeComponents(existing.id);
-    final lots = existing == null
-        ? <CoffeeLot>[]
-        : await repository.coffeeLots(existing.id);
-    final savedPhotos = existing == null
-        ? const <String>[]
-        : await repository.coffeePhotos(existing.id);
+    final data = existing == null
+        ? null
+        : await repository.coffees.editorData(existing.id);
     if (!mounted) return;
     // The form returns true, or the frozen portion's label when the new
     // coffee went straight into the freezer.
@@ -341,10 +335,10 @@ class _JournalShellState extends State<JournalShell>
       CoffeeForm(
         repository: repository,
         existing: existing,
-        components: components,
-        lots: lots,
+        components: data?.components ?? const [],
+        lots: data?.lots ?? const [],
         photos: services.photos,
-        savedPhotos: savedPhotos,
+        savedPhotos: data?.photos ?? const [],
       ),
     );
     if (saved is String && mounted) {

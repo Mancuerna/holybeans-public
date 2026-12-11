@@ -66,6 +66,19 @@ class CoffeeComponentInput {
   /// When it was harvested, as written ("2025", "Jan 2025").
   final String? harvest;
 
+  bool get hasOrigin =>
+      altitudeMeters != null ||
+      altitudeMaxMeters != null ||
+      [
+        country,
+        region,
+        farm,
+        producer,
+        variety,
+        process,
+        harvest,
+      ].any((value) => trimOrNull(value) != null);
+
   CoffeeComponentInput _normalized() {
     final clean = CoffeeComponentInput(
       id: trimOrNull(id),
@@ -85,16 +98,7 @@ class CoffeeComponentInput {
     if (!validAltitudeRange(clean.altitudeMeters, clean.altitudeMaxMeters)) {
       throw ArgumentError('Invalid altitude range');
     }
-    if ([
-      clean.country,
-      clean.region,
-      clean.farm,
-      clean.producer,
-      clean.variety,
-      clean.process,
-      clean.altitudeMeters?.toString(),
-      clean.harvest,
-    ].every((value) => value == null)) {
+    if (!clean.hasOrigin) {
       throw ArgumentError('Each coffee component must contain origin data');
     }
     return clean;
@@ -264,3 +268,99 @@ List<CoffeeComponentInput> normalizeCoffeeComponents(
 }
 
 bool brewAdjustsStock(Brew brew) => brew.stockReviewPending != true;
+
+typedef CoffeeEntryResult = ({String id, String? frozenLabel});
+
+/// Profile and first purchase, optionally with photos and a frozen portion.
+class CoffeeEntryInput {
+  const CoffeeEntryInput({
+    required this.name,
+    required this.roaster,
+    required this.components,
+    this.roastDate,
+    this.initialGrams,
+    this.paidPriceCents,
+    this.notes,
+    this.roastLevel,
+    this.flavorProfile,
+    this.restDays,
+    this.freeze,
+    this.isDecaf = false,
+    this.shopUrl,
+    this.photos,
+    this.freezeReminder,
+  });
+
+  final String name;
+  final String roaster;
+  final List<CoffeeComponentInput> components;
+  final String? roastDate;
+  final double? initialGrams;
+  final int? paidPriceCents;
+  final String? notes;
+  final String? roastLevel;
+  final String? flavorProfile;
+  final int? restDays;
+  final FreezeRequest? freeze;
+  final bool isDecaf;
+  final String? shopUrl;
+  final List<String>? photos;
+  final bool? freezeReminder;
+}
+
+/// Null components leave the blend alone unless a single origin is supplied.
+/// An empty list clears it. Update flags distinguish clearing a value from
+/// keeping the old value.
+class CoffeeProfileEdit {
+  const CoffeeProfileEdit({
+    required this.id,
+    required this.name,
+    required this.roaster,
+    required this.paidPriceCents,
+    this.components,
+    this.notes,
+    this.roastLevel,
+    this.updateRoastLevel = false,
+    this.flavorProfile,
+    this.restDays,
+    this.updateFlavorProfile = false,
+    this.updateRestDays = false,
+    this.inventoryLotId,
+    this.createInventoryLot = false,
+    this.roastDate,
+    this.initialGrams,
+    this.remainingGrams,
+    this.updateRemainingStock = false,
+    this.isDecaf,
+    this.shopUrl,
+    this.photos,
+    this.freezeReminder,
+    this.origin,
+    this.updateOrigin = true,
+  });
+
+  final String id;
+  final String name;
+  final String roaster;
+  final int? paidPriceCents;
+  final List<CoffeeComponentInput>? components;
+  final String? notes;
+  final String? roastLevel;
+  final bool updateRoastLevel;
+  final String? flavorProfile;
+  final int? restDays;
+  final bool updateFlavorProfile;
+  final bool updateRestDays;
+  final String? inventoryLotId;
+  final bool createInventoryLot;
+  final String? roastDate;
+  final double? initialGrams;
+  final double? remainingGrams;
+  final bool updateRemainingStock;
+  final bool? isDecaf;
+  final String? shopUrl;
+  final List<String>? photos;
+  final bool? freezeReminder;
+  final CoffeeComponentInput? origin;
+  final bool updateOrigin;
+}
