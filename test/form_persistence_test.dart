@@ -59,6 +59,10 @@ class _FailWriteOnce extends QueryInterceptor {
 class _FailCleanup extends PhotoStore {
   _FailCleanup() : super(Directory.systemTemp);
   @override
+  Future<String> add(Uint8List bytes) async =>
+      '11111111-1111-1111-1111-111111111111.jpg';
+
+  @override
   Future<void> delete(String? name) async =>
       throw const FileSystemException('Cleanup failure');
 }
@@ -318,6 +322,28 @@ void main() {
       expect(await model.save(), isNull);
       expect(await db.select(db.brews).get(), hasLength(1));
       expect((await repository.coffeeLots(coffee)).single.remainingGrams, 85);
+    },
+  );
+
+  test(
+    'a failed cover cleanup preserves the original save error and retry',
+    () async {
+      final model = CoffeeFormModel(
+        repository: repository,
+        photoStore: _FailCleanup(),
+      );
+      addTearDown(model.dispose);
+      model.name.text = 'Coffee';
+      model.selectedRoastDate = DateTime(2026, 1, 7);
+      fault.table = 'coffee_photos';
+      await expectLater(
+        model.save(const [], cover: Uint8List(1)),
+        throwsStateError,
+      );
+      expect(await repository.allCoffees(), isEmpty);
+      expect(model.photos.locked, isFalse);
+      await model.save(const []);
+      expect((await repository.allLots()).single.roastDate, '2026-01-07');
     },
   );
 
