@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:holybeans/domain/axis_ticks.dart';
+import 'package:holybeans/domain/brew_comparison.dart';
 import 'package:holybeans/domain/comparison_timeline.dart';
+import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:intl/intl.dart' show NumberFormat;
@@ -90,9 +92,30 @@ class ComparisonPlotPainter extends CustomPainter {
     required this.grid,
     required this.textColor,
     required this.locale,
-  }) : first = List.of(first),
+  }) : elapsedSeries = null,
+       first = List.of(first),
        second = List.of(second);
 
+  ComparisonPlotPainter.elapsed({
+    required ComparisonCurve? a,
+    required ComparisonCurve? b,
+    required CurveSeries series,
+    required double durationMs,
+    required this.cursorMs,
+    required this.colorA,
+    required this.colorB,
+    required this.grid,
+    required this.textColor,
+    required this.locale,
+  }) : minMs = 0,
+       maxMs = durationMs,
+       elapsedSeries = series,
+       first = a?.samples(series) ?? [],
+       second = b?.samples(series) ?? [];
+
+  /// Elapsed plots use clock labels and clip isolated scale knocks.
+  /// Aligned plots preserve negative time and the full measured range.
+  final CurveSeries? elapsedSeries;
   final List<ComparisonPoint> first;
   final List<ComparisonPoint> second;
   final double minMs;
@@ -104,18 +127,26 @@ class ComparisonPlotPainter extends CustomPainter {
   final Color textColor;
   final String locale;
 
+  ({double low, double high}) get valueRange {
+    final samples = first.followedBy(second);
+    if (elapsedSeries != null) {
+      return robustRange([for (final p in samples) p.value]);
+    }
+    var low = 0.0;
+    var high = 0.0;
+    for (final p in samples) {
+      low = math.min(low, p.value);
+      high = math.max(high, p.value);
+    }
+    return (low: low, high: high);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final area = Rect.fromLTRB(44, 12, size.width - 8, size.height - 30);
-    final samples = first.followedBy(second);
-    final lowest = samples.fold<double>(
-      0,
-      (min, point) => math.min(min, point.value),
-    );
-    final highest = math.max(
-      lowest + 1,
-      samples.fold<double>(0, (max, point) => math.max(max, point.value)),
-    );
+    final range = valueRange;
+    final lowest = math.min(0.0, range.low);
+    final highest = math.max(lowest + 1, math.max(0.0, range.high));
     final ticks = lowest < 0 ? rangeTicks(lowest, highest) : axisTicks(highest);
     final minY = lowest < 0 ? lowest : 0.0;
     final maxY = lowest < 0 ? highest : ticks.last;
@@ -140,23 +171,25 @@ class ComparisonPlotPainter extends CustomPainter {
       canvas.drawLine(Offset(area.left, y), Offset(area.right, y), axis);
       label(number.format(tick), Offset(0, y - 6));
     }
-    for (final seconds in rangeTicks(minMs / 1000, maxMs / 1000)) {
+    final elapsed = elapsedSeries != null;
+    final times = elapsed
+        ? timeTicks(maxMs / 1000)
+        : rangeTicks(minMs / 1000, maxMs / 1000);
+    for (final seconds in times) {
       final x =
           area.left + area.width * (seconds * 1000 - minMs) / (maxMs - minMs);
       label(
-        formatTimeTick(seconds, number),
+        elapsed
+            ? formatDuration(seconds.round())
+            : formatTimeTick(seconds, number),
         Offset((x - 12).clamp(0, size.width - 30), area.bottom + 8),
       );
     }
-    Offset position(({int timeMs, double value}) p) => Offset(
+    Offset position(ComparisonPoint p) => Offset(
       area.left + area.width * (p.timeMs - minMs) / (maxMs - minMs),
       area.bottom - area.height * (p.value - minY) / (maxY - minY),
     );
-    void draw(
-      List<({int timeMs, double value})> points,
-      Color color,
-      bool dashed,
-    ) {
+    void draw(List<ComparisonPoint> points, Color color, bool dashed) {
       if (points.isEmpty) return;
       final path = Path()
         ..moveTo(position(points.first).dx, position(points.first).dy);
@@ -201,6 +234,7 @@ class ComparisonPlotPainter extends CustomPainter {
   bool shouldRepaint(ComparisonPlotPainter old) =>
       !listEquals(old.first, first) ||
       !listEquals(old.second, second) ||
+      old.elapsedSeries != elapsedSeries ||
       old.minMs != minMs ||
       old.maxMs != maxMs ||
       old.cursorMs != cursorMs ||

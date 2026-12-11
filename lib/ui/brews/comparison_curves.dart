@@ -1,16 +1,14 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
-import 'package:holybeans/domain/axis_ticks.dart';
 import 'package:holybeans/domain/brew_comparison.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/comparison_playback.dart';
+import 'package:holybeans/ui/brews/comparison_plot.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/core/regional_numbers.dart';
-import 'package:intl/intl.dart' show NumberFormat;
 
 class ComparisonCurves extends StatefulWidget {
   const ComparisonCurves({super.key, required this.a, required this.b});
@@ -103,7 +101,7 @@ class _ComparisonCurvesState extends State<ComparisonCurves>
         child: ValueListenableBuilder(
           valueListenable: cursor,
           builder: (_, timeMs, _) => CustomPaint(
-            painter: _ComparisonPainter(
+            painter: ComparisonPlotPainter.elapsed(
               a: first,
               b: second,
               series: series,
@@ -211,134 +209,4 @@ class _ComparisonCurvesState extends State<ComparisonCurves>
       ],
     );
   }
-}
-
-class _ComparisonPainter extends CustomPainter {
-  _ComparisonPainter({
-    required ComparisonCurve? a,
-    required ComparisonCurve? b,
-    required this.series,
-    required this.durationMs,
-    required this.cursorMs,
-    required this.colorA,
-    required this.colorB,
-    required this.grid,
-    required this.textColor,
-    required this.locale,
-  }) : first = a?.samples(series) ?? [],
-       second = b?.samples(series) ?? [];
-
-  final List<({int timeMs, double value})> first;
-  final List<({int timeMs, double value})> second;
-  final CurveSeries series;
-  final double durationMs;
-  final double cursorMs;
-  final Color colorA;
-  final Color colorB;
-  final Color grid;
-  final Color textColor;
-  final String locale;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final area = Rect.fromLTRB(44, 12, size.width - 8, size.height - 30);
-    final samples = [...first, ...second];
-    // Isolated spikes, like a knock on the scale, are clipped instead of
-    // squashing both brews.
-    final range = robustRange([for (final point in samples) point.value]);
-    final lowest = math.min(0.0, range.low);
-    final highest = math.max(lowest + 1, math.max(0.0, range.high));
-    // Round values and clock times, as on the espresso comparison.
-    final ticks = lowest < 0 ? rangeTicks(lowest, highest) : axisTicks(highest);
-    final minY = lowest < 0 ? lowest : 0.0;
-    final maxY = lowest < 0 ? highest : ticks.last;
-    final number = NumberFormat('0.#', locale)..turnOffGrouping();
-    void label(String text, Offset offset) {
-      final painter = TextPainter(
-        text: TextSpan(
-          text: text,
-          style: TextStyle(color: textColor, fontSize: 11),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      painter.paint(canvas, offset);
-      painter.dispose();
-    }
-
-    final axis = Paint()
-      ..color = grid
-      ..strokeWidth = 1;
-    for (final tick in ticks) {
-      final y = area.bottom - area.height * (tick - minY) / (maxY - minY);
-      canvas.drawLine(Offset(area.left, y), Offset(area.right, y), axis);
-      label(number.format(tick), Offset(0, y - 6));
-    }
-    for (final seconds in timeTicks(durationMs / 1000)) {
-      final x = area.left + area.width * seconds * 1000 / durationMs;
-      label(
-        formatDuration(seconds.round()),
-        Offset((x - 12).clamp(0, size.width - 30), area.bottom + 8),
-      );
-    }
-    Offset position(({int timeMs, double value}) p) => Offset(
-      area.left + area.width * p.timeMs / durationMs,
-      area.bottom - area.height * (p.value - minY) / (maxY - minY),
-    );
-    void draw(
-      List<({int timeMs, double value})> points,
-      Color color,
-      bool dashed,
-    ) {
-      if (points.isEmpty) return;
-      final path = Path()
-        ..moveTo(position(points.first).dx, position(points.first).dy);
-      for (final point in points.skip(1)) {
-        final p = position(point);
-        path.lineTo(p.dx, p.dy);
-      }
-      final paint = Paint()
-        ..color = color
-        ..strokeWidth = 2
-        ..style = PaintingStyle.stroke;
-      if (dashed) {
-        for (final metric in path.computeMetrics()) {
-          for (var distance = 0.0; distance < metric.length; distance += 10) {
-            canvas.drawPath(
-              metric.extractPath(
-                distance,
-                math.min(distance + 6, metric.length),
-              ),
-              paint,
-            );
-          }
-        }
-      } else {
-        canvas.drawPath(path, paint);
-      }
-      if (points.length == 1) {
-        canvas.drawCircle(position(points.single), 3, Paint()..color = color);
-      }
-    }
-
-    canvas.save();
-    canvas.clipRect(area.inflate(2));
-    draw(first, colorA, false);
-    draw(second, colorB, true);
-    final x = area.left + area.width * cursorMs / durationMs;
-    canvas.drawLine(Offset(x, area.top), Offset(x, area.bottom), axis);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_ComparisonPainter old) =>
-      !listEquals(old.first, first) ||
-      !listEquals(old.second, second) ||
-      old.series != series ||
-      old.durationMs != durationMs ||
-      old.cursorMs != cursorMs ||
-      old.colorA != colorA ||
-      old.colorB != colorB ||
-      old.grid != grid ||
-      old.textColor != textColor ||
-      old.locale != locale;
 }

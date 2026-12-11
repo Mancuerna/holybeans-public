@@ -18,6 +18,44 @@ ComparisonCurve _curve(double end) => ComparisonCurve(
 );
 
 void main() {
+  test('only elapsed plots clip knocks and both retain negative weights', () {
+    final curve = ComparisonCurve(
+      ShotCurve(
+        timesMs: List.generate(101, (i) => i * 100),
+        weight: [-2, -2, ...List.filled(98, 8.0), 999],
+        flow: [],
+      ),
+      'g/s',
+    );
+    final elapsed = ComparisonPlotPainter.elapsed(
+      a: curve,
+      b: null,
+      series: CurveSeries.weight,
+      durationMs: 10000,
+      cursorMs: 0,
+      colorA: Colors.red,
+      colorB: Colors.blue,
+      grid: Colors.grey,
+      textColor: Colors.black,
+      locale: 'en',
+    );
+    final aligned = ComparisonPlotPainter(
+      first: elapsed.first,
+      second: [],
+      minMs: -500,
+      maxMs: 9500,
+      cursorMs: 0,
+      colorA: Colors.red,
+      colorB: Colors.blue,
+      grid: Colors.grey,
+      textColor: Colors.black,
+      locale: 'en',
+    );
+    expect(elapsed.valueRange, (low: -2.0, high: 8.0));
+    expect(aligned.valueRange, (low: -2.0, high: 999.0));
+    expect(curve.curve.weight.last, 999);
+  });
+
   for (final filter in [true, false]) {
     testWidgets(
       '${filter ? 'filter' : 'espresso'} retains equivalent comparison paints',
