@@ -68,6 +68,7 @@ import 'package:holybeans/ui/settings/pours_from_curves.dart';
 import 'package:holybeans/ui/settings/settings_page.dart';
 import 'package:holybeans/ui/shell/floating_button_state.dart';
 import 'package:holybeans/ui/shell/freeze_reminder_sync.dart';
+import 'package:holybeans/ui/shell/incoming_navigation.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
 import 'package:holybeans/ui/shell/journal_app_bar.dart';
 import 'package:holybeans/ui/shell/journal_navigation_bar.dart';
@@ -217,28 +218,23 @@ class _JournalShellState extends State<JournalShell>
     backupCenter.start();
     surfaces.start();
     if (services.incoming case final incoming?) {
-      _arrivals = incoming.arrivals.listen(_receiveCard);
-      unawaited(
-        incoming.takeLaunch().then((text) {
-          if (text != null && text.trim().isNotEmpty) {
-            unawaited(_receiveCard(text));
-          }
-        }),
+      _incoming = IncomingNavigation(
+        arrivals: incoming.arrivals,
+        takeLaunch: incoming.takeLaunch,
+        journal: journal,
+        ready: () => !journal.loading && !journal.hasError,
+        open: _receiveCard,
       );
     }
   }
 
   YearReviewReminderSync? _yearReviewSync;
   FreezeReminderSync? _freezeSync;
-  StreamSubscription<String>? _arrivals;
+  IncomingNavigation? _incoming;
 
   /// Imports a card that reached the app, once the journal has loaded so
   /// that a coffee already there is recognised.
   Future<void> _receiveCard(String text) async {
-    while (journal.loading) {
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      if (!mounted) return;
-    }
     if (!mounted) return;
     if (AppShortcut.fromLink(text) case final shortcut?) {
       await runAppShortcut(
@@ -309,7 +305,7 @@ class _JournalShellState extends State<JournalShell>
   @override
   void dispose() {
     historyFilters.dispose();
-    unawaited(_arrivals?.cancel());
+    _incoming?.dispose();
     _stopReminders();
     journal.dispose();
     backupCenter.dispose();
