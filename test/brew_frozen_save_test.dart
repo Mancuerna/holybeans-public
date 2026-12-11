@@ -83,49 +83,66 @@ void main() {
       },
     );
   }
-  test('cancel and double save leave all frozen coffee untouched', () async {
-    final db = memoryDatabase();
-    final repo = JournalRepository(db);
-    final coffee = await repo.createCoffeeWithComponents(
-      name: 'Frozen',
-      roaster: 'R',
-      components: const [],
-      initialGrams: 900,
-      freeze: const FreezeRequest(grams: 900, frozenDate: '2026-10-19'),
-    );
-    final lot = (await repo.coffeeLots(coffee)).single.id;
-    final method = await repo.createMethod(name: 'V60', category: 'pourover');
-    final model = BrewFormModel(
-      services: AppServices.forJournal(
-        repo,
-        parameterSettings: BrewParameterSettings(db),
-      ),
+  for (final change in ['cancel', 'lot', 'dose']) {
+    test(
+      'a second save and $change during selection preserve both balances',
+      () async {
+        final db = memoryDatabase();
+        final repo = JournalRepository(db);
+        final coffee = await repo.createCoffeeWithComponents(
+          name: 'Frozen',
+          roaster: 'R',
+          components: const [],
+          initialGrams: 900,
+          freeze: const FreezeRequest(grams: 900, frozenDate: '2026-10-19'),
+        );
+        final lot = (await repo.coffeeLots(coffee)).single.id;
+        final method = await repo.createMethod(
+          name: 'V60',
+          category: 'pourover',
+        );
+        final model = BrewFormModel(
+          services: AppServices.forJournal(
+            repo,
+            parameterSettings: BrewParameterSettings(db),
+          ),
 
-      coffees: await repo.allCoffees(),
-      initialCoffeeId: coffee,
-      initialMethodId: method,
-      initialDoseGrams: 18,
+          coffees: await repo.allCoffees(),
+          initialCoffeeId: coffee,
+          initialMethodId: method,
+          initialDoseGrams: 18,
+        );
+        try {
+          await ready(model);
+          final entered = Completer<void>();
+          final response = Completer<FrozenPortion?>();
+          final saving = model.save(
+            chooseFrozen: (_, _) {
+              entered.complete();
+              return response.future;
+            },
+          );
+          await entered.future;
+          expect(await model.save(), isNull);
+          if (change == 'lot') model.lotId = null;
+          if (change == 'dose') model.draft.dose.text = '20';
+          response.complete(
+            change == 'cancel'
+                ? null
+                : (await repo.frozenPortionsForLot(lot)).single,
+          );
+          expect(await saving, isNull);
+          expect(await repo.allBrews(), isEmpty);
+          expect(
+            (await repo.frozenPortionsForLot(lot)).single.remainingGrams,
+            900,
+          );
+          expect((await repo.coffeeLot(lot))!.remainingGrams, 0);
+        } finally {
+          model.dispose();
+          await db.close();
+        }
+      },
     );
-    try {
-      await ready(model);
-      final entered = Completer<void>();
-      final response = Completer<FrozenPortion?>();
-      final saving = model.save(
-        chooseFrozen: (_, _) {
-          entered.complete();
-          return response.future;
-        },
-      );
-      await entered.future;
-      expect(await model.save(), isNull);
-      response.complete(null);
-      expect(await saving, isNull);
-      expect(await repo.allBrews(), isEmpty);
-      expect((await repo.frozenPortionsForLot(lot)).single.remainingGrams, 900);
-      expect((await repo.coffeeLot(lot))!.remainingGrams, 0);
-    } finally {
-      model.dispose();
-      await db.close();
-    }
-  });
+  }
 }

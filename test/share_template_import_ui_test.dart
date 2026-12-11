@@ -70,9 +70,6 @@ void main() {
               ? '☕ 0:28 / 1:2'
               : '☕ 3:00 / 1:16',
         );
-        await tester.tap(find.text('Cancel').last);
-        await tester.pumpAndSettle();
-        expect((await settings.load()).toJson(), before);
         await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
           'holybeans/incoming',
           const StandardMethodCodec().encodeMethodCall(
@@ -81,6 +78,14 @@ void main() {
           (_) {},
         );
         await tester.pumpAndSettle();
+        expect(
+          find.byType(ShareTemplateEditor, skipOffstage: false),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Cancel').last);
+        await tester.pumpAndSettle();
+        expect((await settings.load()).toJson(), before);
+        expect(find.byType(ShareTemplateEditor), findsOneWidget);
         await tester.tap(find.text('Save').last);
         await tester.pumpAndSettle();
         expect(find.byType(ShareTemplatesPage), findsOneWidget);

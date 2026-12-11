@@ -23,6 +23,7 @@ abstract interface class ExportFolder {
   Future<List<FolderFile>> list(String uri);
 
   Future<Uint8List> read(FolderFile file);
+  Future<void> copyTo(FolderFile file, String path);
 }
 
 /// [ExportFolder] backed by MainActivity's "holybeans/import-folder"
@@ -48,6 +49,10 @@ class AndroidExportFolder implements ExportFolder {
         size: (entry['size'] as int?) ?? 0,
       ),
   ];
+
+  @override
+  Future<void> copyTo(FolderFile file, String path) => _channel
+      .invokeMethod<void>('copyDocument', {'uri': file.uri, 'path': path});
 
   @override
   Future<Uint8List> read(FolderFile file) async =>

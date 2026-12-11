@@ -6,6 +6,7 @@ import 'package:holybeans/data/repositories/equipment_repository.dart';
 import 'package:holybeans/data/repositories/freezer_repository.dart';
 import 'package:holybeans/data/repositories/journal_inputs.dart';
 import 'package:holybeans/data/repositories/journal_record_queries.dart';
+import 'package:holybeans/domain/brew_input.dart';
 import 'package:holybeans/domain/cupping.dart';
 import 'package:holybeans/domain/frozen_brew.dart';
 import 'package:holybeans/domain/journal_codes.dart';
@@ -229,30 +230,32 @@ class CuppingRepository {
         final ids = <String>[];
         for (var position = 0; position < snapshot.cups.length; position++) {
           final cup = snapshot.cups[position];
-          final brewId = await _brew.createBrew(
-            coffeeId: cup.coffeeId!,
-            lotId: cup.lotId,
-            methodId: method.id,
-            methodName: method.name,
-            grinderId: snapshot.grinderFor(cup),
-            grindSetting: snapshot.settingFor(cup),
-            waterProfileId: snapshot.waterFor(cup),
-            doseGrams: snapshot.dose,
-            waterGrams: snapshot.water,
-            temperatureC: snapshot.temperature,
-            rating: cup.rating,
-            notes: cup.notes,
-            brewedAt: DateTime.fromMillisecondsSinceEpoch(
-              snapshot.startedAtMs!,
+          final brewId = (await _brew.saveBrewWithOutcome(
+            BrewInput(
+              coffeeId: cup.coffeeId!,
+              lotId: cup.lotId,
+              methodId: method.id,
+              methodName: method.name,
+              grinderId: snapshot.grinderFor(cup),
+              grindSetting: snapshot.settingFor(cup),
+              waterProfileId: snapshot.waterFor(cup),
+              doseGrams: snapshot.dose,
+              waterGrams: snapshot.water,
+              temperatureC: snapshot.temperature,
+              rating: cup.rating,
+              notes: cup.notes,
+              brewedAt: DateTime.fromMillisecondsSinceEpoch(
+                snapshot.startedAtMs!,
+              ),
+              frozenSource: cup.frozenPortionId == null
+                  ? null
+                  : FrozenBrewSource(
+                      portionId: cup.frozenPortionId!,
+                      lotId: cup.lotId!,
+                      grams: snapshot.dose,
+                    ),
             ),
-            frozenSource: cup.frozenPortionId == null
-                ? null
-                : FrozenBrewSource(
-                    portionId: cup.frozenPortionId!,
-                    lotId: cup.lotId!,
-                    grams: snapshot.dose,
-                  ),
-          );
+          )).id;
           // The session clock is not an extraction duration.
           await _brew.rateBrew(
             brewId,

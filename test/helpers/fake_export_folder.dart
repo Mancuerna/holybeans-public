@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:holybeans/data/services/export_folder.dart';
@@ -20,6 +21,11 @@ class FakeExportFolder implements ExportFolder {
     for (final MapEntry(key: path, value: bytes) in files.entries)
       FolderFile(path: path, uri: 'content://$path', size: bytes.length),
   ];
+
+  @override
+  Future<void> copyTo(FolderFile file, String path) async {
+    await File(path).writeAsBytes(await read(file));
+  }
 
   @override
   Future<Uint8List> read(FolderFile file) async {

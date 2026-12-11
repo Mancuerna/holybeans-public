@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -274,6 +273,6 @@ class _UnreadableFolder extends FakeExportFolder {
 class _UnreadableZip extends XFile {
   _UnreadableZip() : super('/unused-extra.zip');
   @override
-  Future<Uint8List> readAsBytes() async =>
+  Future<void> saveTo(String path) async =>
       throw const FileSystemException('Synthetic import read failure');
 }

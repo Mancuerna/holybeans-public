@@ -111,6 +111,7 @@ void main() {
     addTearDown(() => folder.deleteSync(recursive: true));
     final repository = JournalRepository(database);
     final bytes = folderZip();
+    final file = File('${folder.path}/folder.zip')..writeAsBytesSync(bytes);
     final plan = await tester.runAsync(
       () async => planBeanconquerorImport(
         BeanconquerorArchive.read(bytes),
@@ -131,8 +132,8 @@ void main() {
                   repository: repository,
                   photos: PhotoStore(folder),
                   extra: ZipExtraFiles(
-                    bytes,
-                    BeanconquerorArchive.extraFileNames(bytes),
+                    file,
+                    BeanconquerorArchive.extraFileNames(file),
                   ),
                   pickFiles: () async => fail('nothing to pick'),
                 ),

@@ -1,12 +1,14 @@
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/bag_end_blends.dart';
 import 'package:holybeans/data/repositories/beanconqueror_repository.dart';
+import 'package:holybeans/data/repositories/brew_commands.dart';
 import 'package:holybeans/data/repositories/brew_recipe_context.dart';
 import 'package:holybeans/data/repositories/brew_recipe_queries.dart';
 import 'package:holybeans/data/repositories/brew_repository.dart';
 import 'package:holybeans/data/repositories/brew_stock_ledger.dart';
 import 'package:holybeans/data/repositories/brew_writer.dart';
 import 'package:holybeans/data/repositories/cafe_repository.dart';
+import 'package:holybeans/data/repositories/coffee_commands.dart';
 import 'package:holybeans/data/repositories/coffee_profile_writer.dart';
 import 'package:holybeans/data/repositories/coffee_repository.dart';
 import 'package:holybeans/data/repositories/cupping_repository.dart';
@@ -71,8 +73,34 @@ part 'journal_repository/stock_review.dart';
 part 'journal_repository/tools.dart';
 
 /// Composes journal aggregates and preserves the existing caller API.
-class JournalRepository {
+class JournalRepository with BrewCommands, CoffeeCommands {
   JournalRepository(this.database);
+
+  @override
+  Future<CoffeeEntryResult> insertCoffee(CoffeeEntryInput input) =>
+      coffees.insertCoffee(input);
+
+  @override
+  Future<void> editCoffee(CoffeeProfileEdit input) => coffees.editCoffee(input);
+
+  @override
+  Future<BrewSaveOutcome> saveBrewWithOutcome(
+    BrewInput input, {
+    String? id,
+    MeticulousShot? shot,
+    GaggimateShot? gaggimateShot,
+    MeticulousFreePour? freePour,
+    ShotCurve? curve,
+    List<String>? photos,
+  }) => brews.saveBrewWithOutcome(
+    input,
+    id: id,
+    shot: shot,
+    gaggimateShot: gaggimateShot,
+    freePour: freePour,
+    curve: curve,
+    photos: photos,
+  );
 
   late final blends = BagEndBlends(database, records, coffees);
   late final JournalRecordQueries records = JournalRecordQueries(database);

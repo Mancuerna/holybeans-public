@@ -14,37 +14,27 @@ class CoffeeProfileWriter {
   final Uuid _uuid = const Uuid();
 
   /// Rejects what the profile editor may not ask for, before any write.
-  void checkProfileEdit({
-    required int? paidPriceCents,
-    required String? roastLevel,
-    required bool checkRoastLevel,
-    required int? restDays,
-    required bool checkRestDays,
-    required int? altitudeMeters,
-    required int? altitudeMaxMeters,
-    required String? inventoryLotId,
-    required bool createInventoryLot,
-    required String? roastDate,
-    required double? initialGrams,
-    required double? remainingGrams,
-    required bool updateRemainingStock,
-  }) {
-    if (createInventoryLot && inventoryLotId != null) {
+  void checkProfileEdit(CoffeeProfileEdit input) {
+    final remainingGrams = input.remainingGrams;
+    if (input.createInventoryLot && input.inventoryLotId != null) {
       throw ArgumentError('A new lot cannot also identify an existing lot');
     }
-    validateCoffeePrice(paidPriceCents);
-    if (checkRoastLevel) validateRoastLevel(roastLevel);
-    if (checkRestDays) validateRestDays(restDays);
-    if (!validAltitudeRange(altitudeMeters, altitudeMaxMeters)) {
+    validateCoffeePrice(input.paidPriceCents);
+    if (input.updateRoastLevel) validateRoastLevel(input.roastLevel);
+    if (input.updateRestDays) validateRestDays(input.restDays);
+    if (!validAltitudeRange(
+      input.origin?.altitudeMeters,
+      input.origin?.altitudeMaxMeters,
+    )) {
       throw ArgumentError('Invalid altitude range');
     }
-    if (inventoryLotId != null || createInventoryLot) {
-      validateStockDate(roastDate);
-      validatePositive(initialGrams, 'initialGrams');
-    } else if (roastDate != null || initialGrams != null) {
+    if (input.inventoryLotId != null || input.createInventoryLot) {
+      validateStockDate(input.roastDate);
+      validatePositive(input.initialGrams, 'initialGrams');
+    } else if (input.roastDate != null || input.initialGrams != null) {
       throw ArgumentError('Inventory edits require a selected single lot');
     }
-    if (updateRemainingStock && inventoryLotId == null) {
+    if (input.updateRemainingStock && input.inventoryLotId == null) {
       throw ArgumentError('Current stock edits require a selected single lot');
     }
     if (remainingGrams != null &&
@@ -213,16 +203,9 @@ class CoffeeProfileWriter {
   /// Saves the single origin the simple editor shows, creating it when the
   /// coffee had none and something was written.
   Future<void> saveSingleOrigin(
-    String coffeeId, {
-    required String? country,
-    required String? region,
-    required String? farm,
-    required String? producer,
-    required String? variety,
-    required String? process,
-    required int? altitudeMeters,
-    required int? altitudeMaxMeters,
-  }) async {
+    String coffeeId,
+    CoffeeComponentInput origin,
+  ) async {
     final components = await (database.select(
       database.coffeeComponents,
     )..where((row) => row.coffeeId.equals(coffeeId))).get();
@@ -230,30 +213,19 @@ class CoffeeProfileWriter {
       throw StateError('Multi-origin coffee needs a dedicated editor');
     }
     final existing = components.firstOrNull;
-    final values =
-        [
-          country,
-          region,
-          farm,
-          producer,
-          variety,
-          process,
-        ].any((value) => trimOrNull(value) != null) ||
-        altitudeMeters != null ||
-        altitudeMaxMeters != null;
-    if (existing == null && !values) return;
+    if (existing == null && !origin.hasOrigin) return;
     final component = CoffeeComponent(
       id: existing?.id ?? _uuid.v4(),
       coffeeId: coffeeId,
       position: 0,
-      country: trimOrNull(country),
-      region: trimOrNull(region),
-      farm: trimOrNull(farm),
-      producer: trimOrNull(producer),
-      variety: trimOrNull(variety),
-      process: trimOrNull(process),
-      altitudeMeters: altitudeMeters,
-      altitudeMaxMeters: altitudeMaxMeters,
+      country: trimOrNull(origin.country),
+      region: trimOrNull(origin.region),
+      farm: trimOrNull(origin.farm),
+      producer: trimOrNull(origin.producer),
+      variety: trimOrNull(origin.variety),
+      process: trimOrNull(origin.process),
+      altitudeMeters: origin.altitudeMeters,
+      altitudeMaxMeters: origin.altitudeMaxMeters,
       harvest: existing?.harvest,
     );
     if (existing == null) {

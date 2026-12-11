@@ -161,62 +161,66 @@ class CoffeeFormModel extends ChangeNotifier {
             profileInventory &&
             lots.length == 1 &&
             parseNumber(currentGrams.text) != lots.single.remainingGrams;
-        await repository.updateCoffeeProfileWithComponents(
-          id: coffee.id,
-          name: name.text,
-          roaster: roaster.text,
-          notes: notes.text,
-          paidPriceCents: parsePriceCents(paidPrice.text),
-          components: originInputs,
-          roastLevel: roastLevel,
-          updateRoastLevel: true,
-          freezeReminder: profileInventory ? freezeReminder : null,
-          restDays: int.tryParse(restDays.text.trim()),
-          updateRestDays: true,
-          flavorProfile: flavorProfile.text,
-          updateFlavorProfile: true,
-          inventoryLotId: profileInventory && lots.length == 1
-              ? lots.single.id
-              : null,
-          createInventoryLot: lots.isEmpty,
-          roastDate: profileInventory ? _roastDate : null,
-          initialGrams: profileInventory
-              ? parseNumber(initialGrams.text)
-              : null,
-          remainingGrams: updateRemainingStock
-              ? parseNumber(currentGrams.text)
-              : null,
-          updateRemainingStock: updateRemainingStock,
-          isDecaf: isDecaf,
-          shopUrl: shopUrl.text,
-          photos: photos.changed ? photos.current : null,
+        await repository.editCoffee(
+          CoffeeProfileEdit(
+            id: coffee.id,
+            name: name.text,
+            roaster: roaster.text,
+            notes: notes.text,
+            paidPriceCents: parsePriceCents(paidPrice.text),
+            components: originInputs,
+            roastLevel: roastLevel,
+            updateRoastLevel: true,
+            freezeReminder: profileInventory ? freezeReminder : null,
+            restDays: int.tryParse(restDays.text.trim()),
+            updateRestDays: true,
+            flavorProfile: flavorProfile.text,
+            updateFlavorProfile: true,
+            inventoryLotId: profileInventory && lots.length == 1
+                ? lots.single.id
+                : null,
+            createInventoryLot: lots.isEmpty,
+            roastDate: profileInventory ? _roastDate : null,
+            initialGrams: profileInventory
+                ? parseNumber(initialGrams.text)
+                : null,
+            remainingGrams: updateRemainingStock
+                ? parseNumber(currentGrams.text)
+                : null,
+            updateRemainingStock: updateRemainingStock,
+            isDecaf: isDecaf,
+            shopUrl: shopUrl.text,
+            photos: photos.changed ? photos.current : null,
+          ),
         );
         await photos.commit();
       } else {
         if (cover != null) coverFile = await photos.store!.add(cover);
-        final created = await repository.createCoffeeEntry(
-          name: name.text,
-          isDecaf: isDecaf,
-          shopUrl: shopUrl.text,
-          photos: [?coverFile, ...photos.current],
-          roaster: roaster.text,
-          components: originInputs,
-          notes: notes.text,
-          roastDate: _roastDate,
-          initialGrams: parseNumber(initialGrams.text),
-          paidPriceCents: parsePriceCents(paidPrice.text),
-          roastLevel: roastLevel,
-          freezeReminder: profileInventory ? freezeReminder : null,
-          restDays: int.tryParse(restDays.text.trim()),
-          flavorProfile: flavorProfile.text,
-          freeze: saveFrozen
-              ? FreezeRequest(
-                  grams: parseNumber(frozenGrams.text)!,
-                  frozenDate: formatIsoCalendarDate(frozenDate),
-                  container: frozenContainer,
-                  notes: frozenNotes.text,
-                )
-              : null,
+        final created = await repository.insertCoffee(
+          CoffeeEntryInput(
+            name: name.text,
+            isDecaf: isDecaf,
+            shopUrl: shopUrl.text,
+            photos: [?coverFile, ...photos.current],
+            roaster: roaster.text,
+            components: originInputs,
+            notes: notes.text,
+            roastDate: _roastDate,
+            initialGrams: parseNumber(initialGrams.text),
+            paidPriceCents: parsePriceCents(paidPrice.text),
+            roastLevel: roastLevel,
+            freezeReminder: profileInventory ? freezeReminder : null,
+            restDays: int.tryParse(restDays.text.trim()),
+            flavorProfile: flavorProfile.text,
+            freeze: saveFrozen
+                ? FreezeRequest(
+                    grams: parseNumber(frozenGrams.text)!,
+                    frozenDate: formatIsoCalendarDate(frozenDate),
+                    container: frozenContainer,
+                    notes: frozenNotes.text,
+                  )
+                : null,
+          ),
         );
         coverFile = null;
         await photos.commit();

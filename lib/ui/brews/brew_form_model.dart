@@ -11,16 +11,15 @@ import 'package:holybeans/data/services/meticulous_free_pour.dart';
 import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/domain/brew_ratio.dart';
 import 'package:holybeans/domain/extraction_profile.dart';
-import 'package:holybeans/domain/freeze_plan.dart';
 import 'package:holybeans/domain/frozen_brew.dart';
 import 'package:holybeans/domain/gaggimate/shot.dart';
 import 'package:holybeans/domain/portal_protocol.dart';
 import 'package:holybeans/domain/pour_detection.dart';
 import 'package:holybeans/domain/pour_plan.dart';
-import 'package:holybeans/domain/recipient_snapshot.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/ui/brews/brew_catalogs.dart';
 import 'package:holybeans/ui/brews/brew_devices.dart';
+import 'package:holybeans/ui/brews/brew_dose_resolver.dart';
 import 'package:holybeans/ui/brews/brew_draft.dart';
 import 'package:holybeans/ui/brews/brew_form_persistence.dart';
 import 'package:holybeans/ui/brews/brew_form_recipes.dart';
@@ -659,9 +658,7 @@ class BrewFormModel extends ChangeNotifier {
   /// Saves the brew, its imported shot and photos. Returns null when it is
   /// not ready to save; repository errors (such as
   /// [BrewCoffeeArchivedException]) propagate.
-  Future<BrewSaveOutcome?> save({
-    Future<FrozenPortion?> Function(List<FrozenPortion>, double)? chooseFrozen,
-  }) async {
+  Future<BrewSaveOutcome?> save({ChooseFrozen? chooseFrozen}) async {
     final method = selectedMethod;
     final coffee = coffeeId;
     if (coffee == null || method == null || busy) return null;
@@ -672,78 +669,58 @@ class BrewFormModel extends ChangeNotifier {
             existing!.coffeeId != coffee)) {
       return null;
     }
-    final grinder = grinders.where((row) => row.id == grinderId).firstOrNull;
-    final grinderName = isPreGround
-        ? null
-        : grinder?.name ??
-              (grinderTouched
-                  ? null
-                  : existing?.grinderName ??
-                        (repeat ? seed?.grinderName : null));
-    final espresso = isEspresso;
     final selectedLot = lotId;
+    final dose = draft.dose.text;
+    bool current() =>
+        !_disposed &&
+        coffeeId == coffee &&
+        lotId == selectedLot &&
+        draft.dose.text == dose &&
+        methodId == method.id;
+    final equipment = BrewEquipment(
+      method: method,
+      espresso: isEspresso,
+      presetId: selectedPreset?.preset.id,
+      grinder: grinders.where((row) => row.id == grinderId).firstOrNull,
+      previousGrinderName: grinderTouched
+          ? null
+          : existing?.grinderName ?? (repeat ? seed?.grinderName : null),
+      isPreGround: isPreGround,
+      waterProfileId: waterProfileId,
+      recipient: recipient,
+      toolIds: selectedToolIds.toList(),
+    );
     timer.stop();
     photoDraft.beginSave();
     saving = true;
     _notify();
     try {
-      var source = pendingFrozenSource;
-      if (existing == null &&
-          source == null &&
-          lotId != null &&
-          chooseFrozen != null) {
-        final lot = await repository.coffeeLot(lotId!);
-        final needed = frozenGramsNeeded(
-          parseNumber(draft.dose.text),
-          lot?.remainingGrams == null
-              ? null
-              : lot!.remainingGrams! - (lot.overdrawGrams ?? 0),
-        );
-        if (needed > 0.000001) {
-          final portions = (await repository.frozenPortionsForLot(lotId!))
-              .where((p) => p.remainingGrams > 0)
-              .toList();
-          if (portions.isNotEmpty) {
-            final chosen = await chooseFrozen(portions, needed);
-            if (chosen == null || _disposed) return null;
-            source = FrozenBrewSource(
-              portionId: chosen.id,
-              lotId: lotId!,
-              grams: needed,
-            );
-          }
-        }
-      }
-      if (_disposed || coffeeId != coffee || lotId != selectedLot) return null;
+      final resolution =
+          await BrewDoseResolver(
+            repository.records,
+            repository.freezer,
+          ).resolve(
+            coffeeId: coffee,
+            lotId: selectedLot,
+            grams: parseNumber(dose),
+            source: pendingFrozenSource,
+            choose: existing == null ? chooseFrozen : null,
+            current: current,
+          );
+      if (resolution == null || !current()) return null;
       return await BrewFormPersistence(repository, draft, photoDraft).save(
         id: existing?.id,
-        equipmentPresetId: selectedPreset?.preset.id,
         coffeeId: coffee,
-        lotId: lotId,
-        frozenSource: source,
+        lotId: selectedLot,
+        frozenSource: resolution.source,
         doseSourceCorrection: doseSourceCorrection,
-        method: method,
-        grinder: grinder,
-        grinderName: grinderName,
-        waterProfileId: waterProfileId,
-        recipient: recipient == null
-            ? null
-            : RecipientSnapshot(
-                id: recipient!.id,
-                name: recipient!.name,
-                grams: recipient!.emptyGrams,
-                isPortafilter: recipient!.isPortafilter,
-              ),
-        isPreGround: isPreGround,
-        toolIds: selectedToolIds.toList(),
-        espresso: espresso,
-        grinderHasRpm: selectedGrinderHasRpm,
+        equipment: equipment,
         rating: rating,
         brewedAt: brewedAt,
         shot: importedShot,
         gaggimateShot: gaggimateMethod == null ? null : importedGaggimateShot,
         freePour: importedFreePour,
-        curve: _recordedCurve(espresso),
+        curve: _recordedCurve(equipment.espresso),
       );
     } finally {
       photoDraft.endSave();
