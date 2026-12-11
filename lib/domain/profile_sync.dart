@@ -61,7 +61,7 @@ class ProfileSync {
     required List<GuidePoint> pressure,
     required List<GuidePoint> flow,
   }) {
-    if (event != null) return;
+    if (!profile.smartSync || event != null) return;
     final usePressure = pressureConnected && pressureStart != null;
     final anchor = usePressure ? pressureStart : flowStart;
     if (anchor == null) return;

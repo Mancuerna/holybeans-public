@@ -14,6 +14,7 @@ class ExtractionProfile {
     this.temperatureC = 93,
     this.targetGrams,
     this.notes = '',
+    this.smartSync = true,
     this.drink = '',
     this.roast = '',
     this.style = '',
@@ -28,6 +29,7 @@ class ExtractionProfile {
   final String id;
   final String name;
   final String notes;
+  final bool smartSync;
   final String drink;
   final String roast;
   final String style;
@@ -136,6 +138,7 @@ class ExtractionProfile {
     double? temperatureC,
     double? targetGrams,
     String? notes,
+    bool? smartSync,
     String? drink,
     String? roast,
     String? style,
@@ -150,6 +153,7 @@ class ExtractionProfile {
     temperatureC: temperatureC ?? this.temperatureC,
     targetGrams: targetGrams ?? this.targetGrams,
     notes: notes ?? this.notes,
+    smartSync: smartSync ?? this.smartSync,
     drink: drink ?? this.drink,
     roast: roast ?? this.roast,
     style: style ?? this.style,
@@ -168,6 +172,7 @@ class ExtractionProfile {
     'temperatureC': temperatureC,
     'targetGrams': targetGrams,
     'notes': notes,
+    'smartSync': smartSync,
     if (drink.isNotEmpty) 'drink': drink,
     if (roast.isNotEmpty) 'roast': roast,
     if (style.isNotEmpty) 'style': style,
@@ -206,6 +211,7 @@ class ExtractionProfile {
         temperatureC: (j['temperatureC'] as num).toDouble(),
         targetGrams: (j['targetGrams'] as num?)?.toDouble(),
         notes: j['notes'] as String? ?? '',
+        smartSync: j['smartSync'] as bool? ?? true,
         drink: j['drink'] as String? ?? '',
         roast: j['roast'] as String? ?? '',
         style: j['style'] as String? ?? '',

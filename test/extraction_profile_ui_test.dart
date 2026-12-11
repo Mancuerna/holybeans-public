@@ -10,6 +10,42 @@ import 'package:holybeans/ui/profiles/profile_guide_page.dart';
 import 'helpers/ui_test_support.dart';
 
 void main() {
+  testWidgets('editor saves sync and tags and preserves custom metadata', (
+    tester,
+  ) async {
+    ExtractionProfile? saved;
+    await tester.pumpWidget(
+      localizedApp(
+        locale: const Locale('en'),
+        home: ProfileEditorPage(
+          profile: ExtractionProfile.example(
+            'p',
+            'Test',
+          ).copyWith(drink: 'Custom drink'),
+          onSave: (p) async => saved = p,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final label in ['Smart Sync', 'Lever', 'Light Roast']) {
+      final item = find.text(label);
+      await tester.scrollUntilVisible(
+        item,
+        180,
+        scrollable: verticalScrollable(find.byType(ProfileEditorPage)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect(saved?.smartSync, isFalse);
+    expect(saved?.style, 'Lever');
+    expect(saved?.roast, 'Light Roast');
+    expect(saved?.drink, 'Custom drink');
+  });
+
   testWidgets(
     'editor validates and saves a named pressure-only profile on a small screen',
     (tester) async {
@@ -78,7 +114,10 @@ void main() {
                 context,
                 MaterialPageRoute(
                   builder: (_) => ProfileGuidePage(
-                    profile: ExtractionProfile.example('p', 'Both'),
+                    profile: ExtractionProfile.example(
+                      'p',
+                      'Both',
+                    ).copyWith(notes: 'Hold at 6 bar.'),
                     timer: timer,
                   ),
                 ),
@@ -91,9 +130,12 @@ void main() {
     );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Profile instructions'));
+    await tester.pumpAndSettle();
     timer.toggle();
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();
+    expect(find.text('Hold at 6 bar.'), findsOneWidget);
     final combined = tester.widget<ProfileGuideChart>(
       find.byType(ProfileGuideChart),
     );
@@ -130,6 +172,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Profile instructions'), findsNothing);
     expect(find.text('— / 36.0 g'), findsOneWidget);
     expect(
       tester

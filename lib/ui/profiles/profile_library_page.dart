@@ -9,6 +9,7 @@ import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/profiles/profile_editor_page.dart';
 import 'package:holybeans/ui/profiles/profile_numbers.dart';
 import 'package:holybeans/ui/profiles/profile_plot.dart';
+import 'package:holybeans/ui/profiles/profile_tags.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
@@ -23,6 +24,37 @@ class ProfileLibraryPage extends StatefulWidget {
 class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
   late final rows = widget.repository.watchLibrary();
   String search = '';
+  ProfileTags filters = const ProfileTags();
+
+  Future<void> filter() async {
+    final s = AppLocalizations.of(context);
+    var draft = filters;
+    final result = await showDialog<ProfileTags>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          scrollable: true,
+          title: Text(s.historyFilters),
+          content: ProfileTagPicker(
+            tags: draft,
+            onChanged: (tags) => update(() => draft = tags),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, const ProfileTags()),
+              child: Text(s.clearFilters),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, draft),
+              child: Text(s.profileApplyFilters),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && result != null) setState(() => filters = result);
+  }
+
   bool busy = false;
   Future<void> run(Future<void> Function() action) async {
     if (busy) return;
@@ -141,6 +173,15 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
               decoration: InputDecoration(
                 labelText: s.profileSearch,
                 prefixIcon: const Icon(Icons.search),
+                suffixIcon: IconButton(
+                  tooltip: s.historyFilters,
+                  onPressed: filter,
+                  icon: Badge.count(
+                    count: filters.count,
+                    isLabelVisible: filters.count > 0,
+                    child: const Icon(Icons.tune),
+                  ),
+                ),
               ),
               onChanged: (v) => setState(() => search = v.trim().toLowerCase()),
             ),
@@ -157,6 +198,7 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
                 }
                 final profiles = snapshot.data!.where((entry) {
                   final p = entry.profile;
+                  if (!filters.matches(p)) return false;
                   return [
                     p.name,
                     p.notes,
@@ -168,7 +210,11 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
                 if (profiles.isEmpty) {
                   return Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text(s.profileEmpty),
+                    child: Text(
+                      snapshot.data!.isEmpty
+                          ? s.profileEmpty
+                          : s.profileNoMatches,
+                    ),
                   );
                 }
                 return ListView.builder(
@@ -177,6 +223,7 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
                   itemBuilder: (context, i) {
                     final p = profiles[i].profile;
                     return Card(
+                      key: ValueKey(p.id),
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Column(
