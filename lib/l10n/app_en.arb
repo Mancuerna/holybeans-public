@@ -2926,6 +2926,8 @@
   "profileSmartSyncHint": "Align the guide with the start of pressure or flow detected by the sensors.",
   "profileApplyFilters": "Apply",
   "profileNoMatches": "No profiles match your search and filters.",
+  "profileNotesSpanish": "Instructions in Spanish",
+  "profileNotesEnglish": "Instructions in English",
   "profileNotes": "Notes",
   "profileFavorite": "Favorite",
   "profileSearch": "Search profiles",

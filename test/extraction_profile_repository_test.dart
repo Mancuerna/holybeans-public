@@ -11,15 +11,63 @@ import 'helpers/test_database.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test(
+    'V2 catalog keeps legacy IDs, bilingual instructions and target yields',
+    () async {
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      final repo = JournalRepository(db).extractionProfiles;
+      final profiles = await repo.watchLibrary().first;
+      expect(
+        {for (final entry in profiles) entry.profile.name: entry.profile.id},
+        {
+          'Big Sur': 'holybeans-base/big-sur-lance-v1',
+          'Blooming Yeet': 'holybeans-base/yeet-v1',
+          'Classic 9 Bar': 'holybeans-base/classic-9-bar',
+          'ExDos': 'holybeans-base/exdos-v1',
+          'Linea Mini at Home': 'holybeans-base/linea-mini-at-home',
+          'Modern 6 Bar': 'holybeans-base/modern-6-bar',
+          'Slayer at Home': 'holybeans-base/slayer-at-home-v1',
+          'Soup': 'holybeans-base/soup-v1',
+        },
+      );
+      for (final entry in profiles) {
+        final profile = entry.profile;
+        expect(entry.base, isTrue);
+        expect(
+          profile.predictedGrams,
+          closeTo(profile.targetGrams!, .005),
+          reason: profile.name,
+        );
+        expect(profile.notes, isNotEmpty);
+        expect(profile.notesEn, isNotEmpty);
+        final copy = ExtractionProfile.decode(
+          profile.copyWith(id: 'copy').encode(),
+        );
+        expect(copy.notesFor('es'), profile.notes);
+        expect(copy.notesFor('en'), profile.notesEn);
+        expect(copy.notesEn, isNot(copy.notes));
+        if (profile.name == 'Blooming Yeet') {
+          for (final name in ['bianca', 'janesh', 'chhabra', 'terebat']) {
+            expect(
+              '${profile.notes} ${profile.notesEn}'.toLowerCase(),
+              isNot(contains(name)),
+            );
+          }
+        }
+      }
+    },
+  );
+
+  test(
     'base library is protected, searchable metadata survives an editable copy',
     () async {
       final db = memoryDatabase();
       addTearDown(db.close);
       final repo = JournalRepository(db).extractionProfiles;
       final initial = await repo.watchLibrary().first;
-      expect(initial, hasLength(5));
+      expect(initial, hasLength(8));
       final base = initial
-          .singleWhere((entry) => entry.profile.name == 'ExDos-v1')
+          .singleWhere((entry) => entry.profile.name == 'ExDos')
           .profile;
       await expectLater(
         repo.save(base.copyWith(name: 'Changed')),
@@ -27,17 +75,21 @@ void main() {
       );
       await expectLater(repo.delete(base.id), throwsStateError);
       await repo.favorite(base.id, true);
-      final copy = base.copyWith(id: 'copy', name: 'aardvark', roast: 'Light');
+      final copy = base.copyWith(
+        id: 'copy',
+        name: 'aardvark',
+        roast: 'Medium Roast',
+      );
       await repo.save(copy);
       final entries = await repo.watchLibrary().first;
       expect(entries.first.base, isFalse);
-      expect(entries.first.profile.roast, 'Light');
+      expect(entries.first.profile.roast, 'Medium Roast');
       expect(entries.first.profile.style, base.style);
       expect(entries.first.profile.drink, base.drink);
       final original = entries.singleWhere((e) => e.profile.id == base.id);
       expect(original.favorite, isTrue);
-      expect(original.profile.roast, 'Medium');
-      expect(entries, hasLength(6));
+      expect(original.profile.roast, 'Light Roast');
+      expect(entries, hasLength(9));
     },
   );
 
