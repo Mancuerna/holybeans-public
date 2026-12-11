@@ -13,7 +13,7 @@ void main() {
   setUp(() async {
     temp = await Directory.systemTemp.createTemp('holybeans-draft-');
     store = PhotoStore(temp);
-    draft = PhotosDraft(store);
+    draft = PhotosDraft(store, (names) async => names);
   });
   tearDown(() async {
     // Tests that exercise disposal own it themselves.
@@ -35,6 +35,24 @@ void main() {
       await draft.commit();
       expect(store.file(first).existsSync(), isFalse);
       expect(store.file(second).existsSync(), isTrue);
+      draft.dispose();
+    },
+  );
+
+  test(
+    'failed ownership lookup keeps files and leaves the save committed',
+    () async {
+      final name = await store.add(Uint8List.fromList([1]));
+      draft.dispose();
+      draft = PhotosDraft(
+        store,
+        (_) async => throw StateError('Lookup failed'),
+        [name],
+      );
+      draft.set([]);
+      await draft.commit();
+      expect(draft.locked, isTrue);
+      expect(await store.names(), {name});
       draft.dispose();
     },
   );

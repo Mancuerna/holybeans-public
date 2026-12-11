@@ -6,14 +6,15 @@ import 'package:holybeans/data/services/photo_store.dart';
 
 /// Owns photos until the form is saved or discarded, including late picks.
 class PhotosDraft extends ChangeNotifier {
-  PhotosDraft(this.store, [List<String> saved = const []])
-    : original = List.unmodifiable(saved),
-      _current = List.unmodifiable(saved);
+  PhotosDraft(
+    this.store,
+    this._unreferencedPhotos, [
+    List<String> saved = const [],
+  ]) : original = List.unmodifiable(saved),
+       _current = List.unmodifiable(saved);
 
   final PhotoStore? store;
-
-  /// Optional reference-aware cleanup for photos shared by journal records.
-  Future<void> Function(String name)? deletePhoto;
+  final Future<List<String>> Function(List<String>) _unreferencedPhotos;
   final List<String> original;
   List<String> _current;
   List<String> get current => _current;
@@ -63,7 +64,7 @@ class PhotosDraft extends ChangeNotifier {
       final name = await select();
       if (name == null) return false;
       if (_disposed || _committed || current.length >= limit) {
-        await _delete(name);
+        await store?.deleteBestEffort([name]);
         return false;
       }
       set([...current, name]);
@@ -78,19 +79,12 @@ class PhotosDraft extends ChangeNotifier {
   Future<void> commit() async {
     if (picking) throw StateError('Photo selection is still pending');
     _committed = true;
-    for (final name in {...original, ..._added}) {
-      if (!current.contains(name)) await _delete(name);
-    }
-  }
-
-  Future<void> _delete(String name) async {
+    final removed = {...original, ..._added}..removeAll(current);
+    final photos = store;
+    if (photos == null || removed.isEmpty) return;
     try {
-      final remove = deletePhoto;
-      if (remove != null) {
-        await remove(name);
-      } else {
-        await store?.delete(name);
-      }
+      final unused = await _unreferencedPhotos(removed.toList());
+      await photos.deleteBestEffort(unused);
     } catch (error, stack) {
       reportError(error, stack);
     }
@@ -105,9 +99,8 @@ class PhotosDraft extends ChangeNotifier {
 
   void _discardAdded() {
     if (!_committed) {
-      for (final name in _added) {
-        unawaited(_delete(name));
-      }
+      // New picks have unique filenames and have never been committed.
+      unawaited(store?.deleteBestEffort(_added));
     }
   }
 }

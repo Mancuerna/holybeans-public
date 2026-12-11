@@ -85,6 +85,62 @@ void main() {
   const removed = '22222222-2222-2222-2222-222222222222.jpg';
   final curve = ShotCurve(timesMs: [0, 1000], flow: [0, 1], weight: [0, 1]);
 
+  test(
+    'editing coffee and brew photos preserves files used elsewhere',
+    () async {
+      final directory = await Directory.systemTemp.createTemp('shared-photo-');
+      addTearDown(() => directory.delete(recursive: true));
+      final store = PhotoStore(directory);
+      final shared = await store.add(Uint8List.fromList([1]));
+      final unique = await store.add(Uint8List.fromList([2]));
+      final coffee = await repository.createCoffee(
+        name: 'Coffee',
+        roaster: 'R',
+      );
+      final method = await repository.createMethod(
+        name: 'V60',
+        category: 'pourover',
+      );
+      final brew = await repository.createBrew(
+        coffeeId: coffee,
+        methodId: method,
+        methodName: 'V60',
+      );
+      await repository.setCoffeePhotos(coffee, [shared, unique]);
+      await repository.setBrewPhotos(brew, [shared]);
+      final coffeeForm = CoffeeFormModel(
+        repository: repository,
+        existing: await repository.coffee(coffee),
+        lots: await repository.coffeeLots(coffee),
+        photoStore: store,
+        savedPhotos: await repository.coffeePhotos(coffee),
+      );
+      addTearDown(coffeeForm.dispose);
+      coffeeForm.photos.set([]);
+      await coffeeForm.save(const []);
+      expect(await repository.coffeePhotos(coffee), isEmpty);
+      expect(await store.names(), {shared});
+
+      final brewForm = BrewFormModel(
+        services: AppServices(
+          database: db,
+          repository: repository,
+          photos: store,
+        ),
+        existing: await db.select(db.brews).getSingle(),
+        coffees: await repository.allCoffees(),
+        savedPhotos: await repository.brewPhotos(brew),
+      );
+      addTearDown(brewForm.dispose);
+      await _settle(brewForm);
+      await repository.setCoffeePhotos(coffee, [shared]);
+      brewForm.setPhotos([]);
+      expect(await brewForm.save(), isNotNull);
+      expect(await repository.brewPhotos(brew), isEmpty);
+      expect(await store.names(), {shared});
+    },
+  );
+
   test('brew photo failure rolls back dose, lot opening, tools and curve; retry saves once', () async {
     final coffee = await repository.createCoffee(
       name: 'Coffee',

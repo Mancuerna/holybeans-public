@@ -22,7 +22,11 @@ class CoffeeFormModel extends ChangeNotifier {
     this.lots = const [],
     PhotoStore? photoStore,
     List<String> savedPhotos = const [],
-  }) : photos = PhotosDraft(photoStore, savedPhotos) {
+  }) : photos = PhotosDraft(
+         photoStore,
+         repository.photoRecords.unreferencedPhotos,
+         savedPhotos,
+       ) {
     photos.addListener(_notify);
     final storedRoastDate = lots.length == 1
         ? lots.single.roastDate

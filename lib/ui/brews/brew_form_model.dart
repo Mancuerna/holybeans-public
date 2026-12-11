@@ -62,7 +62,11 @@ class BrewFormModel extends ChangeNotifier {
          repeat: repeat,
          initialDoseGrams: initialDoseGrams,
        ),
-       photoDraft = PhotosDraft(services.photos, savedPhotos),
+       photoDraft = PhotosDraft(
+         services.photos,
+         services.repository.photoRecords.unreferencedPhotos,
+         savedPhotos,
+       ),
        rating = existing?.rating,
        brewedAt = existing == null
            ? DateTime.now()

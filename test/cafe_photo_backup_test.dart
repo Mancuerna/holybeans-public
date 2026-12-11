@@ -12,6 +12,30 @@ import 'package:holybeans/domain/cafe_journal.dart';
 import 'helpers/test_database.dart';
 
 void main() {
+  test(
+    'deleting coffees and brews keeps files referenced by cafe drinks',
+    () async {
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      final home = JournalRepository(db);
+      const photo = '11111111-1111-1111-1111-111111111111.jpg';
+      await CafeRepository(db).save(
+        CafeDrinkInput(
+          cafe: const CafeInput(name: 'Cafe'),
+          drinkType: 'V60',
+          drankAt: DateTime(2026),
+          photos: [photo],
+        ),
+      );
+      final coffee = await home.createCoffee(name: 'Coffee', roaster: 'R');
+      final brew = await home.createBrew(coffeeId: coffee, methodName: 'V60');
+      await home.setBrewPhotos(brew, [photo]);
+      expect(await home.deleteBrew(brew), isEmpty);
+      await home.setCoffeePhotos(coffee, [photo]);
+      expect(await home.deleteUnusedCoffee(coffee), isEmpty);
+    },
+  );
+
   test('cafe-only photo is exported and restored with the journal', () async {
     final dir = await Directory.systemTemp.createTemp('cafe-photo-backup-');
     final db = memoryDatabase();
@@ -42,11 +66,10 @@ void main() {
       );
       await home.setCoffeePhotos(coffee, [name]);
       final cafes = CafeRepository(db);
-      await cafes.delete((await cafes.read()).drinks.single.id);
-      await cafes.deletePhotoIfUnused(store, name);
+      final unused = await cafes.delete((await cafes.read()).drinks.single.id);
+      expect(unused, isEmpty);
       expect(await store.file(name).readAsBytes(), bytes);
-      await home.setCoffeePhotos(coffee, []);
-      await cafes.deletePhotoIfUnused(store, name);
+      await store.deleteBestEffort(await home.deleteUnusedCoffee(coffee));
       expect(store.file(name).existsSync(), isFalse);
     } finally {
       await db.close();

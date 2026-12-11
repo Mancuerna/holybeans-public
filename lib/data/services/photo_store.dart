@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:holybeans/core/error_report.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -42,6 +43,18 @@ class PhotoStore {
     if (name == null || !isValidName(name)) return;
     final target = file(name);
     if (target.existsSync()) await target.delete();
+  }
+
+  /// Cleanup after a committed write or a discarded pick. Failure to remove
+  /// one orphan must leave the save successful and other files eligible.
+  Future<void> deleteBestEffort(Iterable<String> names) async {
+    for (final name in names) {
+      try {
+        await delete(name);
+      } catch (error, stack) {
+        reportError(error, stack);
+      }
+    }
   }
 
   /// Names of the stored photos, without reading them.

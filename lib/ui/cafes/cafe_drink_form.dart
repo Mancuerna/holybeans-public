@@ -87,10 +87,9 @@ class _CafeDrinkFormState extends State<CafeDrinkForm> {
         : DateTime.fromMillisecondsSinceEpoch(d.drankAtMs);
     photos = PhotosDraft(
       widget.photos,
+      widget.repository.photoRecords.unreferencedPhotos,
       d == null ? [] : widget.data.photosOf(d.id),
     );
-    photos.deletePhoto = (name) =>
-        widget.repository.deletePhotoIfUnused(widget.photos, name);
     initial = snapshot();
   }
 

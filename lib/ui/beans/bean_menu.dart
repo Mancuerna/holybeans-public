@@ -108,16 +108,7 @@ class BeanMenu extends StatelessWidget {
       final files = await actions.commands.mutations.deleteUnusedCoffee(
         coffee.id,
       );
-      // The database deletion is committed. A file-system failure should not
-      // report that the coffee still exists; backups omit unreferenced files.
-      for (final file in files) {
-        try {
-          await actions.read.photos?.delete(file);
-        } catch (error, stack) {
-          reportError(error, stack);
-          // An orphan can remain if storage is temporarily unavailable.
-        }
-      }
+      await actions.read.photos?.deleteBestEffort(files);
       actions.navigation.message(s.beanDeleted);
     } on CoffeeHasBrewsException {
       actions.navigation.message(s.deleteBeanHasBrews);
