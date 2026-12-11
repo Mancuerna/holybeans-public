@@ -14,6 +14,7 @@ class ExtractionProfile {
     this.temperatureC = 93,
     this.targetGrams,
     this.notes = '',
+    this.notesEn = '',
     this.smartSync = true,
     this.drink = '',
     this.roast = '',
@@ -28,7 +29,9 @@ class ExtractionProfile {
 
   final String id;
   final String name;
+  // Keep the original notes field as the fallback for single-language files.
   final String notes;
+  final String notesEn;
   final bool smartSync;
   final String drink;
   final String roast;
@@ -41,12 +44,21 @@ class ExtractionProfile {
   final List<GuidePoint> flow;
   final List<GuidePoint> pressure;
 
+  String notesFor(String languageCode) {
+    if (notes.trim().isEmpty ||
+        (languageCode == 'en' && notesEn.trim().isNotEmpty)) {
+      return notesEn;
+    }
+    return notes;
+  }
+
   void validate() {
     if (id.isEmpty ||
         id.length > 200 ||
         name.trim().isEmpty ||
         name.length > 80 ||
         notes.length > 1200 ||
+        notesEn.length > 1200 ||
         drink.length > 64 ||
         roast.length > 64 ||
         style.length > 64 ||
@@ -138,6 +150,7 @@ class ExtractionProfile {
     double? temperatureC,
     double? targetGrams,
     String? notes,
+    String? notesEn,
     bool? smartSync,
     String? drink,
     String? roast,
@@ -153,6 +166,7 @@ class ExtractionProfile {
     temperatureC: temperatureC ?? this.temperatureC,
     targetGrams: targetGrams ?? this.targetGrams,
     notes: notes ?? this.notes,
+    notesEn: notesEn ?? this.notesEn,
     smartSync: smartSync ?? this.smartSync,
     drink: drink ?? this.drink,
     roast: roast ?? this.roast,
@@ -172,6 +186,7 @@ class ExtractionProfile {
     'temperatureC': temperatureC,
     'targetGrams': targetGrams,
     'notes': notes,
+    if (notesEn.isNotEmpty) 'notesEn': notesEn,
     'smartSync': smartSync,
     if (drink.isNotEmpty) 'drink': drink,
     if (roast.isNotEmpty) 'roast': roast,
@@ -211,6 +226,7 @@ class ExtractionProfile {
         temperatureC: (j['temperatureC'] as num).toDouble(),
         targetGrams: (j['targetGrams'] as num?)?.toDouble(),
         notes: j['notes'] as String? ?? '',
+        notesEn: j['notesEn'] as String? ?? '',
         smartSync: j['smartSync'] as bool? ?? true,
         drink: j['drink'] as String? ?? '',
         roast: j['roast'] as String? ?? '',

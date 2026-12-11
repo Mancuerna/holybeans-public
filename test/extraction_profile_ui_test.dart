@@ -38,9 +38,24 @@ void main() {
       await tester.tap(item);
       await tester.pumpAndSettle();
     }
+    for (final (label, text) in [
+      ('Instructions in Spanish', 'Mantén 6 bar.'),
+      ('Instructions in English', 'Hold at 6 bar.'),
+    ]) {
+      final field = find.widgetWithText(TextFormField, label);
+      await tester.scrollUntilVisible(
+        field,
+        180,
+        scrollable: verticalScrollable(find.byType(ProfileEditorPage)),
+      );
+      await tester.enterText(field, text);
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
     expect(saved?.smartSync, isFalse);
+    expect(saved?.notes, 'Mantén 6 bar.');
+    expect(saved?.notesEn, 'Hold at 6 bar.');
     expect(saved?.style, 'Lever');
     expect(saved?.roast, 'Light Roast');
     expect(saved?.drink, 'Custom drink');
@@ -114,10 +129,10 @@ void main() {
                 context,
                 MaterialPageRoute(
                   builder: (_) => ProfileGuidePage(
-                    profile: ExtractionProfile.example(
-                      'p',
-                      'Both',
-                    ).copyWith(notes: 'Hold at 6 bar.'),
+                    profile: ExtractionProfile.example('p', 'Both').copyWith(
+                      notes: 'Mantén 6 bar.',
+                      notesEn: 'Hold at 6 bar.',
+                    ),
                     timer: timer,
                   ),
                 ),
@@ -136,6 +151,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();
     expect(find.text('Hold at 6 bar.'), findsOneWidget);
+    expect(find.text('Mantén 6 bar.'), findsNothing);
     final combined = tester.widget<ProfileGuideChart>(
       find.byType(ProfileGuideChart),
     );

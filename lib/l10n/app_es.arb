@@ -3744,6 +3744,8 @@
   "profileSmartSyncHint": "Alinea la guía con el inicio de la presión o del caudal que detecten los sensores.",
   "profileApplyFilters": "Aplicar",
   "profileNoMatches": "Ningún perfil coincide con la búsqueda y los filtros.",
+  "profileNotesSpanish": "Instrucciones en español",
+  "profileNotesEnglish": "Instrucciones en inglés",
   "profileNotes": "Notas",
   "profileFavorite": "Favorito",
   "profileSearch": "Buscar perfiles",

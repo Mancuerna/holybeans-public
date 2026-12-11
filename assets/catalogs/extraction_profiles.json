@@ -3,12 +3,13 @@
     "format": "holybeans-extraction-profile",
     "version": 1,
     "id": "holybeans-base/big-sur-lance-v1",
-    "name": "Big-Sur-Lance-v1",
+    "name": "Big Sur",
     "durationMs": 18000,
     "doseGrams": 18,
     "temperatureC": 83,
     "targetGrams": 85,
-    "notes": "Sigue la referencia de caudal en taza con una molienda gruesa de filtro. La aguja del manómetro debería moverse muy poco.\n\n1. Ajusta la Bianca a 83 °C. Como punto de partida, busca con el paddle una apertura que entregue unos 50 g de agua en 10 s sin portafiltro.\n2. Coloca un papel en el fondo de la cesta, distribuye los 18 g de café sin prensar y pon otro papel encima.\n3. Inicia el tiro con el paddle en la apertura de referencia y el cronómetro a la vez. Busca 85 g finales en taza en 15–18 s. Anticipa el corte según el goteo de tu Bianca. Si la presión sube y el tiro sale lento, muele más grueso en el siguiente intento.\n\nAdaptación V1 para HolyBeans de la receta Big Sur Soup presentada por Lance Hedrick.",
+    "notes": "Sigue la referencia de caudal en taza con una molienda gruesa de filtro. Durante el tiro, la aguja del manómetro debería moverse muy poco.\n\n1. Ajusta la temperatura a 83 °C. Coloca un filtro de papel en el fondo de la cesta, reparte 18 g de café sin prensar y cubre el café con otro papel.\n2. Si puedes regular el caudal de agua, toma como punto de partida unos 5 ml/s medidos sin portafiltro. Inicia el cronómetro cuando actives el agua.\n3. Busca 85 g en taza en 15–18 s. Guíate por la báscula para cortar el tiro. Si sale lento y la presión sube, muele más grueso en el siguiente intento.\n\nAdaptación para HolyBeans de la receta de Big Sur (Shanghái).",
+    "notesEn": "Follow the cup flow curve and use a coarse filter grind. The pressure gauge should barely move during the shot.\n\n1. Set the temperature to 83 °C. Place a paper filter at the bottom of the basket, distribute 18 g of coffee without tamping and cover the grounds with a second paper filter.\n2. If you can control the water flow, start at around 5 ml/s measured without the portafilter. Start the timer when you turn on the water.\n3. Aim for 85 g in the cup in 15–18 s. Use the scale to decide when to stop. If the flow is slow and the pressure rises, grind coarser for the next shot.\n\nAdapted for HolyBeans from the Big Sur recipe (Shanghai).",
     "primary": "flow",
     "flow": [
       {
@@ -49,18 +50,171 @@
         "breakBefore": false
       }
     ],
-    "style": "Soup"
+    "style": "Soup",
+    "roast": "Light Roast",
+    "drink": "Espresso"
+  },
+  {
+    "format": "holybeans-extraction-profile",
+    "version": 1,
+    "id": "holybeans-base/yeet-v1",
+    "name": "Blooming Yeet",
+    "durationMs": 12200,
+    "doseGrams": 18,
+    "temperatureC": 87,
+    "targetGrams": 63,
+    "notes": "Sigue la curva de caudal en taza. Si el caudal supera la referencia, muele más fino en el siguiente tiro. Si queda por debajo, muele más grueso. Usa la presión como apoyo y busca entre 1 y 3 bar durante la extracción.\n\n1. Prepara 18 g de café y ajusta la temperatura a 87 °C. Inicia el cronómetro al dar paso al agua. Moja el café durante 1 s.\n2. Interrumpe la entrada de agua durante 2 s para dejar reposar el café.\n3. Reanuda la extracción con un caudal alto y redúcelo progresivamente. La presión de referencia sube hasta unos 2,5 bar y baja hacia 2 y 1,3 bar. Termina con 63 g en taza, en torno a los 12 s desde el inicio.",
+    "notesEn": "Follow the cup flow curve. If the flow is above the target, grind finer for the next shot. If it is below, grind coarser. Use pressure as a secondary guide and aim for 1–3 bar during extraction.\n\n1. Prepare 18 g of coffee and set the temperature to 87 °C. Start the timer when you turn on the water. Wet the grounds for 1 s.\n2. Stop the water flow for 2 s to let the coffee rest.\n3. Resume extraction at a high flow rate and gradually reduce it. The reference pressure rises to about 2.5 bar, then falls to 2 bar and finally to 1.3 bar. Finish with 63 g in the cup about 12 s after starting.",
+    "primary": "flow",
+    "flow": [
+      {
+        "ms": 0,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 3000,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 4000,
+        "value": 9,
+        "breakBefore": false
+      },
+      {
+        "ms": 8000,
+        "value": 7.5,
+        "breakBefore": false
+      },
+      {
+        "ms": 12000,
+        "value": 5,
+        "breakBefore": false
+      },
+      {
+        "ms": 12200,
+        "value": 0,
+        "breakBefore": false
+      }
+    ],
+    "pressure": [
+      {
+        "ms": 0,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 1000,
+        "value": 0.5,
+        "breakBefore": false
+      },
+      {
+        "ms": 3000,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 4000,
+        "value": 2.5,
+        "breakBefore": false
+      },
+      {
+        "ms": 8000,
+        "value": 2,
+        "breakBefore": false
+      },
+      {
+        "ms": 12000,
+        "value": 1.3,
+        "breakBefore": false
+      },
+      {
+        "ms": 12200,
+        "value": 0,
+        "breakBefore": false
+      }
+    ],
+    "style": "Blooming",
+    "roast": "Light Roast",
+    "drink": "Espresso"
+  },
+  {
+    "format": "holybeans-extraction-profile",
+    "version": 1,
+    "id": "holybeans-base/classic-9-bar",
+    "name": "Classic 9 Bar",
+    "durationMs": 30000,
+    "doseGrams": 18,
+    "temperatureC": 92,
+    "targetGrams": 36,
+    "notes": "Sigue la curva de presión. Si el caudal en taza queda por encima de la referencia, muele más fino. Si queda por debajo, muele más grueso. Haz el ajuste en el siguiente tiro.\n\n1. Prepara 18 g de café a 92 °C. Inicia el cronómetro al dar paso al agua. Haz un llenado rápido y deja que la presión suba hasta 9 bar.\n2. Mantén unos 9 bar. Una vez estabilizada la extracción, busca unos 1,6 g/s en taza. Anticipa el corte para terminar con 36 g en unos 30 s desde el inicio.",
+    "notesEn": "Follow the pressure curve. If the cup flow is above the reference, grind finer for the next shot. If it is below, grind coarser.\n\n1. Prepare 18 g of coffee at 92 °C. Start the timer when you turn on the water. Fill the group quickly and let the pressure rise to 9 bar.\n2. Hold at around 9 bar. Once the flow stabilises, aim for about 1.6 g/s in the cup. Stop the water slightly early to finish with 36 g about 30 s after starting.",
+    "primary": "pressure",
+    "flow": [
+      {
+        "ms": 0,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 5000,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 9000,
+        "value": 1.6,
+        "breakBefore": false
+      },
+      {
+        "ms": 29000,
+        "value": 1.6,
+        "breakBefore": false
+      },
+      {
+        "ms": 30000,
+        "value": 0,
+        "breakBefore": false
+      }
+    ],
+    "pressure": [
+      {
+        "ms": 0,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 6000,
+        "value": 9,
+        "breakBefore": false
+      },
+      {
+        "ms": 29000,
+        "value": 9,
+        "breakBefore": false
+      },
+      {
+        "ms": 30000,
+        "value": 0,
+        "breakBefore": false
+      }
+    ],
+    "style": "Traditional",
+    "roast": "Dark Roast",
+    "drink": "Milk Drinks"
   },
   {
     "format": "holybeans-extraction-profile",
     "version": 1,
     "id": "holybeans-base/exdos-v1",
-    "name": "ExDos-v1",
+    "name": "ExDos",
     "durationMs": 30467,
     "doseGrams": 18,
-    "temperatureC": 84,
+    "temperatureC": 92,
     "targetGrams": 45,
-    "notes": "Sigue la curva de presión. Si el caudal en taza queda por encima de la referencia, muele más fino. Si queda por debajo, muele más grueso.\n\n1. Empieza con el paddle abierto para llenar el grupo. Cuando el manómetro llegue a 4,5 bar, cierra el paddle. Si pasan 20 s sin alcanzar esa presión, ciérralo igualmente.\n2. Mantén la palanca levantada y el paddle cerrado durante el reposo. Vuelve a abrir el paddle cuando la presión baje a 2,2 bar o menos, o al cumplirse 40 s de reposo, lo que ocurra primero.\n3. Abre el paddle para subir hacia 6 bar. Si el caudal en taza se acelera por encima de la referencia, reduce la apertura y deja que baje la presión. Termina con 45 g en taza o al cumplirse 60 s de esta última fase, lo que ocurra primero.\n\nAdaptación V1 para HolyBeans del perfil de John Barry (jbarry) – ExDos, basado en Extractamundo Dos de Joe D.",
+    "notes": "Sigue la curva de presión. Si el caudal en taza queda por encima de la referencia, muele más fino. Si queda por debajo, muele más grueso. Haz el ajuste en el siguiente tiro.\n\n1. Prepara 18 g a 92 °C. Llena el grupo con rapidez hasta alcanzar 4,5 bar o hasta que pasen 20 s, lo que ocurra primero. Si puedes ajustar el caudal de entrada, usa 10 ml/s para el llenado.\n2. Interrumpe la entrada de agua y deja reposar el café. Reanuda la extracción cuando la presión baje a 2,2 bar o al cumplirse 40 s de reposo, lo que ocurra primero.\n3. Sube hacia 6 bar. Si puedes regular el caudal de entrada, limítalo a 4 ml/s y deja que la presión baje si hace falta. Termina con 45 g en taza o al cumplirse 60 s de esta fase, lo que ocurra primero.\n\nAdaptación para HolyBeans del perfil Extractamundo Dos.",
+    "notesEn": "Follow the pressure curve. If the cup flow is above the reference, grind finer for the next shot. If it is below, grind coarser.\n\n1. Prepare 18 g at 92 °C. Fill the group quickly until the pressure reaches 4.5 bar or 20 s have passed, whichever comes first. If you can control the inlet flow, use 10 ml/s for filling.\n2. Stop the water and let the coffee rest. Resume extraction when the pressure drops to 2.2 bar or after 40 s of rest, whichever comes first.\n3. Raise the pressure towards 6 bar. If you can control the inlet flow, limit it to 4 ml/s and let the pressure drop if necessary. Stop at 45 g in the cup or after 60 s in this phase, whichever comes first.\n\nAdapted for HolyBeans from the Extractamundo Dos profile.",
     "primary": "pressure",
     "flow": [
       {
@@ -141,20 +295,226 @@
         "breakBefore": false
       }
     ],
+    "style": "Turbo",
+    "roast": "Light Roast",
+    "drink": "Espresso"
+  },
+  {
+    "format": "holybeans-extraction-profile",
+    "version": 1,
+    "id": "holybeans-base/linea-mini-at-home",
+    "name": "Linea Mini at Home",
+    "durationMs": 28500,
+    "doseGrams": 18.0,
+    "temperatureC": 93.0,
+    "targetGrams": 36.0,
+    "notes": "Sigue la curva de presión. Si el caudal en taza queda por encima de la referencia, muele más fino. Si queda por debajo, muele más grueso. Haz el ajuste en el siguiente tiro.\n\n1. Prepara 18 g de café a 93 °C. Inicia el cronómetro al dar paso al agua. Llena el grupo con rapidez y deja que la presión suba hasta 6 bar en unos 9 s.\n2. Mantén unos 6 bar durante la extracción. Guíate por la báscula y termina con 36 g en taza.",
+    "notesEn": "Follow the pressure curve. If the cup flow is above the reference, grind finer for the next shot. If it is below, grind coarser.\n\n1. Prepare 18 g of coffee at 93 °C. Start the timer when you turn on the water. Fill the group quickly and let the pressure rise to 6 bar in about 9 s.\n2. Hold at around 6 bar during extraction. Use the scale to finish with 36 g in the cup.",
+    "primary": "pressure",
+    "flow": [
+      {
+        "ms": 0,
+        "value": 0.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 8500,
+        "value": 0.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 9300,
+        "value": 0.377536,
+        "breakBefore": false
+      },
+      {
+        "ms": 10600,
+        "value": 1.566777,
+        "breakBefore": false
+      },
+      {
+        "ms": 12000,
+        "value": 1.06654,
+        "breakBefore": false
+      },
+      {
+        "ms": 15000,
+        "value": 1.434639,
+        "breakBefore": false
+      },
+      {
+        "ms": 19000,
+        "value": 2.208589,
+        "breakBefore": false
+      },
+      {
+        "ms": 21000,
+        "value": 2.548372,
+        "breakBefore": false
+      },
+      {
+        "ms": 26800,
+        "value": 2.548372,
+        "breakBefore": false
+      },
+      {
+        "ms": 28500,
+        "value": 0.0,
+        "breakBefore": false
+      }
+    ],
+    "pressure": [
+      {
+        "ms": 0,
+        "value": 0.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 3500,
+        "value": 0.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 5000,
+        "value": 0.4,
+        "breakBefore": false
+      },
+      {
+        "ms": 6600,
+        "value": 1.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 7400,
+        "value": 2.3,
+        "breakBefore": false
+      },
+      {
+        "ms": 8100,
+        "value": 5.1,
+        "breakBefore": false
+      },
+      {
+        "ms": 8650,
+        "value": 6,
+        "breakBefore": false
+      },
+      {
+        "ms": 10000,
+        "value": 6,
+        "breakBefore": false
+      },
+      {
+        "ms": 12000,
+        "value": 6,
+        "breakBefore": false
+      },
+      {
+        "ms": 15000,
+        "value": 6,
+        "breakBefore": false
+      },
+      {
+        "ms": 26200,
+        "value": 6,
+        "breakBefore": false
+      },
+      {
+        "ms": 26800,
+        "value": 3.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 27800,
+        "value": 0.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 28500,
+        "value": 0.0,
+        "breakBefore": false
+      }
+    ],
+    "style": "Traditional",
+    "roast": "Medium Roast",
+    "drink": "Espresso"
+  },
+  {
+    "format": "holybeans-extraction-profile",
+    "version": 1,
+    "id": "holybeans-base/modern-6-bar",
+    "name": "Modern 6 Bar",
+    "durationMs": 21500,
+    "doseGrams": 18.0,
+    "temperatureC": 92.0,
+    "targetGrams": 45.0,
+    "notes": "Sigue la curva de presión. Si el caudal en taza queda por encima de la referencia, muele más fino. Si queda por debajo, muele más grueso. Haz el ajuste en el siguiente tiro.\n\n1. Prepara 18 g de café a 92 °C. Inicia el cronómetro al dar paso al agua. Haz un llenado rápido y deja que la presión suba directamente hasta 6 bar.\n2. Mantén unos 6 bar. Cuando el caudal en taza se estabilice, busca unos 3 g/s. Anticipa el corte para terminar con 45 g en taza.",
+    "notesEn": "Follow the pressure curve. If the cup flow is above the reference, grind finer for the next shot. If it is below, grind coarser.\n\n1. Prepare 18 g of coffee at 92 °C. Start the timer when you turn on the water. Fill the group quickly and let the pressure rise straight to 6 bar.\n2. Hold at around 6 bar. Once the cup flow stabilises, aim for about 3 g/s. Stop the water slightly early to finish with 45 g in the cup.",
+    "primary": "pressure",
+    "flow": [
+      {
+        "ms": 0,
+        "value": 0.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 5000,
+        "value": 0.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 7000,
+        "value": 3.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 20500,
+        "value": 3.0,
+        "breakBefore": false
+      },
+      {
+        "ms": 21500,
+        "value": 0.0,
+        "breakBefore": false
+      }
+    ],
+    "pressure": [
+      {
+        "ms": 0,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 5000,
+        "value": 6,
+        "breakBefore": false
+      },
+      {
+        "ms": 20500,
+        "value": 6,
+        "breakBefore": false
+      },
+      {
+        "ms": 21500,
+        "value": 0,
+        "breakBefore": false
+      }
+    ],
     "style": "Modern",
-    "roast": "Medium",
+    "roast": "Light Roast",
     "drink": "Espresso"
   },
   {
     "format": "holybeans-extraction-profile",
     "version": 1,
     "id": "holybeans-base/slayer-at-home-v1",
-    "name": "Slayer at Home v1",
+    "name": "Slayer at Home",
     "durationMs": 51300,
     "doseGrams": 18.0,
     "temperatureC": 94.0,
     "targetGrams": 38.0,
-    "notes": "Sigue la curva de presión. Si el caudal en taza queda por encima muele mas fino, si queda por debajo muele mas grueso\n\n1. Empieza con el paddle poco abierto y moja el café despacio, sin superar 1,8 bar. La báscula puede marcar 0 g/s.\n2. A los 30 s, o antes si ya hay 5 g en taza, abre el paddle poco a poco hasta alcanzar 6 bar.\n3. Mantén unos 6 bar y termina al llegar a 38 g en taza.\n\nAdaptación v1 para HolyBeans del perfil de IronLapin - Slayer at Home",
+    "notes": "Sigue la curva de presión. Durante la extracción, si el caudal en taza queda por encima de la referencia, muele más fino en el siguiente tiro. Si queda por debajo, muele más grueso.\n\n1. Prepara 18 g de café a 94 °C. Inicia el cronómetro al dar paso al agua. Moja el café despacio, con unos 1,2 ml/s de agua de entrada si puedes regularlos. Deja que el café se humedezca sin superar 1,8 bar. Durante esta fase pueden caer solo unas gotas.\n2. A los 30 s, o antes si ya hay 5 g en taza, aumenta la entrada de agua. Deja que la presión suba hacia 6 bar sin superarlos. Si alcanzas los 5 g antes de los 30 s, prueba una molienda algo más fina en el siguiente tiro.\n3. Continúa la extracción y termina con 38 g en taza.",
+    "notesEn": "Follow the pressure curve. During extraction, if the cup flow is above the reference, grind finer for the next shot. If it is below, grind coarser.\n\n1. Prepare 18 g of coffee at 94 °C. Start the timer when you turn on the water. Wet the grounds slowly, using an inlet flow of about 1.2 ml/s if adjustable. Keep the pressure at or below 1.8 bar. Only a few drops may fall during this phase.\n2. At 30 s, or sooner if there are already 5 g in the cup, increase the water flow. Let the pressure rise towards 6 bar without exceeding it. If you reach 5 g before 30 s, try a slightly finer grind for the next shot.\n3. Continue the extraction and finish with 38 g in the cup.",
     "primary": "pressure",
     "flow": [
       {
@@ -250,20 +610,21 @@
         "breakBefore": false
       }
     ],
-    "style": "Soup",
-    "roast": "Dark",
-    "drink": "Milk drinks"
+    "style": "Modern",
+    "roast": "Medium Roast",
+    "drink": "Espresso"
   },
   {
     "format": "holybeans-extraction-profile",
     "version": 1,
     "id": "holybeans-base/soup-v1",
-    "name": "Soup-v1",
+    "name": "Soup",
     "durationMs": 18278,
     "doseGrams": 18,
     "temperatureC": 94,
     "targetGrams": 75,
-    "notes": "Sigue la referencia de caudal en taza con una molienda gruesa. Si al abrir el paddle llegas a 1 bar y el café sale demasiado despacio, muele más grueso en el siguiente tiro.\n\n1. Abre el paddle para llenar el grupo. Reduce la apertura cuando el manómetro marque unos 0,3 bar o cuando hayan pasado 10 s, lo que ocurra primero.\n2. Mantén un hilo de agua sin superar 0,5 bar. Pasa al siguiente paso cuando la báscula sume 4 g durante el remojo o cuando lleves 30 s en esta fase, lo que ocurra primero.\n3. Abre el paddle para que el caudal suba con rapidez, sin superar 1 bar. Termina al llegar a 75 g en taza o a los 30 s de esta última fase, lo que ocurra primero.\n\nAdaptación V1 para HolyBeans del perfil de Richard Collins (Do'Urden) – Soup v1.2.",
+    "notes": "Sigue la referencia de caudal en taza con una molienda gruesa. Si al aumentar la entrada de agua llegas a 1 bar y el café sale demasiado despacio, muele más grueso en el siguiente tiro.\n\n1. Prepara 18 g a 94 °C. Inicia el cronómetro al dar paso al agua. Haz un llenado rápido y reduce la entrada al llegar a 0,3 bar o a los 10 s, lo que ocurra primero.\n2. Mantén un hilo de agua sin superar 0,5 bar. Pasa a la extracción cuando la báscula haya sumado 4 g desde el inicio del remojo o cuando esta fase cumpla 30 s.\n3. Aumenta la entrada de agua y deja que el caudal en taza suba con rapidez. Usa los 9 g/s como referencia y mantén la presión en 1 bar o menos. Termina con 75 g en taza o al cumplirse 30 s de esta última fase, lo que ocurra primero.",
+    "notesEn": "Follow the cup flow curve and use a coarse grind. If the pressure reaches 1 bar when you increase the water flow and the coffee comes out too slowly, grind coarser for the next shot.\n\n1. Prepare 18 g at 94 °C. Start the timer when you turn on the water. Fill the group quickly and reduce the water flow at 0.3 bar or after 10 s, whichever comes first.\n2. Keep a trickle of water flowing without exceeding 0.5 bar. Start extraction when the scale registers a gain of 4 g since the start of the soak or after 30 s in this phase, whichever comes first.\n3. Increase the water flow and let the cup flow rise quickly. Aim for 9 g/s and keep the pressure at or below 1 bar. Stop at 75 g in the cup or after 30 s in this last phase, whichever comes first.",
     "primary": "flow",
     "flow": [
       {
@@ -305,337 +666,37 @@
     "pressure": [
       {
         "ms": 0,
-        "value": 0.5,
+        "value": 0,
+        "breakBefore": false
+      },
+      {
+        "ms": 3000,
+        "value": 0.3,
         "breakBefore": false
       },
       {
         "ms": 9000,
-        "value": 0.5,
+        "value": 0.3,
         "breakBefore": false
       },
       {
-        "ms": 9001,
-        "value": 1,
+        "ms": 11000,
+        "value": 0.8,
+        "breakBefore": false
+      },
+      {
+        "ms": 17278,
+        "value": 0.8,
         "breakBefore": false
       },
       {
         "ms": 18278,
-        "value": 1,
-        "breakBefore": false
-      }
-    ],
-    "style": "Soup"
-  },
-  {
-    "format": "holybeans-extraction-profile",
-    "version": 1,
-    "id": "holybeans-base/yeet-v1",
-    "name": "Yeet-v1",
-    "durationMs": 21000,
-    "doseGrams": 18,
-    "temperatureC": 96,
-    "targetGrams": 90,
-    "notes": "Sigue la curva de caudal en taza. Usa una molienda gruesa y busca una presión inferior a 2 bar durante la extracción. Si el café sale lento y la presión sube demasiado, muele más grueso en el siguiente tiro.\n\n1. Abre el paddle para llenar el grupo. Ciérralo cuando el manómetro llegue a 0,5 bar o cuando tengas 1 g en taza, lo que ocurra primero.\n2. Mantén el paddle cerrado durante 5 s con la palanca levantada. Deja que siga cayendo a la taza el líquido del remojo.\n3. Abre el paddle con rapidez. Sigue el caudal en taza hasta alcanzar 75 g o hasta que pasen 15 s desde la reapertura, lo que ocurra primero.\n4. Reduce un poco la apertura durante los primeros 2 s y ciérrala por completo en el segundo siguiente. Baja la palanca y cuenta el goteo final para terminar con unos 90 g en taza.\n\nAdaptación V1 para HolyBeans del perfil Yeet publicado por lifesthateasy.",
-    "primary": "flow",
-    "flow": [
-      {
-        "ms": 0,
-        "value": 0.0,
-        "breakBefore": false
-      },
-      {
-        "ms": 1198,
-        "value": 0.0,
-        "breakBefore": false
-      },
-      {
-        "ms": 1598,
-        "value": 0.98454,
-        "breakBefore": false
-      },
-      {
-        "ms": 2168,
-        "value": 2.9208,
-        "breakBefore": false
-      },
-      {
-        "ms": 2539,
-        "value": 3.74126,
-        "breakBefore": false
-      },
-      {
-        "ms": 2967,
-        "value": 3.60998,
-        "breakBefore": false
-      },
-      {
-        "ms": 3510,
-        "value": 2.3629,
-        "breakBefore": false
-      },
-      {
-        "ms": 4166,
-        "value": 1.44399,
-        "breakBefore": false
-      },
-      {
-        "ms": 4908,
-        "value": 0.88609,
-        "breakBefore": false
-      },
-      {
-        "ms": 5764,
-        "value": 0.62354,
-        "breakBefore": false
-      },
-      {
-        "ms": 6448,
-        "value": 0.62354,
-        "breakBefore": false
-      },
-      {
-        "ms": 7247,
-        "value": 0.39382,
-        "breakBefore": false
-      },
-      {
-        "ms": 7647,
-        "value": 0.52509,
-        "breakBefore": false
-      },
-      {
-        "ms": 8075,
-        "value": 1.21427,
-        "breakBefore": false
-      },
-      {
-        "ms": 8560,
-        "value": 2.78953,
-        "breakBefore": false
-      },
-      {
-        "ms": 9073,
-        "value": 5.67752,
-        "breakBefore": false
-      },
-      {
-        "ms": 9530,
-        "value": 8.7296,
-        "breakBefore": false
-      },
-      {
-        "ms": 9844,
-        "value": 10.60022,
-        "breakBefore": false
-      },
-      {
-        "ms": 10043,
-        "value": 10.99404,
-        "breakBefore": false
-      },
-      {
-        "ms": 10586,
-        "value": 9.84541,
-        "breakBefore": false
-      },
-      {
-        "ms": 11071,
-        "value": 8.9265,
-        "breakBefore": false
-      },
-      {
-        "ms": 11784,
-        "value": 8.95932,
-        "breakBefore": false
-      },
-      {
-        "ms": 12269,
-        "value": 8.79523,
-        "breakBefore": false
-      },
-      {
-        "ms": 12982,
-        "value": 9.51723,
-        "breakBefore": false
-      },
-      {
-        "ms": 13496,
-        "value": 9.48441,
-        "breakBefore": false
-      },
-      {
-        "ms": 14067,
-        "value": 8.89369,
-        "breakBefore": false
-      },
-      {
-        "ms": 14780,
-        "value": 8.82805,
-        "breakBefore": false
-      },
-      {
-        "ms": 15008,
-        "value": 8.59832,
-        "breakBefore": false
-      },
-      {
-        "ms": 15607,
-        "value": 8.13887,
-        "breakBefore": false
-      },
-      {
-        "ms": 16207,
-        "value": 7.6466,
-        "breakBefore": false
-      },
-      {
-        "ms": 16692,
-        "value": 6.33388,
-        "breakBefore": false
-      },
-      {
-        "ms": 17376,
-        "value": 4.43043,
-        "breakBefore": false
-      },
-      {
-        "ms": 18175,
-        "value": 2.7239,
-        "breakBefore": false
-      },
-      {
-        "ms": 19060,
-        "value": 1.47681,
-        "breakBefore": false
-      },
-      {
-        "ms": 19916,
-        "value": 0.55791,
-        "breakBefore": false
-      },
-      {
-        "ms": 20486,
-        "value": 0.13127,
-        "breakBefore": false
-      },
-      {
-        "ms": 21000,
-        "value": 0.0,
-        "breakBefore": false
-      }
-    ],
-    "pressure": [
-      {
-        "ms": 0,
-        "value": 0,
-        "breakBefore": false
-      },
-      {
-        "ms": 571,
-        "value": 0,
-        "breakBefore": false
-      },
-      {
-        "ms": 713,
-        "value": 0.34364,
-        "breakBefore": false
-      },
-      {
-        "ms": 1084,
-        "value": 0.61856,
-        "breakBefore": false
-      },
-      {
-        "ms": 1398,
-        "value": 0.58419,
-        "breakBefore": false
-      },
-      {
-        "ms": 1883,
-        "value": 0.20619,
-        "breakBefore": false
-      },
-      {
-        "ms": 1969,
-        "value": 0,
-        "breakBefore": false
-      },
-      {
-        "ms": 6505,
-        "value": 0,
-        "breakBefore": false
-      },
-      {
-        "ms": 6734,
-        "value": 0.34364,
-        "breakBefore": false
-      },
-      {
-        "ms": 7390,
-        "value": 0.68729,
-        "breakBefore": false
-      },
-      {
-        "ms": 8246,
-        "value": 1.16838,
-        "breakBefore": false
-      },
-      {
-        "ms": 8788,
-        "value": 1.30584,
-        "breakBefore": false
-      },
-      {
-        "ms": 10500,
-        "value": 1.4433,
-        "breakBefore": false
-      },
-      {
-        "ms": 12611,
-        "value": 1.51203,
-        "breakBefore": false
-      },
-      {
-        "ms": 13639,
-        "value": 1.51203,
-        "breakBefore": false
-      },
-      {
-        "ms": 15008,
-        "value": 1.40893,
-        "breakBefore": false
-      },
-      {
-        "ms": 15436,
-        "value": 1.27148,
-        "breakBefore": false
-      },
-      {
-        "ms": 15978,
-        "value": 0.68729,
-        "breakBefore": false
-      },
-      {
-        "ms": 16406,
-        "value": 0.44674,
-        "breakBefore": false
-      },
-      {
-        "ms": 16863,
-        "value": 0.30928,
-        "breakBefore": false
-      },
-      {
-        "ms": 17005,
-        "value": 0,
-        "breakBefore": false
-      },
-      {
-        "ms": 21000,
         "value": 0,
         "breakBefore": false
       }
     ],
-    "style": "Yeet"
+    "style": "Soup",
+    "roast": "Light Roast",
+    "drink": "Espresso"
   }
 ]

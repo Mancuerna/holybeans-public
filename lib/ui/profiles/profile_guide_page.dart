@@ -109,6 +109,7 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     final p = widget.profile;
+    final notes = p.notesFor(Localizations.localeOf(context).languageCode);
     final both = p.flow.isNotEmpty && p.pressure.isNotEmpty;
 
     final n = NumberFormat('0.0', Localizations.localeOf(context).toString());
@@ -185,12 +186,12 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
                     title: Text(s.shotAssistant),
                     children: [Text(s.profileManual), Text(s.profileClock)],
                   ),
-                  if (p.notes.trim().isNotEmpty)
+                  if (notes.trim().isNotEmpty)
                     ExpansionTile(
                       title: Text(s.profileInstructions),
                       expandedCrossAxisAlignment: CrossAxisAlignment.start,
                       childrenPadding: const EdgeInsets.symmetric(vertical: 12),
-                      children: [Text(p.notes)],
+                      children: [Text(notes)],
                     ),
                   const SizedBox(height: 12),
                   if (sync.event case final event?)

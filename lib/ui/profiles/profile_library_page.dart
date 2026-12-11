@@ -144,6 +144,7 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
   @override
   Widget build(BuildContext context) {
     final n = profileNumber(context);
+    final language = Localizations.localeOf(context).languageCode;
     final s = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
@@ -202,6 +203,7 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
                   return [
                     p.name,
                     p.notes,
+                    p.notesEn,
                     p.style,
                     p.roast,
                     p.drink,
@@ -222,6 +224,7 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
                   itemCount: profiles.length,
                   itemBuilder: (context, i) {
                     final p = profiles[i].profile;
+                    final notes = p.notesFor(language);
                     return Card(
                       key: ValueKey(p.id),
                       child: Padding(
@@ -339,10 +342,10 @@ class _ProfileLibraryPageState extends State<ProfileLibraryPage> {
                                     ),
                               ],
                             ),
-                            if (p.notes.isNotEmpty && widget.onUse == null)
+                            if (notes.trim().isNotEmpty && widget.onUse == null)
                               ExpansionTile(
                                 title: Text(s.profileNotes),
-                                children: [Text(p.notes)],
+                                children: [Text(notes)],
                               ),
                             if (widget.onUse != null)
                               FilledButton.tonalIcon(

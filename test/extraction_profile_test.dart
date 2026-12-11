@@ -7,6 +7,16 @@ import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/ui/profiles/profile_editor_model.dart';
 
 void main() {
+  test('single-language profiles fall back to the available instructions', () {
+    final p = ExtractionProfile.example(
+      'p',
+      'Test',
+    ).copyWith(notes: 'Original');
+    expect(ExtractionProfile.decode(p.encode()).notesFor('en'), 'Original');
+    expect(p.copyWith(notes: '', notesEn: 'English').notesFor('es'), 'English');
+    expect(() => p.copyWith(notesEn: 'a' * 1201), throwsFormatException);
+  });
+
   test('linear flow integrates exactly and never extrapolates', () {
     final p = ExtractionProfile(
       id: 'p',

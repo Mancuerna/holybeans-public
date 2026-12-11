@@ -77,6 +77,33 @@ void main() {
     },
   );
 
+  for (final (language, label, query, instruction) in [
+    ('en', 'Notes', 'filter grind', 'Place a paper filter'),
+    ('es', 'Notas', 'molienda gruesa de filtro', 'Coloca un filtro de papel'),
+  ]) {
+    testWidgets('library finds and displays $language catalog instructions', (
+      tester,
+    ) async {
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      await tester.pumpWidget(
+        localizedApp(
+          locale: Locale(language),
+          home: ProfileLibraryPage(repository: ExtractionProfileRepository(db)),
+        ),
+      );
+      await settleWithWorkers(tester);
+      await tester.enterText(find.byType(TextField), query);
+      await tester.pumpAndSettle();
+      expect(find.text('Big Sur'), findsOneWidget);
+      await tester.ensureVisible(find.text(label));
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(instruction), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('tag search selects a protected base profile', (tester) async {
     final db = memoryDatabase();
     addTearDown(db.close);
@@ -93,11 +120,11 @@ void main() {
       ),
     );
     await settleWithWorkers(tester);
-    await tester.enterText(find.byType(TextField), 'modern');
+    await tester.enterText(find.byType(TextField), 'turbo');
     await tester.pumpAndSettle();
-    expect(find.text('ExDos-v1'), findsOneWidget);
+    expect(find.text('ExDos'), findsOneWidget);
     expect(find.text('Perfil base'), findsOneWidget);
-    expect(find.text('Medium'), findsOneWidget);
+    expect(find.text('Light Roast'), findsOneWidget);
     expect(find.text('Espresso'), findsOneWidget);
     await tester.tap(find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();
@@ -108,7 +135,7 @@ void main() {
     await tester.ensureVisible(find.text('Usar en esta extracción'));
     await tester.tap(find.text('Usar en esta extracción'));
     await settleWithWorkers(tester);
-    expect(selected, 'ExDos-v1');
+    expect(selected, 'ExDos');
     await tester.pumpWidget(const SizedBox());
   });
 }

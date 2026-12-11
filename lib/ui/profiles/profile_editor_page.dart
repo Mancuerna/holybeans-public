@@ -76,6 +76,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
   late ProfileTags tags = ProfileTags.fromProfile(widget.profile);
   late bool smartSync = widget.profile.smartSync;
   late final notes = TextEditingController(text: widget.profile.notes);
+  late final notesEn = TextEditingController(text: widget.profile.notesEn);
   bool initializedNumbers = false;
   @override
   void didChangeDependencies() {
@@ -100,7 +101,15 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
   void dispose() {
     durationFocus.dispose();
     model.dispose();
-    for (final c in [name, dose, temperature, duration, target, notes]) {
+    for (final c in [
+      name,
+      dose,
+      temperature,
+      duration,
+      target,
+      notes,
+      notesEn,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -116,6 +125,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
         temperatureC: number(temperature.text),
         targetGrams: number(target.text),
         notes: notes.text,
+        notesEn: notesEn.text,
         smartSync: smartSync,
         style: tags.style,
         roast: tags.roast,
@@ -528,13 +538,23 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
                   }),
                 ),
                 const SizedBox(height: 16),
-                TextFormField(
-                  controller: notes,
-                  maxLength: 1200,
-                  minLines: 3,
-                  maxLines: 6,
-                  decoration: InputDecoration(labelText: s.profileNotes),
-                ),
+                for (final (controller, label) in [
+                  (
+                    notes,
+                    widget.profile.notes.isNotEmpty &&
+                            widget.profile.notesEn.isEmpty
+                        ? s.profileNotes
+                        : s.profileNotesSpanish,
+                  ),
+                  (notesEn, s.profileNotesEnglish),
+                ])
+                  TextFormField(
+                    controller: controller,
+                    maxLength: 1200,
+                    minLines: 3,
+                    maxLines: 6,
+                    decoration: InputDecoration(labelText: label),
+                  ),
               ],
             ),
           ),
