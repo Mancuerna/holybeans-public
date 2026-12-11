@@ -109,6 +109,9 @@ class BrewScaleSession extends ChangeNotifier {
   final pourAlert = PourWeightAlert();
   bool pourAlertEnabled = false;
 
+  /// The assistant handles weight cues from its own plan and recording.
+  bool assistantOpen = false;
+
   void setPourAlert(bool enabled) {
     pourAlertEnabled = enabled;
     pourAlert.interrupt();
@@ -300,6 +303,7 @@ class BrewScaleSession extends ChangeNotifier {
         );
         _flowReadingAt = _clock();
         if (pourAlertEnabled &&
+            !assistantOpen &&
             !isEspresso() &&
             scale.connected &&
             pourAlert.sample(measured.grams, flowTrace.current)) {
