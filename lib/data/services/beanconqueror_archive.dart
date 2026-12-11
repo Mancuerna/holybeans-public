@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -50,37 +51,58 @@ abstract final class BeanconquerorArchive {
     return _export(data);
   }
 
-  /// Names of the files a ZIP carries besides the export (flow profiles,
-  /// photos), as the export refers to them; empty for a bare JSON.
-  static Set<String> extraFileNames(Uint8List bytes) {
-    if (!_looksZip(bytes)) return const {};
-    return {
-      for (final file in _decode(bytes).files)
-        if (file.isFile && !isExportFile(file.name)) bqFileName(file.name),
-    };
+  /// Keep the outer ZIP on disk, including while its preview is open.
+  /// Only the export JSON and requested attachments leave the worker.
+  static (BqExport, Set<String>) readDocument(File file) {
+    final input = InputFileStream(file.path);
+    try {
+      if (input.length > 4 &&
+          input.readByte() == 0x50 &&
+          input.readByte() == 0x4b) {
+        input.position = 0;
+        final archive = _decodeStream(input);
+        return (_export(_fromZip(archive)), _names(archive));
+      }
+      input.position = 0;
+      return (_export(_json(input.toUint8List(), mainFile)), <String>{});
+    } finally {
+      input.closeSync();
+    }
   }
 
-  /// The flow profiles of [request] (ZIP bytes and the names wanted), as
-  /// curves. They are decoded one at a time, so hundreds of them fit in
-  /// memory; one that does not read is left out, like a missing one.
-  static Map<String, ShotCurve> curves(
-    (Uint8List bytes, Set<String> names) request,
-  ) {
-    final (bytes, names) = request;
-    final curves = <String, ShotCurve>{};
-    for (final (name, file) in _wanted(bytes, names)) {
-      try {
-        final curve = bqFlowCurve(jsonDecode(utf8.decode(file.readBytes()!)));
-        if (curve != null) curves[name] = curve;
-      } on Object {
-        // Damaged or not a profile.
-      } finally {
-        // The archive keeps what it decompressed; let it go.
-        file.clear();
-      }
+  static T _withZip<T>(File file, T Function(Archive) read) {
+    final input = InputFileStream(file.path);
+    try {
+      return read(_decodeStream(input));
+    } finally {
+      input.closeSync();
     }
-    return curves;
   }
+
+  static Set<String> _names(Archive archive) => {
+    for (final file in archive.files)
+      if (file.isFile && !isExportFile(file.name)) bqFileName(file.name),
+  };
+
+  static Set<String> extraFileNames(File file) => _withZip(file, _names);
+
+  static Map<String, ShotCurve> curves((File, Set<String>) request) => _withZip(
+    request.$1,
+    (archive) {
+      final curves = <String, ShotCurve>{};
+      for (final (name, file) in _wanted(archive, request.$2)) {
+        try {
+          final curve = bqFlowCurve(jsonDecode(utf8.decode(file.readBytes()!)));
+          if (curve != null) curves[name] = curve;
+        } on Object {
+          // Damaged or not a profile.
+        } finally {
+          file.clear();
+        }
+      }
+      return curves;
+    },
+  );
 
   /// Flow profiles already read, by name, as curves; one that does not
   /// read is left out. For files read one by one from a folder.
@@ -99,27 +121,22 @@ abstract final class BeanconquerorArchive {
     return curves;
   }
 
-  /// The files of [request] (ZIP bytes and the names wanted), such as
-  /// photos.
-  static Map<String, Uint8List> files(
-    (Uint8List bytes, Set<String> names) request,
-  ) {
-    final (bytes, names) = request;
-    final found = <String, Uint8List>{};
-    for (final (name, file) in _wanted(bytes, names)) {
-      if (file.readBytes() case final content?) found[name] = content;
-      file.clear();
-    }
-    return found;
-  }
+  static Map<String, Uint8List> files((File, Set<String>) request) =>
+      _withZip(request.$1, (archive) {
+        final found = <String, Uint8List>{};
+        for (final (name, file) in _wanted(archive, request.$2)) {
+          if (file.readBytes() case final content?) found[name] = content;
+          file.clear();
+        }
+        return found;
+      });
 
   static Iterable<(String, ArchiveFile)> _wanted(
-    Uint8List bytes,
+    Archive archive,
     Set<String> names,
   ) sync* {
-    if (!_looksZip(bytes)) return;
     final seen = <String>{};
-    for (final file in _decode(bytes).files) {
+    for (final file in archive.files) {
       if (!file.isFile || file.size > _maxFileBytes) continue;
       final name = bqFileName(file.name);
       if (names.contains(name) && seen.add(name)) yield (name, file);
@@ -129,9 +146,12 @@ abstract final class BeanconquerorArchive {
   static bool _looksZip(Uint8List bytes) =>
       bytes.length > 4 && bytes[0] == 0x50 && bytes[1] == 0x4B; // "PK"
 
-  static Archive _decode(Uint8List bytes) {
+  static Archive _decode(Uint8List bytes) =>
+      _decodeStream(InputMemoryStream(bytes));
+
+  static Archive _decodeStream(InputStream input) {
     try {
-      return ZipDecoder().decodeBytes(bytes);
+      return ZipDecoder().decodeStream(input);
     } on Object {
       throw const BqArchiveException('Not a ZIP file');
     }

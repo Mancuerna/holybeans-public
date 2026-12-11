@@ -6,9 +6,9 @@ import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
-import 'package:holybeans/data/services/beanconqueror_archive.dart';
 import 'package:holybeans/data/services/beanconqueror_sources.dart';
 import 'package:holybeans/data/services/export_folder.dart';
+import 'package:holybeans/data/services/import_workspace.dart';
 import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/ui/settings/beanconqueror_import_page.dart';
 
@@ -26,6 +26,11 @@ Map<String, List<int>> exportFolder() => {
 };
 
 void main() {
+  late ImportWorkspace workspace;
+  setUp(() {
+    workspace = ImportWorkspace();
+    addTearDown(workspace.close);
+  });
   test(
     'the folder gives its export and reads curves a few at a time',
     () async {
@@ -35,8 +40,12 @@ void main() {
           'brews/extra-$i.json': utf8.encode(jsonEncode(v60FlowProfile())),
       });
       final files = await folder.list('content://export');
-      final export = await FolderExtraFiles.exportOf(folder, files);
-      expect(BeanconquerorArchive.read(export!).brews, hasLength(3));
+      final export = await FolderExtraFiles.exportOf(
+        folder,
+        files,
+        copyZip: workspace.copy,
+      );
+      expect(export!.brews, hasLength(3));
 
       final extra = FolderExtraFiles(folder, files);
       expect(extra.names, isNot(contains('Beanconqueror.zip')));
@@ -69,12 +78,17 @@ void main() {
     final export = await FolderExtraFiles.exportOf(
       folder,
       await folder.list('content://export'),
+      copyZip: workspace.copy,
     );
-    expect(BeanconquerorArchive.read(export!).brews, hasLength(3));
+    expect(export!.brews, hasLength(3));
 
     final empty = FakeExportFolder({'notes.txt': utf8.encode('hello')});
     expect(
-      await FolderExtraFiles.exportOf(empty, await empty.list('x')),
+      await FolderExtraFiles.exportOf(
+        empty,
+        await empty.list('x'),
+        copyZip: workspace.copy,
+      ),
       isNull,
     );
   });
@@ -218,6 +232,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Import from BeanConqueror'), findsOneWidget);
     expect(find.text('Reading the export…'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
   });
 }
 

@@ -1,23 +1,17 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:holybeans/core/error_report.dart';
+import 'package:holybeans/data/repositories/import_attachments.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/services/beanconqueror_archive.dart';
 import 'package:holybeans/data/services/beanconqueror_sources.dart';
-import 'package:holybeans/data/services/beanstats_backup.dart';
-import 'package:holybeans/data/services/beanstats_document.dart';
 import 'package:holybeans/data/services/export_folder.dart';
-import 'package:holybeans/data/services/photo_resizer.dart';
+import 'package:holybeans/data/services/import_document.dart';
+import 'package:holybeans/data/services/import_workspace.dart';
 import 'package:holybeans/data/services/photo_store.dart';
-import 'package:holybeans/domain/beanconqueror/bq_flow_profile.dart';
 import 'package:holybeans/domain/beanconqueror/bq_import_plan.dart';
-import 'package:holybeans/domain/beanconqueror/bq_values.dart';
-import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/core/form_widgets.dart';
@@ -100,57 +94,56 @@ Future<BqImportSummary?> importFromBeanconqueror(
           builder: (context) => const _SourceSheet(),
         );
   if (source == null || !context.mounted) return null;
-  BqImportPlan? plan;
-  BqExtraFiles? extra;
-  try {
-    if (source == _BqSource.folder) {
-      final uri = await folder!.pick();
-      if (uri == null || !context.mounted) return null;
-      plan = await _whileReading(context, () async {
-        final files = await folder.list(uri);
-        final export = await FolderExtraFiles.exportOf(folder, files);
-        if (export == null) return null;
-        extra = FolderExtraFiles(folder, files);
-        return _plan(export, repository);
-      });
-      if (plan == null) {
-        if (context.mounted) showMessage(context, s.bqFolderNoExport);
-        return null;
+  return ImportWorkspace.run((workspace) async {
+    final ImportPreview? preview;
+    try {
+      if (source == _BqSource.folder) {
+        final uri = await folder!.pick();
+        if (uri == null || !context.mounted) return null;
+        preview = await _whileReading(
+          context,
+          () async => workspace.folder(
+            folder,
+            uri,
+            await repository.beanconqueror.beanconquerorJournal(),
+          ),
+        );
+      } else {
+        final copy = await pickImportDocument(allowZip: true);
+        if (copy == null || !context.mounted) return null;
+        preview = await _whileReading(
+          context,
+          () async => workspace.document(
+            copy,
+            await repository.beanconqueror.beanconquerorJournal(),
+          ),
+        );
       }
-    } else {
-      const types = XTypeGroup(
-        label: 'BeanConqueror',
-        extensions: ['zip', 'json'],
-      );
-      final file = await openFile(acceptedTypeGroups: [types]);
-      if (file == null || !context.mounted) return null;
-      plan = await _whileReading(context, () async {
-        final bytes = await file.readAsBytes();
-        // A ZIP of the whole export folder brings its curves and photos.
-        extra = await ZipExtraFiles.of(bytes);
-        return _plan(bytes, repository);
-      });
+    } on BqArchiveException {
+      if (context.mounted) showMessage(context, s.bqNotAnExport);
+      return null;
+    } on Object catch (error, stack) {
+      reportError(error, stack);
+      if (context.mounted) showOperationError(context, error, s.bqImportFailed);
+      return null;
     }
-  } on BqArchiveException {
-    if (context.mounted) showMessage(context, s.bqNotAnExport);
-    return null;
-  } on Object catch (error, stack) {
-    reportError(error, stack);
-    if (context.mounted) showOperationError(context, error, s.bqImportFailed);
-    return null;
-  }
-  final ready = plan;
-  if (!context.mounted || ready == null) return null;
-  return Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => BeanconquerorImportPage(
-        plan: ready,
-        repository: repository,
-        photos: photos,
-        extra: extra,
+    if (!context.mounted) return null;
+    final ready = preview;
+    if (ready == null) {
+      showMessage(context, s.bqFolderNoExport);
+      return null;
+    }
+    return Navigator.of(context).push<BqImportSummary>(
+      MaterialPageRoute(
+        builder: (_) => BeanconquerorImportPage(
+          plan: ready.plan,
+          repository: repository,
+          photos: photos,
+          extra: ready.extra,
+        ),
       ),
-    ),
-  );
+    );
+  });
 }
 
 Future<BqImportSummary?> importFromBeanstats(
@@ -159,66 +152,38 @@ Future<BqImportSummary?> importFromBeanstats(
   PhotoStore? photos,
 }) async {
   final s = AppLocalizations.of(context);
-  Directory? temporary;
-  try {
-    final copy = await pickBeanstatsDocument();
-    if (copy == null || !context.mounted) return null;
-    final backup = await _whileReading(context, () async {
-      final directory = temporary = await Directory.systemTemp.createTemp(
-        'beanstats-',
-      );
-      final file = File('${directory.path}/backup.json');
-      await copy(file);
-      final result = await compute(BeanstatsBackup.read, (
-        file,
-        directory,
-        await repository.beanstats.beanconquerorJournal(),
-        DateTime.now(),
-      ));
-      await file.delete();
-      return result;
-    });
-    if (!context.mounted) return null;
-    return await Navigator.of(context).push<BqImportSummary>(
-      MaterialPageRoute(
-        builder: (_) => BeanconquerorImportPage(
-          plan: backup.plan,
-          repository: repository,
-          photos: photos,
-          extra: backup,
-          beanstats: true,
-        ),
-      ),
-    );
-  } on FormatException {
-    if (context.mounted) showMessage(context, s.beanstatsInvalid);
-    return null;
-  } on Object catch (error, stack) {
-    reportError(error, stack);
-    if (context.mounted) showOperationError(context, error, s.bqImportFailed);
-    return null;
-  } finally {
+  return ImportWorkspace.run((workspace) async {
     try {
-      await temporary?.delete(recursive: true);
-    } on FileSystemException catch (error, stack) {
+      final copy = await pickImportDocument(allowZip: false);
+      if (copy == null || !context.mounted) return null;
+      final backup = await _whileReading(
+        context,
+        () async => workspace.beanstats(
+          copy,
+          await repository.beanstats.beanconquerorJournal(),
+        ),
+      );
+      if (!context.mounted) return null;
+      return await Navigator.of(context).push<BqImportSummary>(
+        MaterialPageRoute(
+          builder: (_) => BeanconquerorImportPage(
+            plan: backup.plan,
+            repository: repository,
+            photos: photos,
+            extra: backup,
+            beanstats: true,
+          ),
+        ),
+      );
+    } on FormatException {
+      if (context.mounted) showMessage(context, s.beanstatsInvalid);
+      return null;
+    } on Object catch (error, stack) {
       reportError(error, stack);
+      if (context.mounted) showOperationError(context, error, s.bqImportFailed);
+      return null;
     }
-  }
-}
-
-/// What [bytes] of an export would add to the journal. Large exports take
-/// a moment to unzip and decode, so that happens off the UI thread; a
-/// static function, so nothing else travels to the other isolate.
-Future<BqImportPlan> _plan(
-  Uint8List bytes,
-  JournalRepository repository,
-) async {
-  final export = await compute(BeanconquerorArchive.read, bytes);
-  return planBeanconquerorImport(
-    export,
-    await repository.beanconquerorJournal(),
-    now: DateTime.now(),
-  );
+  });
 }
 
 /// Runs [work] behind a dialog that says the export is being read, so the
@@ -251,7 +216,7 @@ Future<T> _whileReading<T>(
   try {
     return await work();
   } finally {
-    navigator.pop();
+    if (navigator.mounted) navigator.pop();
   }
 }
 
@@ -297,7 +262,7 @@ class BeanconquerorImportPage extends StatefulWidget {
     this.photos,
     this.extra,
     this.beanstats = false,
-    this.pickFiles = _pickFiles,
+    this.pickFiles = pickImportAttachments,
   });
 
   final bool beanstats;
@@ -315,190 +280,83 @@ class BeanconquerorImportPage extends StatefulWidget {
   /// own.
   final Future<List<XFile>> Function() pickFiles;
 
-  static Future<List<XFile>> _pickFiles() => openFiles(
-    acceptedTypeGroups: const [
-      XTypeGroup(
-        label: 'BeanConqueror',
-        extensions: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'json', 'zip'],
-      ),
-    ],
-  );
-
   @override
   State<BeanconquerorImportPage> createState() =>
       _BeanconquerorImportPageState();
 }
 
 class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
-  /// Picked files by the BeanConqueror file name they stand for.
-  final picked = <String, XFile>{};
-
-  /// Where curves and photos come from: the export's own and any ZIP
-  /// picked.
-  late final bundles = <BqExtraFiles>[?widget.extra];
+  late final attachments = ImportAttachments(
+    widget.plan,
+    widget.extra,
+    widget.photos,
+  );
+  bool picking = false;
   bool importing = false;
-
-  /// What the import is busy with and, when it can tell, how much of it is
-  /// done out of how much.
-  (_BqStage, int?, int?)? progress;
-
-  void _show(_BqStage stage, [int? done, int? total]) {
-    if (mounted) setState(() => progress = (stage, done, total));
-  }
-
+  (ImportStage, int?, int?)? progress;
   BqImportPlan get plan => widget.plan;
 
-  bool _available(String name) =>
-      picked.containsKey(name) ||
-      bundles.any((bundle) => bundle.names.contains(name));
+  @override
+  void dispose() {
+    if (!picking && !importing) unawaited(attachments.close());
+    super.dispose();
+  }
 
-  /// Adds picked files that the import refers to; the photos and the
-  /// curves (in the export's `brews` folder) can be picked in turns, one
-  /// by one or zipped. Hundreds of loose files are too much for the
-  /// system picker, which reads them all at once; a ZIP is read lazily.
   Future<void> _pickFiles() async {
-    final wanted = {
-      if (widget.photos != null) ...plan.photoNames,
-      ...plan.curveNames,
-    };
-    final files = await widget.pickFiles();
-    final zips = <BqExtraFiles>[];
-    for (final file in files) {
-      final name = file.name.isEmpty ? file.path : file.name;
-      if (!name.toLowerCase().endsWith('.zip')) continue;
-      try {
-        final zip = await ZipExtraFiles.of(await file.readAsBytes());
-        if (zip != null && zip.names.any(wanted.contains)) zips.add(zip);
-      } on Object catch (error, stack) {
-        reportError(error, stack);
-        // Not a ZIP after all; nothing in it is used.
+    if (picking || importing) return;
+    setState(() => picking = true);
+    try {
+      final files = await widget.pickFiles();
+      if (mounted) await attachments.add(files);
+    } on Object catch (error, stack) {
+      reportError(error, stack);
+      if (mounted) {
+        showOperationError(
+          context,
+          error,
+          AppLocalizations.of(context).bqImportFailed,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => picking = false);
+      } else {
+        await attachments.close();
       }
     }
-    if (!mounted) return;
-    setState(() {
-      bundles.addAll(zips);
-      for (final file in files) {
-        final name = bqFileName(file.name.isEmpty ? file.path : file.name);
-        if (wanted.contains(name)) picked[name] = file;
-      }
-    });
   }
 
   Future<void> _import() async {
-    final s = AppLocalizations.of(context);
+    if (picking || importing) return;
     setState(() => importing = true);
-    final stored = <String, String>{};
-    final BqImportSummary summary;
     try {
-      if (widget.photos case final store?) await _storePhotos(store, stored);
-      final curves = <String, ShotCurve>{};
-      if (plan.curveNames.any(picked.containsKey)) _show(_BqStage.curves);
-      for (final name in plan.curveNames) {
-        final file = picked[name];
-        if (file == null) continue;
-        try {
-          final curve = bqFlowCurve(jsonDecode(await file.readAsString()));
-          if (curve != null) curves[name] = curve;
-        } on FormatException {
-          // A profile that does not read is left out, like a missing one.
-        }
-      }
-      // Curves from a folder or ZIP are read a few at a time and decoded
-      // off the UI thread.
-      for (final bundle in bundles) {
-        if (bundle is BeanstatsBackup) continue;
-        final wanted = _fromBundle(bundle, plan.curveNames, curves.keys);
-        if (wanted.isEmpty) continue;
-        _show(_BqStage.curves);
-        curves.addAll(
-          await bundle.curves(
-            wanted,
-            onProgress: (done, total) => _show(_BqStage.curves, done, total),
-          ),
-        );
-      }
-      _show(_BqStage.saving);
-      final importer = widget.beanstats
-          ? widget.repository.beanstats
-          : widget.repository.beanconqueror;
-      summary = await importer.importBeanconqueror(
-        plan,
-        photos: stored,
-        curves: curves,
-        readCurve: widget.extra is BeanstatsBackup
-            ? (widget.extra as BeanstatsBackup).readCurve
-            : null,
+      final summary = await attachments.save(
+        widget.beanstats
+            ? widget.repository.beanstats
+            : widget.repository.beanconqueror,
+        (stage, [done, total]) {
+          if (mounted) setState(() => progress = (stage, done, total));
+        },
       );
+      await attachments.close();
+      if (mounted) Navigator.pop(context, summary);
     } on Object catch (error, stack) {
       reportError(error, stack);
-      // The journal is untouched; drop the photos copied for it.
-      await widget.photos?.deleteBestEffort(stored.values);
-      if (mounted) {
-        setState(() {
-          importing = false;
-          progress = null;
-        });
-        showOperationError(context, error, s.bqImportFailed);
+      if (!mounted) {
+        await attachments.close();
+        return;
       }
-      return;
-    }
-    if (mounted) Navigator.pop(context, summary);
-  }
-
-  /// Photos read per trip to a folder or ZIP, so only a few full-size ones
-  /// are in memory at once.
-  static const _photoBatch = 12;
-
-  /// Shrinks and stores the photos the import refers to, from the files
-  /// picked and then from each folder or ZIP, noting where each went in
-  /// [stored].
-  Future<void> _storePhotos(
-    PhotoStore store,
-    Map<String, String> stored,
-  ) async {
-    final total = plan.photoNames.where(_available).length;
-    if (total == 0) return;
-    var done = 0;
-    void report() => _show(_BqStage.photos, done, total);
-
-    Future<void> keep(Iterable<MapEntry<String, Uint8List>> photos) =>
-        shrinkEach(photos, (name, bytes) async {
-          stored[name] = await store.add(bytes);
-          done++;
-          report();
-        });
-
-    report();
-    final loose = [
-      for (final MapEntry(key: name, value: file) in picked.entries)
-        if (plan.photoNames.contains(name)) (name, file),
-    ];
-    for (var start = 0; start < loose.length; start += _photoBatch) {
-      await keep([
-        for (final (name, file) in loose.skip(start).take(_photoBatch))
-          MapEntry(name, await file.readAsBytes()),
-      ]);
-    }
-    for (final bundle in bundles) {
-      final wanted = _fromBundle(bundle, plan.photoNames, stored.keys).toList()
-        ..sort();
-      final batchSize = bundle is BeanstatsBackup ? 1 : _photoBatch;
-      for (var start = 0; start < wanted.length; start += batchSize) {
-        final files = await bundle.files(
-          wanted.skip(start).take(batchSize).toSet(),
-        );
-        await keep(files.entries);
-      }
+      setState(() {
+        importing = false;
+        progress = null;
+      });
+      showOperationError(
+        context,
+        error,
+        AppLocalizations.of(context).bqImportFailed,
+      );
     }
   }
-
-  /// Which of [names] to take from [bundle]: those it has and that were
-  /// not taken already.
-  static Set<String> _fromBundle(
-    BqExtraFiles bundle,
-    Set<String> names,
-    Iterable<String> taken,
-  ) => names.where(bundle.names.contains).toSet().difference(taken.toSet());
 
   @override
   Widget build(BuildContext context) {
@@ -565,7 +423,7 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
         ? const <String>{}
         : plan.photoNames;
     final curveNames = plan.curveNames;
-    int found(Set<String> names) => names.where(_available).length;
+    int found(Set<String> names) => names.where(attachments.available).length;
     final complete =
         found(photoNames) == photoNames.length &&
         found(curveNames) == curveNames.length;
@@ -625,7 +483,7 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
                   alignment: AlignmentDirectional.centerStart,
                   child: TextButton.icon(
                     key: const ValueKey('bq-pick-files'),
-                    onPressed: importing ? null : _pickFiles,
+                    onPressed: picking || importing ? null : _pickFiles,
                     icon: const Icon(Icons.attach_file_rounded),
                     label: Text(s.bqPickFiles),
                   ),
@@ -634,7 +492,7 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
             const SizedBox(height: 24),
             FilledButton.icon(
               key: const ValueKey('bq-import'),
-              onPressed: plan.isEmpty || importing ? null : _import,
+              onPressed: plan.isEmpty || picking || importing ? null : _import,
               icon: importing
                   ? const SizedBox.square(
                       dimension: 18,
@@ -657,13 +515,13 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
                     const SizedBox(height: 6),
                     Text(
                       switch ((stage, done, total)) {
-                        (_BqStage.photos, final done?, final total?) =>
+                        (ImportStage.photos, final done?, final total?) =>
                           s.bqPreparingPhotos(done, total),
-                        (_BqStage.curves, final done?, final total?) =>
+                        (ImportStage.curves, final done?, final total?) =>
                           s.bqReadingCurves(done, total),
-                        (_BqStage.photos, _, _) => s.bqImporting,
-                        (_BqStage.curves, _, _) => s.bqReadingAllCurves,
-                        (_BqStage.saving, _, _) => s.bqSavingImport,
+                        (ImportStage.photos, _, _) => s.bqImporting,
+                        (ImportStage.curves, _, _) => s.bqReadingAllCurves,
+                        (ImportStage.saving, _, _) => s.bqSavingImport,
                       },
                       key: ValueKey('bq-progress-${stage.name}'),
                       style: muted,
@@ -678,6 +536,3 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
     return PopScope(canPop: !importing, child: page);
   }
 }
-
-/// What an import is busy with while it shows its progress.
-enum _BqStage { photos, curves, saving }

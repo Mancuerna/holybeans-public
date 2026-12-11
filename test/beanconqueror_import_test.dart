@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
@@ -63,25 +64,32 @@ void main() {
     );
   });
 
-  test('a ZIP of the export folder brings its curves and photos', () {
-    final bytes = folderZip();
-    final export = BeanconquerorArchive.read(bytes);
+  test('a ZIP of the export folder brings its curves and photos', () async {
+    final dir = await Directory.systemTemp.createTemp();
+    addTearDown(() => dir.delete(recursive: true));
+    final file = await File('${dir.path}/folder.zip').writeAsBytes(folderZip());
+    final (export, names) = BeanconquerorArchive.readDocument(file);
     expect(export.brews, hasLength(3), reason: 'read from the inner ZIP');
-    expect(BeanconquerorArchive.extraFileNames(bytes), {
+    expect(names, {
       'brew-v60_flow_profile.json',
       'unrelated_flow_profile.json',
       'photo_abc.jpg',
     });
-    expect(BeanconquerorArchive.extraFileNames(zip()), isEmpty);
+    expect(
+      BeanconquerorArchive.extraFileNames(
+        await File('${dir.path}/plain.zip').writeAsBytes(zip()),
+      ),
+      isEmpty,
+    );
     final curves = BeanconquerorArchive.curves((
-      bytes,
+      file,
       {'brew-v60_flow_profile.json', 'unrelated_flow_profile.json', 'gone'},
     ));
     expect(curves.keys, [
       'brew-v60_flow_profile.json',
     ], reason: 'one that does not read is left out');
     expect(
-      BeanconquerorArchive.files((bytes, {'photo_abc.jpg'}))['photo_abc.jpg'],
+      BeanconquerorArchive.files((file, {'photo_abc.jpg'}))['photo_abc.jpg'],
       [0xFF, 0xD8, 0xFF],
     );
   });

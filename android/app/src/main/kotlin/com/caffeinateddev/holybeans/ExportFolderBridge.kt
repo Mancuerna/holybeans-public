@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
@@ -21,12 +22,16 @@ class ExportFolderBridge(private val activity: Activity) {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private var pendingPick: MethodChannel.Result? = null
+    private enum class Picker { FOLDER, JSON, EXPORT, ATTACHMENTS }
+    private var picker = Picker.FOLDER
     private val resolver get() = activity.contentResolver
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "pick" -> pick(result, false)
-            "pickDocument" -> pick(result, true)
+            "pick" -> pick(result, Picker.FOLDER)
+            "pickDocument" -> pick(result,
+                if (call.argument<Boolean>("allowZip") == true) Picker.EXPORT else Picker.JSON)
+            "pickAttachments" -> pick(result, Picker.ATTACHMENTS)
             "copyDocument" -> background(result) {
                 val uri = Uri.parse(call.argument<String>("uri")!!)
                 val target = java.io.File(call.argument<String>("path")!!)
@@ -52,6 +57,19 @@ class ExportFolderBridge(private val activity: Activity) {
         if (requestCode != PICK_EXPORT) return false
         val result = pendingPick ?: return true
         pendingPick = null
+        if (picker == Picker.ATTACHMENTS && resultCode == Activity.RESULT_OK && data != null) {
+            val clips = data.clipData
+            val uris = if (clips == null) listOfNotNull(data.data)
+                else (0 until clips.itemCount).mapNotNull { clips.getItemAt(it).uri }
+            background(result) {
+                uris.map { uri ->
+                    val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { if (it.moveToFirst()) it.getString(0) else null }
+                    mapOf("uri" to uri.toString(), "name" to (name ?: uri.lastPathSegment.orEmpty()))
+                }
+            }
+            return true
+        }
         val uri = data?.data
         result.success(if (resultCode == Activity.RESULT_OK && uri != null) uri.toString() else null)
         return true
@@ -61,19 +79,26 @@ class ExportFolderBridge(private val activity: Activity) {
         io.shutdown()
     }
 
-    private fun pick(result: MethodChannel.Result, document: Boolean) {
+    private fun pick(result: MethodChannel.Result, mode: Picker) {
         if (pendingPick != null) {
             result.error("busy", "A folder is already being picked", null)
             return
         }
-        val intent = if (document) {
+        val intent = if (mode != Picker.FOLDER) {
             Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/json"
+                type = if (mode == Picker.JSON) "application/json" else "*/*"
+                if (mode == Picker.ATTACHMENTS) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                if (mode != Picker.JSON) {
+                    val types = mutableListOf("application/json", "application/zip", "application/x-zip-compressed")
+                    if (mode == Picker.ATTACHMENTS) types.add("image/*")
+                    putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
+                }
             }
         } else Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try {
+            picker = mode
             pendingPick = result
             activity.startActivityForResult(intent, PICK_EXPORT)
         } catch (error: ActivityNotFoundException) {

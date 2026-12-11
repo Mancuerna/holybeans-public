@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 import 'package:holybeans/data/services/beanconqueror_archive.dart';
 import 'package:holybeans/data/services/export_folder.dart';
+import 'package:holybeans/data/services/import_document.dart';
+import 'package:holybeans/domain/beanconqueror/bq_import_plan.dart';
 import 'package:holybeans/domain/beanconqueror/bq_values.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 
@@ -26,17 +30,17 @@ abstract interface class BqExtraFiles {
 
 /// A ZIP of the whole export folder, read lazily in another isolate.
 class ZipExtraFiles implements BqExtraFiles {
-  const ZipExtraFiles(this.bytes, this.names);
+  const ZipExtraFiles(this.file, this.names);
 
-  final Uint8List bytes;
+  final File file;
 
   @override
   final Set<String> names;
 
-  /// The curves and photos in [bytes], or null when it carries none.
-  static Future<ZipExtraFiles?> of(Uint8List bytes) async {
-    final names = await compute(BeanconquerorArchive.extraFileNames, bytes);
-    return names.isEmpty ? null : ZipExtraFiles(bytes, names);
+  /// The curves and photos in [file], or null when it carries none.
+  static Future<ZipExtraFiles?> of(File file) async {
+    final names = await compute(BeanconquerorArchive.extraFileNames, file);
+    return names.isEmpty ? null : ZipExtraFiles(file, names);
   }
 
   @override
@@ -44,14 +48,14 @@ class ZipExtraFiles implements BqExtraFiles {
     Set<String> wanted, {
     BqProgress? onProgress,
   }) async {
-    final found = await compute(BeanconquerorArchive.curves, (bytes, wanted));
+    final found = await compute(BeanconquerorArchive.curves, (file, wanted));
     onProgress?.call(wanted.length, wanted.length);
     return found;
   }
 
   @override
   Future<Map<String, Uint8List>> files(Set<String> wanted) =>
-      compute(BeanconquerorArchive.files, (bytes, wanted));
+      compute(BeanconquerorArchive.files, (file, wanted));
 }
 
 /// The export folder itself ("Full export to directory"): its files are
@@ -79,10 +83,11 @@ class FolderExtraFiles implements BqExtraFiles {
   /// The export in [files]: its `Beanconqueror.zip`, or the JSON files it
   /// holds when they were unpacked, as one ZIP for
   /// [BeanconquerorArchive.read]; null when the folder has no export.
-  static Future<Uint8List?> exportOf(
+  static Future<BqExport?> exportOf(
     ExportFolder folder,
-    List<FolderFile> files,
-  ) async {
+    List<FolderFile> files, {
+    required Future<File> Function(CopyDocument) copyZip,
+  }) async {
     // The shallowest copy, in case the export folder sits inside another.
     final byDepth = [...files]
       ..sort(
@@ -93,7 +98,8 @@ class FolderExtraFiles implements BqExtraFiles {
       );
     for (final file in byDepth) {
       if (bqFileName(file.path) == 'Beanconqueror.zip') {
-        return folder.read(file);
+        final zip = await copyZip((target) => folder.copyTo(file, target.path));
+        return (await compute(BeanconquerorArchive.readDocument, zip)).$1;
       }
     }
     final parts = [
@@ -109,7 +115,10 @@ class FolderExtraFiles implements BqExtraFiles {
         ArchiveFile.bytes(bqFileName(file.path), await folder.read(file)),
       );
     }
-    return Uint8List.fromList(ZipEncoder().encode(archive));
+    return compute(
+      BeanconquerorArchive.read,
+      Uint8List.fromList(ZipEncoder().encode(archive)),
+    );
   }
 
   @override
