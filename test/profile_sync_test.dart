@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/domain/extraction_profile.dart';
 import 'package:holybeans/domain/flow_guide.dart';
@@ -11,6 +13,25 @@ void main() {
     pressure: [point(0, 0), point(2000, 2), point(5000, 2)],
     flow: [point(0, 0), point(2000, 0), point(3000, 1)],
   );
+  test('old profiles sync by default and opt-out survives export and copy', () {
+    final legacy = jsonEncode(profile.toJson()..remove('smartSync'));
+    expect(ExtractionProfile.decode(legacy).smartSync, isTrue);
+    final manual = ExtractionProfile.decode(
+      profile.copyWith(smartSync: false).encode(),
+    ).copyWith(id: 'copy');
+    expect(manual.smartSync, isFalse);
+    for (final connected in [true, false]) {
+      final sync = ProfileSync(manual)
+        ..observe(
+          pressureConnected: connected,
+          pressure: [point(700, 1), point(1200, 1)],
+          flow: [point(900, 1), point(1400, 1)],
+        );
+      expect(sync.event, isNull);
+      expect(sync.offsetMs, 0);
+    }
+  });
+
   test('locks both guides to the first confirmed pressure onset', () {
     final sync = ProfileSync(profile);
     final bars = [point(1000, .4), point(1100, 0), point(1400, .3)];

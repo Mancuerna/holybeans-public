@@ -5,6 +5,7 @@ import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/profiles/profile_editor_model.dart';
 import 'package:holybeans/ui/profiles/profile_numbers.dart';
 import 'package:holybeans/ui/profiles/profile_plot.dart';
+import 'package:holybeans/ui/profiles/profile_tags.dart';
 
 class ProfileEditorPage extends StatefulWidget {
   const ProfileEditorPage({
@@ -72,9 +73,8 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
     }
   }
 
-  late final style = TextEditingController(text: widget.profile.style);
-  late final roast = TextEditingController(text: widget.profile.roast);
-  late final drink = TextEditingController(text: widget.profile.drink);
+  late ProfileTags tags = ProfileTags.fromProfile(widget.profile);
+  late bool smartSync = widget.profile.smartSync;
   late final notes = TextEditingController(text: widget.profile.notes);
   bool initializedNumbers = false;
   @override
@@ -100,17 +100,7 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
   void dispose() {
     durationFocus.dispose();
     model.dispose();
-    for (final c in [
-      name,
-      dose,
-      temperature,
-      duration,
-      target,
-      notes,
-      style,
-      roast,
-      drink,
-    ]) {
+    for (final c in [name, dose, temperature, duration, target, notes]) {
       c.dispose();
     }
     super.dispose();
@@ -126,9 +116,10 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
         temperatureC: number(temperature.text),
         targetGrams: number(target.text),
         notes: notes.text,
-        style: style.text.trim(),
-        roast: roast.text.trim(),
-        drink: drink.text.trim(),
+        smartSync: smartSync,
+        style: tags.style,
+        roast: tags.roast,
+        drink: tags.drink,
       );
       await widget.onSave(profile);
       if (!mounted) return;
@@ -519,16 +510,24 @@ class _ProfileEditorPageState extends State<ProfileEditorPage> {
                       icon: const Icon(Icons.delete_outline),
                     ),
                   ),
-                for (final (controller, label) in [
-                  (style, s.methodStyle),
-                  (roast, s.roastLevel),
-                  (drink, s.profileDrink),
-                ])
-                  TextFormField(
-                    controller: controller,
-                    maxLength: 64,
-                    decoration: InputDecoration(labelText: label),
-                  ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Smart Sync'),
+                  subtitle: Text(s.profileSmartSyncHint),
+                  value: smartSync,
+                  onChanged: (value) => setState(() {
+                    smartSync = value;
+                    metadataDirty = true;
+                  }),
+                ),
+                ProfileTagPicker(
+                  tags: tags,
+                  onChanged: (value) => setState(() {
+                    tags = value;
+                    metadataDirty = true;
+                  }),
+                ),
+                const SizedBox(height: 16),
                 TextFormField(
                   controller: notes,
                   maxLength: 1200,

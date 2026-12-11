@@ -185,6 +185,13 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
                     title: Text(s.shotAssistant),
                     children: [Text(s.profileManual), Text(s.profileClock)],
                   ),
+                  if (p.notes.trim().isNotEmpty)
+                    ExpansionTile(
+                      title: Text(s.profileInstructions),
+                      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                      childrenPadding: const EdgeInsets.symmetric(vertical: 12),
+                      children: [Text(p.notes)],
+                    ),
                   const SizedBox(height: 12),
                   if (sync.event case final event?)
                     Text(
