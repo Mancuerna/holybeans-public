@@ -13,6 +13,45 @@ import 'package:holybeans/ui/brews/brew_draft.dart';
 import 'package:holybeans/ui/core/form_widgets.dart';
 import 'package:holybeans/ui/core/photos_draft.dart';
 
+/// Equipment captured before the frozen portion picker can suspend a save.
+class BrewEquipment {
+  const BrewEquipment({
+    required this.method,
+    required this.espresso,
+    required this.presetId,
+    required this.grinder,
+    required this.previousGrinderName,
+    required this.isPreGround,
+    required this.waterProfileId,
+    required this.recipient,
+    required this.toolIds,
+  });
+  final BrewMethod method;
+  final bool espresso;
+  final String? presetId;
+  final Grinder? grinder;
+  final String? previousGrinderName;
+  final bool isPreGround;
+  final String? waterProfileId;
+  final Recipient? recipient;
+  final List<String> toolIds;
+
+  String? get grinderName =>
+      isPreGround ? null : grinder?.name ?? previousGrinderName;
+
+  RecipientSnapshot? get snapshot {
+    final value = recipient;
+    return value == null
+        ? null
+        : RecipientSnapshot(
+            id: value.id,
+            name: value.name,
+            grams: value.emptyGrams,
+            isPortafilter: value.isPortafilter,
+          );
+  }
+}
+
 /// Maps a form snapshot to one repository save, then cleans unused photos.
 class BrewFormPersistence {
   BrewFormPersistence(this.repository, this.draft, this.photoDraft);
@@ -23,20 +62,11 @@ class BrewFormPersistence {
 
   Future<BrewSaveOutcome> save({
     String? id,
-    String? equipmentPresetId,
     required String coffeeId,
     String? lotId,
     FrozenBrewSource? frozenSource,
     BrewDoseSource? doseSourceCorrection,
-    required BrewMethod method,
-    Grinder? grinder,
-    String? grinderName,
-    String? waterProfileId,
-    RecipientSnapshot? recipient,
-    required bool isPreGround,
-    required List<String> toolIds,
-    required bool espresso,
-    required bool grinderHasRpm,
+    required BrewEquipment equipment,
     double? rating,
     required DateTime brewedAt,
     MeticulousShot? shot,
@@ -44,6 +74,9 @@ class BrewFormPersistence {
     MeticulousFreePour? freePour,
     ShotCurve? curve,
   }) async {
+    final espresso = equipment.espresso;
+    final grinder = equipment.grinder;
+    final isPreGround = equipment.isPreGround;
     int? integer(TextEditingController field) =>
         int.tryParse(field.text.trim());
     final hasCurve =
@@ -68,17 +101,17 @@ class BrewFormPersistence {
         lotId: lotId,
         frozenSource: frozenSource,
         doseSourceCorrection: doseSourceCorrection,
-        methodId: method.id,
-        equipmentPresetId: equipmentPresetId,
-        methodName: method.name,
+        methodId: equipment.method.id,
+        equipmentPresetId: equipment.presetId,
+        methodName: equipment.method.name,
         grinderId: grinder?.id,
-        grinderName: grinderName,
-        waterProfileId: waterProfileId,
-        recipient: recipient,
+        grinderName: equipment.grinderName,
+        waterProfileId: equipment.waterProfileId,
+        recipient: equipment.snapshot,
         replaceRecipient: true,
         isPreGround: isPreGround,
         grindSetting: isPreGround ? null : draft.grindSetting.text,
-        methodToolIds: toolIds,
+        methodToolIds: equipment.toolIds,
         doseGrams: parseNumber(draft.dose.text),
         waterGrams: espresso ? null : parseNumber(draft.water.text),
         temperatureC: parseNumber(draft.temperature.text),
@@ -90,7 +123,9 @@ class BrewFormPersistence {
         feederRpm: !isPreGround && grinder?.hasAdjustableFeederRpm == true
             ? integer(draft.feederRpm)
             : null,
-        grindRpm: grinderHasRpm ? integer(draft.grindRpm) : null,
+        grindRpm: !isPreGround && grinder?.hasAdjustableRpm == true
+            ? integer(draft.grindRpm)
+            : null,
         pressureBar: espresso ? parseNumber(draft.pressure.text) : null,
         preinfusionSeconds: espresso ? integer(draft.preinfusion) : null,
         bloomSeconds: espresso || draft.pours.bloomCount == 0
