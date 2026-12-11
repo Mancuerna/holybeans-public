@@ -5,8 +5,10 @@ import 'package:holybeans/core/decimal_format.dart';
 import 'package:holybeans/data/services/brew_live_notice.dart';
 import 'package:holybeans/data/services/device_feedback.dart';
 import 'package:holybeans/data/services/scale.dart';
+import 'package:holybeans/domain/flow_guide.dart';
 import 'package:holybeans/domain/manual_pour_run.dart';
 import 'package:holybeans/domain/pour_plan.dart';
+import 'package:holybeans/domain/pour_weight_alert.dart';
 import 'package:holybeans/domain/scale_recording.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
@@ -38,6 +40,7 @@ class PourRunView extends StatefulWidget {
     required this.onFinish,
     this.stopwatch = Stopwatch.new,
     this.scale,
+    this.weightAlerts = false,
     this.atYourPace = false,
   });
 
@@ -45,6 +48,7 @@ class PourRunView extends StatefulWidget {
   final DeviceFeedback feedback;
   final PourFinish onFinish;
   final Scale? scale;
+  final bool weightAlerts;
   final bool atYourPace;
 
   /// Measures the brew; tests pass one they can move by hand.
@@ -57,6 +61,9 @@ class PourRunView extends StatefulWidget {
 class _PourRunViewState extends State<PourRunView> {
   late final watch = widget.stopwatch();
   final recording = WeightRecording();
+  final flow = FlowTrace();
+  late final weightAlert = PourWeightAlert()
+    ..configure([for (final step in widget.plan.steps) step.targetGrams]);
   late final manual = ManualPourRun(widget.plan);
   bool announcedDrain = false;
   StreamSubscription<ScaleReading>? readings;
@@ -83,9 +90,8 @@ class _PourRunViewState extends State<PourRunView> {
       recording.restartAfterTare();
       scale.send(ScaleCommand.tareAndStartTimer);
     }
-    readings = widget.scale?.readings.listen((reading) {
-      if (watch.isRunning) recording.add(watch.elapsedMilliseconds, reading);
-    });
+    readings = widget.scale?.readings.listen(_onReading);
+    if (widget.weightAlerts) widget.scale?.addListener(_onScaleChanged);
     watch.start();
     if (widget.atYourPace) {
       widget.feedback.beep(long: true);
@@ -96,11 +102,31 @@ class _PourRunViewState extends State<PourRunView> {
     ticker = Timer.periodic(const Duration(milliseconds: 200), (_) => _tick());
   }
 
+  void _onReading(ScaleReading reading) {
+    final ms = watch.elapsedMilliseconds;
+    if (!watch.isRunning || !recording.add(ms, reading)) return;
+    if (!widget.weightAlerts || scale == null) return;
+    flow.add(ms, reading.grams);
+    if (weightAlert.sample(reading.grams, flow.current)) {
+      unawaited(widget.feedback.pourTarget());
+    }
+  }
+
+  void _onScaleChanged() {
+    if (scale == null) _interruptWeightAlerts();
+  }
+
+  void _interruptWeightAlerts() {
+    flow.breakSegment();
+    weightAlert.interrupt();
+  }
+
   @override
   void dispose() {
     watch.stop();
     ticker?.cancel();
     readings?.cancel();
+    if (widget.weightAlerts) widget.scale?.removeListener(_onScaleChanged);
     unawaited(const BrewLiveNotice().clear());
     widget.feedback.keepScreenOn(false);
     super.dispose();
@@ -209,6 +235,7 @@ class _PourRunViewState extends State<PourRunView> {
 
   void _togglePause() {
     final running = watch.isRunning;
+    if (running && widget.weightAlerts) _interruptWeightAlerts();
     setState(running ? watch.stop : watch.start);
     scale?.send(running ? ScaleCommand.stopTimer : ScaleCommand.startTimer);
     if (widget.atYourPace) {

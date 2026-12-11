@@ -5,6 +5,7 @@ import 'package:holybeans/domain/pour_plan.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/brew_ratio_slider.dart';
+import 'package:holybeans/ui/brews/brew_scale_session.dart';
 import 'package:holybeans/ui/brews/pour_assistant/pour_chart.dart';
 import 'package:holybeans/ui/brews/pour_assistant/pour_run.dart';
 import 'package:holybeans/ui/core/form_exit_guard.dart';
@@ -36,13 +37,27 @@ Future<PourAssistantResult?> showPourAssistant(
   BuildContext context, {
   required PourPlan plan,
   DeviceFeedback feedback = const DeviceFeedback(),
-  Scale? scale,
-}) => Navigator.of(context).push(
-  MaterialPageRoute(
-    builder: (_) =>
-        PourAssistantPage(plan: plan, feedback: feedback, scale: scale),
-  ),
-);
+  BrewScaleSession? session,
+  Stopwatch Function() stopwatch = Stopwatch.new,
+}) async {
+  final route = MaterialPageRoute<PourAssistantResult>(
+    builder: (_) => PourAssistantPage(
+      plan: plan,
+      feedback: feedback,
+      scale: session?.scale,
+      weightAlerts: session?.pourAlertEnabled ?? false,
+      stopwatch: stopwatch,
+    ),
+  );
+  session?.assistantOpen = true;
+  try {
+    await Navigator.of(context).push(route);
+    // On discard the run still listens to the scale during the exit animation.
+    return await route.completed;
+  } finally {
+    session?.assistantOpen = false;
+  }
+}
 
 /// Sets up a pour plan (dose, ratio, blooms and pours) and then follows it.
 /// With a paired [scale], it follows the weight too.
@@ -53,12 +68,14 @@ class PourAssistantPage extends StatefulWidget {
     this.feedback = const DeviceFeedback(),
     this.stopwatch = Stopwatch.new,
     this.scale,
+    this.weightAlerts = false,
   });
 
   final PourPlan plan;
   final DeviceFeedback feedback;
   final Stopwatch Function() stopwatch;
   final Scale? scale;
+  final bool weightAlerts;
 
   @override
   State<PourAssistantPage> createState() => _PourAssistantPageState();
@@ -82,6 +99,7 @@ class _PourAssistantPageState extends State<PourAssistantPage> {
                 feedback: widget.feedback,
                 stopwatch: widget.stopwatch,
                 scale: widget.scale,
+                weightAlerts: widget.weightAlerts,
                 onFinish: (seconds, {curve, pouredGrams}) => Navigator.pop(
                   context,
                   PourAssistantResult(

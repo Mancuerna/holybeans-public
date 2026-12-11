@@ -238,7 +238,7 @@ class _BrewFormState extends State<BrewForm> {
     final result = await showPourAssistant(
       context,
       plan: model.pourPlanToStart(),
-      scale: model.scaleSession?.scale,
+      session: model.scaleSession,
     );
     if (result == null || !mounted) return;
     await model.applyPour(
