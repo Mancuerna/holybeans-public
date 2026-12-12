@@ -107,11 +107,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('equipment-selector')));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Water'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Water'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add water profile'));
+    await tester.tap(find.byTooltip('Add water profile'));
     await tester.pumpAndSettle();
 
     final nameField = find.widgetWithText(TextFormField, 'Profile name');

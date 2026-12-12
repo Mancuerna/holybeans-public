@@ -24,8 +24,14 @@ class CuppingEntry extends StatelessWidget {
         key: const ValueKey('cupping-sessions'),
         contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 8),
         leading: const Icon(Icons.local_cafe_outlined),
-        title: Text(s.cuppingTitle),
-        subtitle: Text(s.cuppingEntryHint),
+        title: Text(
+          s.cuppingTitle,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        subtitle: Text(
+          s.cuppingEntryHint,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
         onTap: () => Navigator.of(context).push<void>(
           MaterialPageRoute(
             builder: (_) => CuppingSessionsPage(repository: repository),

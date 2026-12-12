@@ -9,6 +9,42 @@ import 'helpers/paint_counts.dart';
 import 'helpers/ui_test_support.dart';
 
 void main() {
+  testWidgets(
+    'overview follows the latest period until a bar is picked and resets on range change',
+    (tester) async {
+      Future<void> chart(String period) => tester.pumpWidget(
+        localizedApp(
+          home: Scaffold(
+            body: StatsBarChart(
+              showLatest: true,
+              summary: period,
+              bars: [
+                (label: 'A', value: 1.0, readout: '$period A'),
+                (label: 'B', value: 2.0, readout: '$period B'),
+              ],
+            ),
+          ),
+        ),
+      );
+      await chart('Month');
+      expect(find.text('Month B'), findsOneWidget);
+      final rect = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(StatsBarChart),
+              matching: find.byType(CustomPaint),
+            )
+            .first,
+      );
+      await tester.tapAt(Offset(rect.left + rect.width / 4, rect.center.dy));
+      await tester.pump();
+      expect(find.text('Month A'), findsOneWidget);
+      await chart('Month');
+      expect(find.text('Month A'), findsOneWidget);
+      await chart('Day');
+      expect(find.text('Day B'), findsOneWidget);
+    },
+  );
   for (final bars in [true, false]) {
     testWidgets(
       '${bars ? 'bars' : 'scatter'} retains equivalent chart paints',

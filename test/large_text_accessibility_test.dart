@@ -171,9 +171,26 @@ void main() {
         find.text('Ethiopia Guji Uraga Natural Process Reserve').last,
       );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('brew-with-bean-button')),
-      );
+      final brewAction = find.byKey(const ValueKey('brew-with-bean-button'));
+      final pinned = tester.getRect(brewAction);
+      final scroll = find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(SingleChildScrollView),
+          )
+          .first;
+      final position = tester
+          .state<ScrollableState>(
+            find
+                .descendant(of: scroll, matching: find.byType(Scrollable))
+                .first,
+          )
+          .position;
+      expect(position.maxScrollExtent, greaterThan(0));
+      await tester.drag(scroll, const Offset(0, -350));
+      await tester.pumpAndSettle();
+      expect(position.pixels, greaterThan(0));
+      expect(tester.getRect(brewAction), pinned);
       expect(
         find.byKey(const ValueKey('brew-with-bean-button')),
         findsOneWidget,
@@ -259,16 +276,18 @@ void main() {
       ).pop();
       await tester.pumpAndSettle();
       await tapBottomDestination(tester, 3);
-      expect(find.text('Water'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('equipment-selector')));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Water'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Water'));
       await tester.pumpAndSettle();
       expect(find.byType(WaterProfilesList), findsOneWidget);
-      expect(find.text('Add water profile'), findsOneWidget);
+      expect(find.byTooltip('Add water profile'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.text('Add water profile'));
+      await tester.tap(find.byTooltip('Add water profile'));
       await tester.pumpAndSettle();
       expect(find.text('Save').last, findsOneWidget);
       expect(find.text('Cancel').last, findsOneWidget);
@@ -289,11 +308,13 @@ void main() {
       await tester.tap(find.text('Cancel').last);
       await tester.pumpAndSettle();
 
+      await tester.tap(find.byKey(const ValueKey('equipment-selector')));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Methods'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Methods'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Add method').last);
+      await tester.tap(find.byTooltip('Add method').last);
       await tester.pumpAndSettle();
       expect(find.text('Method name'), findsOneWidget);
       expect(find.text('Save').last, findsOneWidget);

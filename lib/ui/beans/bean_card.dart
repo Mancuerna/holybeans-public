@@ -180,77 +180,90 @@ class _CompactBeanCard extends StatelessWidget {
           ),
         ),
     ];
+    final identity = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            if (coffee.isFavorite) const _FavoriteIcon(),
+            Flexible(
+              child: Text(
+                coffee.name,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+        if (details.isNotEmpty)
+          Text.rich(
+            TextSpan(
+              children: [
+                for (final (index, detail) in details.indexed) ...[
+                  if (index > 0) const TextSpan(text: ', '),
+                  detail,
+                ],
+              ],
+            ),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+      ],
+    );
+    final factsColumn =
+        stock.remainingGrams != null ||
+            stock.frozenGrams > 0 ||
+            coffee.rating != null
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (stock.remainingGrams case final grams?)
+                Text(
+                  formatGrams(grams, regionalLocale.toString()),
+                  style: AppTheme.figures(
+                    Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              if (stock.frozenGrams > 0)
+                FrozenStockBadge(
+                  state: frozenStockState(
+                    stock.remainingGrams,
+                    stock.frozenGrams,
+                  ),
+                  weight: formatGrams(
+                    stock.frozenGrams,
+                    regionalLocale.toString(),
+                  ),
+                ),
+              if (coffee.rating case final rating?) _CoffeeRating(rating),
+            ],
+          )
+        : null;
     return Card(
       key: ValueKey('bean-card-${coffee.id}'),
       child: Semantics(
         onLongPressHint: AppLocalizations.of(context).selectCoffees,
         child: ListTile(
-          title: Row(
-            children: [
-              Expanded(
-                child: Column(
+          title: LayoutBuilder(
+            builder: (context, box) {
+              if (factsColumn == null) return identity;
+              if (box.maxWidth < MediaQuery.textScalerOf(context).scale(208)) {
+                return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        if (coffee.isFavorite) const _FavoriteIcon(),
-                        Flexible(
-                          child: Text(
-                            coffee.name,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (details.isNotEmpty)
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            for (final (index, detail) in details.indexed) ...[
-                              if (index > 0) const TextSpan(text: ', '),
-                              detail,
-                            ],
-                          ],
-                        ),
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              if (stock.remainingGrams != null ||
-                  stock.frozenGrams > 0 ||
-                  coffee.rating != null)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      if (stock.remainingGrams case final grams?)
-                        Text(
-                          formatGrams(grams, regionalLocale.toString()),
-                          style: AppTheme.figures(
-                            Theme.of(context).textTheme.titleMedium,
-                          ),
-                        ),
-                      if (stock.frozenGrams > 0)
-                        FrozenStockBadge(
-                          state: frozenStockState(
-                            stock.remainingGrams,
-                            stock.frozenGrams,
-                          ),
-                          weight: formatGrams(
-                            stock.frozenGrams,
-                            regionalLocale.toString(),
-                          ),
-                        ),
-                      if (coffee.rating case final rating?)
-                        _CoffeeRating(rating),
-                    ],
+                  children: [identity, const SizedBox(height: 6), factsColumn],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: identity),
+                  const SizedBox(width: 8),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth * 0.42),
+                    child: factsColumn,
                   ),
-                ),
-            ],
+                ],
+              );
+            },
           ),
           trailing: BeanMenu(
             coffee: coffee,
@@ -312,19 +325,8 @@ class _InformativeBeanCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _Heading(facts: facts, data: data, actions: actions),
-                if (coffee.roaster.trim().isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    coffee.roaster,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
                 if (origin.isNotEmpty) ...[
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 9),
                   Text.rich(
                     key: ValueKey('bean-origin-${coffee.id}'),
                     TextSpan(
@@ -378,7 +380,7 @@ class _InformativeBeanCard extends StatelessWidget {
                 // made every card one screen tall in a long list.
                 if (flavor != null && flavor.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  FlavorNotes(profile: flavor, maxNotes: 3),
+                  FlavorNotes(profile: flavor, maxNotes: 2),
                 ],
               ],
             ),
@@ -404,8 +406,12 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final coffee = facts.coffee;
+    final size =
+        MediaQuery.sizeOf(context).width <
+            MediaQuery.textScalerOf(context).scale(350)
+        ? 56.0
+        : 88.0;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if ((actions.read.photos, data.coverOf(coffee.id)) case (
           final store?,
@@ -418,33 +424,46 @@ class _Heading extends StatelessWidget {
               child: Image.file(
                 store.file(photo),
                 key: ValueKey('bean-thumb-${coffee.id}'),
-                width: 52,
-                height: 52,
+                width: size,
+                height: size * 1.08,
                 fit: BoxFit.cover,
-                cacheWidth: 156,
+                cacheWidth: (size * 3).round(),
                 excludeFromSemantics: true,
-                errorBuilder: (_, _, _) =>
-                    const SizedBox(width: 52, height: 52),
+                errorBuilder: (_, _, _) => SizedBox(width: size, height: size),
               ),
             ),
           ),
-        if (coffee.isFavorite)
-          const Padding(
-            padding: EdgeInsets.only(top: 3),
-            child: _FavoriteIcon(),
-          ),
         Expanded(
-          child: Text(
-            coffee.name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (coffee.roaster.trim().isNotEmpty)
+                Text(
+                  coffee.roaster,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              Text(
+                coffee.name,
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700, height: 1.22),
+              ),
+              if (coffee.isFavorite || coffee.rating != null)
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    if (coffee.isFavorite) const _FavoriteIcon(),
+                    if (coffee.rating case final rating?) _CoffeeRating(rating),
+                  ],
+                ),
+            ],
           ),
         ),
-        if (coffee.rating case final rating?) ...[
-          const SizedBox(width: 8),
-          _CoffeeRating(rating),
-        ],
         BeanMenu(coffee: coffee, canDelete: facts.canDelete, actions: actions),
       ],
     );
@@ -520,7 +539,7 @@ class _BeanFactChips extends StatelessWidget {
     String stockText(double grams) => initial == null
         ? formatGrams(grams, regionalLocale.toString())
         : '${formatDecimal(grams, pattern: '0.#', locale: regionalLocale.toString())} / ${formatGrams(initial, regionalLocale.toString())}';
-    final chips = [
+    final summary = [
       if (remaining != null)
         CardFact(
           Icons.inventory_2_outlined,
@@ -530,6 +549,10 @@ class _BeanFactChips extends StatelessWidget {
               '${s.remaining}: ${formatGrams(remaining, regionalLocale.toString())}',
           emphasized: true,
         ),
+      if (roastSummary.isNotEmpty)
+        CardFact(Icons.local_fire_department_outlined, roastSummary),
+    ];
+    final chips = [
       if (frozenSummary != null)
         CardFact(
           Icons.ac_unit_rounded,
@@ -537,8 +560,6 @@ class _BeanFactChips extends StatelessWidget {
           semanticLabel: '${s.frozen}: $frozenSummary',
           color: frozenColor(context),
         ),
-      if (roastSummary.isNotEmpty)
-        CardFact(Icons.local_fire_department_outlined, roastSummary),
       if (coffee.isDecaf) CardFact(Icons.bedtime_outlined, s.decaf),
       // The phase shown follows the style last brewed with this coffee;
       // frozen-only coffee is not ageing.
@@ -566,15 +587,30 @@ class _BeanFactChips extends StatelessWidget {
           ),
         ),
     ];
-    if (chips.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 6,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: chips,
-      ),
+    if (summary.isEmpty && chips.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Divider(height: 18),
+        if (summary.isNotEmpty)
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 10,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: summary,
+          ),
+        if (chips.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Wrap(
+              spacing: 16,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: chips,
+            ),
+          ),
+      ],
     );
   }
 }
@@ -705,16 +741,18 @@ class CardFact extends StatelessWidget {
     final fact = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 17, color: color ?? colors.onSurfaceVariant),
-        const SizedBox(width: 6),
+        if (!emphasized) ...[
+          Icon(icon, size: 17, color: color ?? colors.onSurfaceVariant),
+          const SizedBox(width: 4),
+        ],
         Flexible(
           child: SteadyText(
             text,
             settled: settled ?? text,
             style: emphasized
-                ? AppTheme.figures(theme.textTheme.titleMedium)
+                ? AppTheme.figures(theme.textTheme.titleLarge)
                       .copyWith(color: colors.onSurface)
-                : theme.textTheme.labelLarge?.copyWith(
+                : theme.textTheme.bodySmall?.copyWith(
                     color: color ?? colors.onSurfaceVariant,
                     fontWeight: FontWeight.w400,
                   ),

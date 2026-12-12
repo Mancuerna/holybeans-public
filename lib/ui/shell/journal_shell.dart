@@ -53,7 +53,6 @@ import 'package:holybeans/ui/core/brew_rows_loader.dart';
 import 'package:holybeans/ui/core/form_widgets.dart';
 import 'package:holybeans/ui/core/lazy_indexed_stack.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
-import 'package:holybeans/ui/core/smooth_floating_button.dart';
 import 'package:holybeans/ui/equipment/equipment_forms.dart';
 import 'package:holybeans/ui/equipment/equipment_page.dart';
 import 'package:holybeans/ui/equipment/equipment_presets_page.dart';
@@ -66,7 +65,6 @@ import 'package:holybeans/ui/roasters/roaster_routes.dart';
 import 'package:holybeans/ui/settings/beanconqueror_import_page.dart';
 import 'package:holybeans/ui/settings/pours_from_curves.dart';
 import 'package:holybeans/ui/settings/settings_page.dart';
-import 'package:holybeans/ui/shell/floating_button_state.dart';
 import 'package:holybeans/ui/shell/freeze_reminder_sync.dart';
 import 'package:holybeans/ui/shell/incoming_navigation.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
@@ -81,7 +79,7 @@ import 'package:holybeans/ui/year_review/year_review_page.dart';
 
 part 'journal_reminder_navigation.dart';
 
-/// Hosts the journal tabs, floating action and shared [JournalActions].
+/// Hosts the journal tabs, primary actions and shared [JournalActions].
 class JournalShell extends StatefulWidget {
   const JournalShell({
     super.key,
@@ -159,7 +157,6 @@ class _JournalShellState extends State<JournalShell>
   );
   late final TabController beanTabs = TabController(length: 3, vsync: this);
   final historyFilters = HistoryFilters();
-  final floatingExtension = FloatingButtonExtension();
   late final surfaces = SystemSurfaces(
     journal: journal,
     describe: (brew) => (
@@ -175,14 +172,7 @@ class _JournalShellState extends State<JournalShell>
       ).join('  '),
     ),
   );
-  int _tab = 0;
-  int get tab => _tab;
-
-  /// Changing tab unfolds the floating button that scrolling folded.
-  set tab(int value) {
-    if (value != _tab) floatingExtension.reset();
-    _tab = value;
-  }
+  int tab = 0;
 
   EquipmentSection equipmentSection = EquipmentSection.methods;
   bool showArchivedEquipment = false;
@@ -310,7 +300,6 @@ class _JournalShellState extends State<JournalShell>
     journal.dispose();
     backupCenter.dispose();
     beanTabs.dispose();
-    floatingExtension.dispose();
     surfaces.dispose();
     super.dispose();
   }
@@ -588,34 +577,33 @@ class _JournalShellState extends State<JournalShell>
     }
   }
 
-  /// The floating button's label and action on the tab shown.
-  (String, VoidCallback) _floatingAction(AppLocalizations s) => switch (tab) {
-    3 => switch (equipmentSection) {
-      EquipmentSection.portafilters => (
-        s.addPortafilter,
-        () => showRecipientForm(context, repository, null, true),
-      ),
-      EquipmentSection.recipients => (
-        s.addRecipient,
-        () => showRecipientForm(context, repository),
-      ),
-      EquipmentSection.presets => (
-        s.createEquipmentPreset,
-        () => showEquipmentPresetForm(context, repository),
-      ),
-      EquipmentSection.methods => (s.addMethod, addMethod),
-      EquipmentSection.grinders => (s.addGrinder, addGrinder),
-      EquipmentSection.water => (s.addWaterProfile, addWaterProfile),
-      EquipmentSection.tools => (s.addTool, addTool),
-    },
-    // Home offers a bean instead of a brew when none is left to brew with.
-    1 => (s.newBean, addCoffee),
-    0 when journal.everyCoffeeArchived => (s.newBean, addCoffee),
-    _ => (
-      s.actionBrew,
-      () => openBrewForm(journal.coffees, seed: journal.latestUsableBrew),
-    ),
-  };
+  (String, VoidCallback) _equipmentAction(AppLocalizations s) =>
+      switch (equipmentSection) {
+        EquipmentSection.portafilters => (
+          s.addPortafilter,
+          () => showRecipientForm(context, repository, null, true),
+        ),
+        EquipmentSection.recipients => (
+          s.addRecipient,
+          () => showRecipientForm(context, repository),
+        ),
+        EquipmentSection.presets => (
+          s.createEquipmentPreset,
+          () => showEquipmentPresetForm(context, repository),
+        ),
+        EquipmentSection.methods => (s.addMethod, addMethod),
+        EquipmentSection.grinders => (s.addGrinder, addGrinder),
+        EquipmentSection.water => (s.addWaterProfile, addWaterProfile),
+        EquipmentSection.tools => (s.addTool, addTool),
+      };
+
+  Widget _brewAction() => FilledButton.icon(
+    key: const ValueKey('journal-brew'),
+    onPressed: () =>
+        openBrewForm(journal.coffees, seed: journal.latestUsableBrew),
+    icon: const Icon(Icons.add_rounded),
+    label: Text(AppLocalizations.of(context).actionBrew),
+  );
 
   @override
   void showRoasters({String? roaster}) =>
@@ -623,7 +611,11 @@ class _JournalShellState extends State<JournalShell>
 
   Widget _tabs(JournalData data) {
     final children = [
-      HomeTab(data: data, actions: actions),
+      HomeTab(
+        data: data,
+        actions: actions,
+        brewAction: journal.everyCoffeeArchived ? null : _brewAction(),
+      ),
       BeansTab(
         data: data,
         actions: actions,
@@ -643,6 +635,7 @@ class _JournalShellState extends State<JournalShell>
         onOptionsChanged: journal.changeListOptions,
       ),
       HistoryTab(
+        brewAction: _brewAction(),
         data: data,
         actions: actions,
         filters: historyFilters,
@@ -650,6 +643,7 @@ class _JournalShellState extends State<JournalShell>
         onOptionsChanged: journal.changeListOptions,
       ),
       EquipmentPage(
+        addAction: _equipmentAction(AppLocalizations.of(context)),
         repository: repository,
         section: equipmentSection,
         onSectionChanged: (section) =>
@@ -699,7 +693,7 @@ class _JournalShellState extends State<JournalShell>
     listenable: journal,
     builder: (context, _) {
       final s = AppLocalizations.of(context);
-      final (fabLabel, fabAction) = _floatingAction(s);
+
       // Back from another tab returns to Home instead of leaving the app.
       return PopScope(
         canPop: tab == 0,
@@ -741,50 +735,45 @@ class _JournalShellState extends State<JournalShell>
               ? Center(child: Text(s.dataError))
               : journal.loading
               ? const Center(child: CircularProgressIndicator())
-              : NotificationListener<ScrollNotification>(
-                  onNotification: (notification) => floatingExtension.onScroll(
-                    notification,
-                    expandWhenIdle:
-                        tab == 1 || (tab == 0 && journal.everyCoffeeArchived),
-                  ),
-                  child: _tabs(journal.data),
-                ),
-          floatingActionButton: HiddenWithKeyboard(
-            child: ValueListenableBuilder<bool>(
-              valueListenable: floatingExtension,
-              // Import dialogs outlive this subtree when the keyboard opens.
-              builder: (_, extended, _) =>
-                  tab == 1 || (tab == 0 && journal.everyCoffeeArchived)
-                  ? BeanAddButton(
-                      extended: extended,
-                      onManual: addCoffee,
-                      actions: beanImportActions(
-                        context,
-                        actions,
-                        journal.coffees,
-                        services.incoming,
-                        searchLoffee: services.loffee == null
-                            ? null
-                            : () => importLoffeeBean(
+              : _tabs(journal.data),
+          bottomNavigationBar: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (tab == 1 || (tab == 0 && journal.everyCoffeeArchived))
+                Builder(
+                  builder: (context) =>
+                      MediaQuery.viewInsetsOf(context).bottom > 0
+                      ? const SizedBox.shrink()
+                      : SafeArea(
+                          top: false,
+                          bottom: false,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                            child: BeanAddButton(
+                              onManual: addCoffee,
+                              actions: beanImportActions(
                                 context,
                                 actions,
                                 journal.coffees,
-                                services.loffee!,
+                                services.incoming,
+                                searchLoffee: services.loffee == null
+                                    ? null
+                                    : () => importLoffeeBean(
+                                        context,
+                                        actions,
+                                        journal.coffees,
+                                        services.loffee!,
+                                      ),
                               ),
-                      ),
-                    )
-                  : SmoothFloatingButton(
-                      isExtended: extended,
-                      tooltip: extended ? null : fabLabel,
-                      onPressed: fabAction,
-                      icon: const Icon(Icons.add_rounded),
-                      label: Text(fabLabel),
-                    ),
-            ),
-          ),
-          bottomNavigationBar: JournalNavigationBar(
-            selected: tab,
-            onSelected: (index) => setState(() => tab = index),
+                            ),
+                          ),
+                        ),
+                ),
+              JournalNavigationBar(
+                selected: tab,
+                onSelected: (index) => setState(() => tab = index),
+              ),
+            ],
           ),
         ),
       );

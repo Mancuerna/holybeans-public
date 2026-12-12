@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 
-/// Scrolling body of a main tab, padded to clear the floating button.
+/// Scrolling body of a main tab, with space around the cards.
 class JournalPage extends StatelessWidget {
   const JournalPage({super.key, required this.children});
 
@@ -9,7 +9,7 @@ class JournalPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(20, 10, 20, 112),
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
     children: children,
   );
 }
@@ -28,7 +28,7 @@ class JournalListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView.builder(
-    padding: const EdgeInsets.fromLTRB(20, 10, 20, 112),
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
     itemCount: itemCount + 1,
     itemBuilder: (context, index) =>
         index == 0 ? header : itemBuilder(context, index - 1),
@@ -70,17 +70,38 @@ class SearchField extends StatelessWidget {
     required this.label,
     required this.controller,
     this.compact = false,
+    this.rounded = false,
   });
 
   final String label;
   final TextEditingController controller;
   final bool compact;
+  final bool rounded;
 
   @override
   Widget build(BuildContext context) => TextField(
     controller: controller,
     decoration: InputDecoration(
       hintText: label,
+      fillColor: rounded
+          ? Theme.of(context).colorScheme.surfaceContainerLowest
+          : null,
+      filled: rounded ? true : null,
+      enabledBorder: rounded
+          ? OutlineInputBorder(
+              borderRadius: BorderRadius.circular(32),
+              borderSide: BorderSide.none,
+            )
+          : null,
+      focusedBorder: rounded
+          ? OutlineInputBorder(
+              borderRadius: BorderRadius.circular(32),
+              borderSide: BorderSide(
+                color: Theme.of(context).colorScheme.primary,
+                width: 2,
+              ),
+            )
+          : null,
       isDense: compact ? true : null,
       contentPadding: compact
           ? const EdgeInsets.symmetric(horizontal: 12, vertical: 12)
@@ -123,4 +144,21 @@ class DensityToggle extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Keeps the heading and its action together even at large font sizes.
+class JournalHeading extends StatelessWidget {
+  const JournalHeading({super.key, required this.title, required this.action});
+  final Widget title;
+  final Widget action;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: OverflowBar(
+      alignment: MainAxisAlignment.spaceBetween,
+      overflowAlignment: OverflowBarAlignment.end,
+      spacing: 8,
+      children: [title, action],
+    ),
+  );
 }

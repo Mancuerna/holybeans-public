@@ -204,14 +204,27 @@ String statsPeriodLabel(
 
 /// The tab's sections, scrolling, with room at the end.
 class StatsTabList extends StatelessWidget {
-  const StatsTabList({super.key, required this.children});
+  const StatsTabList({
+    super.key,
+    required this.children,
+    this.includeArchiveNote = true,
+  });
+  final bool includeArchiveNote;
 
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) => ListView.builder(
-    itemCount: children.length,
-    itemBuilder: (_, index) => children[index],
+    itemCount: children.length + (includeArchiveNote ? 1 : 0),
+    itemBuilder: (context, index) => index < children.length
+        ? children[index]
+        : Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Text(
+              AppLocalizations.of(context).statsIncludesArchived,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
     padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
   );
 }

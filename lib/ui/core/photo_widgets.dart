@@ -150,11 +150,13 @@ class DetailPhotos extends StatefulWidget {
     required this.store,
     required this.files,
     required this.label,
+    this.aspectRatio = 4 / 3,
   });
 
   final PhotoStore store;
   final List<String> files;
   final String label;
+  final double aspectRatio;
 
   @override
   State<DetailPhotos> createState() => _DetailPhotosState();
@@ -192,7 +194,7 @@ class _DetailPhotosState extends State<DetailPhotos> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: AspectRatio(
-            aspectRatio: 4 / 3,
+            aspectRatio: widget.aspectRatio,
             child: Stack(
               fit: StackFit.expand,
               children: [

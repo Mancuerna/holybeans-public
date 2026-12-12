@@ -202,6 +202,7 @@ void main() {
     );
     expect(subtitle.toPlainText(), contains('Roasted'));
     await tester.ensureVisible(find.text('Ethiopia Guji Natural'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ethiopia Guji Natural').last);
     await tester.pumpAndSettle();
     expect(find.text('Brew with this bean'), findsOneWidget);
@@ -273,7 +274,10 @@ void main() {
     await tester.ensureVisible(actions);
     await tester.tap(actions);
     await tester.pumpAndSettle();
-    expect(find.text('Repeat'), findsOneWidget);
+    expect(
+      find.widgetWithText(PopupMenuItem<String>, 'Repeat'),
+      findsOneWidget,
+    );
     expect(find.text('Edit'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

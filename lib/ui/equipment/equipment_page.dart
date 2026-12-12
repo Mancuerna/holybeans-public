@@ -6,12 +6,12 @@ import 'package:holybeans/data/repositories/equipment_presets.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/domain/journal_codes.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/cupping/cupping_sessions_page.dart';
 import 'package:holybeans/ui/equipment/equipment_delete.dart';
 import 'package:holybeans/ui/equipment/equipment_forms.dart';
 import 'package:holybeans/ui/equipment/equipment_presets_page.dart';
-import 'package:holybeans/ui/equipment/equipment_tab_bar.dart';
 import 'package:holybeans/ui/equipment/method_tools_sheet.dart';
 import 'package:holybeans/ui/equipment/piston/piston_page.dart';
 import 'package:holybeans/ui/equipment/recipients_page.dart';
@@ -27,7 +27,17 @@ enum EquipmentSection {
   tools,
   water,
   recipients,
-  portafilters,
+  portafilters;
+
+  IconData get icon => switch (this) {
+    methods => Icons.coffee_maker_outlined,
+    presets => Icons.bookmarks_outlined,
+    grinders => Icons.blender_outlined,
+    tools => Icons.construction_outlined,
+    water => Icons.water_drop_outlined,
+    recipients => Icons.local_cafe_outlined,
+    portafilters => Icons.filter_alt_outlined,
+  };
 }
 
 /// The equipment tab: brew methods, grinders and water profiles.
@@ -41,6 +51,7 @@ class EquipmentPage extends StatefulWidget {
     this.onShowMethodBrews,
     this.onBrewWithMethod,
     this.onBrewWithPreset,
+    this.addAction,
   });
 
   final JournalRepository repository;
@@ -54,13 +65,13 @@ class EquipmentPage extends StatefulWidget {
   /// Starts a new brew with a method preselected.
   final ValueChanged<BrewMethod>? onBrewWithMethod;
   final ValueChanged<PresetDetails>? onBrewWithPreset;
+  final (String, VoidCallback)? addAction;
 
   @override
   State<EquipmentPage> createState() => _EquipmentPageState();
 }
 
-class _EquipmentPageState extends State<EquipmentPage>
-    with SingleTickerProviderStateMixin {
+class _EquipmentPageState extends State<EquipmentPage> {
   late final Stream<List<BrewMethod>> methods = widget.repository.watchMethods(
     includeArchived: true,
   );
@@ -71,36 +82,7 @@ class _EquipmentPageState extends State<EquipmentPage>
   /// Archived brews count too: a method's history includes them, as Stats
   /// does.
   late final brews = widget.repository.reads.watchEquipment();
-  late final TabController tabs = TabController(
-    length: EquipmentSection.values.length,
-    initialIndex: widget.section.index,
-    vsync: this,
-  );
   bool get showArchived => widget.showArchived;
-
-  @override
-  void initState() {
-    super.initState();
-    tabs.addListener(() {
-      if (!tabs.indexIsChanging && tabs.index != widget.section.index) {
-        widget.onSectionChanged(EquipmentSection.values[tabs.index]);
-      }
-    });
-  }
-
-  @override
-  void didUpdateWidget(EquipmentPage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (tabs.index != widget.section.index) {
-      tabs.index = widget.section.index;
-    }
-  }
-
-  @override
-  void dispose() {
-    tabs.dispose();
-    super.dispose();
-  }
 
   void _message(String value) {
     if (mounted) {
@@ -163,8 +145,78 @@ class _EquipmentPageState extends State<EquipmentPage>
     ];
     return Column(
       children: [
-        EquipmentTabBar(controller: tabs, labels: labels),
-        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Material(
+                  color: Theme.of(context).colorScheme.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(14),
+                  child: PopupMenuButton<EquipmentSection>(
+                    key: const ValueKey('equipment-selector'),
+                    position: PopupMenuPosition.under,
+                    initialValue: widget.section,
+                    onSelected: widget.onSectionChanged,
+                    itemBuilder: (_) => [
+                      for (final section in EquipmentSection.values)
+                        PopupMenuItem(
+                          value: section,
+                          child: Row(
+                            children: [
+                              Icon(section.icon),
+                              const SizedBox(width: 10),
+                              Flexible(child: Text(labels[section.index])),
+                            ],
+                          ),
+                        ),
+                    ],
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 13,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(widget.section.icon, size: 21),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              labels[widget.section.index],
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                          const Icon(Icons.unfold_more_rounded),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (widget.addAction case (final label, final addEquipment)) ...[
+                const SizedBox(width: 10),
+                MediaQuery.sizeOf(context).width <
+                        MediaQuery.textScalerOf(context).scale(300)
+                    ? IconButton.filled(
+                        key: const ValueKey('equipment-add'),
+                        tooltip: label,
+                        onPressed: addEquipment,
+                        icon: const Icon(Icons.add_rounded),
+                      )
+                    : Tooltip(
+                        message: label,
+                        child: FilledButton.icon(
+                          key: const ValueKey('equipment-add'),
+                          onPressed: addEquipment,
+                          icon: const Icon(Icons.add_rounded),
+                          label: Text(s.addEquipment),
+                        ),
+                      ),
+              ],
+            ],
+          ),
+        ),
+
         Expanded(
           child: switch (widget.section) {
             EquipmentSection.presets => EquipmentPresetList(
@@ -298,11 +350,30 @@ class _EquipmentSectionList extends StatelessWidget {
                   : a.name.toLowerCase().compareTo(b.name.toLowerCase());
             });
       return ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
         itemCount: visible.length + 1,
         separatorBuilder: (context, index) => const SizedBox(height: 2),
         itemBuilder: (context, index) {
-          if (index == 0) return CuppingEntry(repository: repository);
+          if (index == 0) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CuppingEntry(repository: repository),
+                if (visible.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 14, bottom: 4),
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        s.myMethods,
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          }
           final method = visible[index - 1];
           return _MethodCard(
             method: method,
@@ -347,7 +418,7 @@ class _EquipmentSectionList extends StatelessWidget {
         .toList();
     if (visible.isEmpty) return Center(child: Text(s.noGrinders));
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
       itemCount: visible.length,
       separatorBuilder: (context, index) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
@@ -440,7 +511,6 @@ class _MethodCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final number = NumberFormat('0.#', regionalLocale.toString());
     final details = <String>[
       if (method.category != null) _styleLabel(s, method.category!),
@@ -509,41 +579,52 @@ class _MethodCard extends StatelessWidget {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-            child: Text(
-              [
-                s.brewsCount(use.count),
-                if (use.rating case final average?)
-                  '${s.averageRating} ${number.format(average)}',
-                if (use.lastMs != null)
-                  '${s.lastUsed} ${formatRegionalDate(DateTime.fromMillisecondsSinceEpoch(use.lastMs!), regionalLocale)}',
-              ].join(', '),
+            child: StatGrid(
               key: ValueKey('method-stats-${method.id}'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              items: [
+                StatItem(s.statsBrews, number.format(use.count)),
+                StatItem(
+                  s.methodAverage,
+                  use.rating == null ? '—' : number.format(use.rating),
+                ),
+                StatItem(
+                  s.lastUsed,
+                  use.lastMs == null
+                      ? '—'
+                      : DateFormat.MMMd(regionalLocale.toString()).format(
+                          DateTime.fromMillisecondsSinceEpoch(use.lastMs!),
+                        ),
+                ),
+              ],
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 2),
-            child: Wrap(
-              spacing: 4,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Row(
               children: [
                 if (onBrewWith case final onBrewWith?)
-                  TextButton.icon(
-                    key: ValueKey('brew-with-method-${method.id}'),
-                    onPressed: onBrewWith,
-                    style: TextButton.styleFrom(
-                      foregroundColor: theme.colorScheme.primary,
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      key: ValueKey('brew-with-method-${method.id}'),
+                      onPressed: onBrewWith,
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      icon: const Icon(Icons.coffee_maker_outlined),
+                      label: Text(s.actionBrew),
                     ),
-                    icon: const Icon(Icons.coffee_maker_outlined),
-                    label: Text(s.actionBrew),
                   ),
                 if (onShowBrews case final onShowBrews? when use.count > 0)
-                  TextButton.icon(
-                    key: ValueKey('method-brews-${method.id}'),
-                    onPressed: onShowBrews,
-                    icon: const Icon(Icons.history_rounded),
-                    label: Text(s.seeMethodBrews),
+                  Expanded(
+                    child: TextButton.icon(
+                      key: ValueKey('method-brews-${method.id}'),
+                      onPressed: onShowBrews,
+                      icon: const Icon(Icons.history_rounded),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      label: Text(s.navHistory),
+                    ),
                   ),
               ],
             ),

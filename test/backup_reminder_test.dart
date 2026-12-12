@@ -68,11 +68,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(
-      find.text('You have not saved a backup of your journal yet'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Not now'));
+    expect(find.text('No backup yet'), findsOneWidget);
+    await tester.tap(find.byTooltip('Not now'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('backup-reminder')), findsNothing);
 

@@ -49,9 +49,9 @@ void main() {
     expect(find.byTooltip('Settings'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    const fabLabels = ['Add bean', 'Add bean', 'Brew', 'Add method'];
+    const actionLabels = ['Add bean', 'Add bean', 'Brew', 'Add'];
     final navigationBounds = tester.getRect(navigation);
-    for (var index = 0; index < fabLabels.length; index++) {
+    for (var index = 0; index < actionLabels.length; index++) {
       await tester.tapAt(
         Offset(
           navigationBounds.left + navigationBounds.width * (index + 0.5) / 4,
@@ -60,26 +60,35 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.widget<NavigationBar>(navigation).selectedIndex, index);
-      expect(find.text(fabLabels[index]), findsOneWidget);
+      expect(find.text(actionLabels[index]), findsOneWidget);
+      if (index == 1) {
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('bean-add-manual')), findsNothing);
+        tester.view.resetViewInsets();
+        await tester.pumpAndSettle();
+      }
       expect(
         tester
-            .getRect(find.byType(FloatingActionButton))
+            .getRect(find.text(actionLabels[index]))
             .overlaps(tester.getRect(navigation)),
         isFalse,
       );
       expect(tester.takeException(), isNull);
     }
     expect(find.text('Equipment'), findsWidgets);
-    await tester.tap(find.byTooltip('More'));
+    await tester.tap(find.byKey(const ValueKey('equipment-selector')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Grinders'));
     await tester.pumpAndSettle();
-    expect(find.text('Add grinder'), findsOneWidget);
+    expect(find.byTooltip('Add grinder'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('equipment-selector')));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Water'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Water'));
     await tester.pumpAndSettle();
-    expect(find.text('Add water profile'), findsOneWidget);
+    expect(find.byTooltip('Add water profile'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.tapAt(
@@ -149,8 +158,7 @@ void main() {
     );
     expect(
       find.text(
-        'Current inventory excludes archived beans and does not depend on the '
-        'period; frozen beans are included.',
+        'Active beans, including frozen stock. Independent of the period.',
       ),
       findsOneWidget,
     );
@@ -172,10 +180,7 @@ void main() {
     expect(valueOf('Coffee ground'), '38 g');
     expect(valueOf('Average dose'), '19 g');
     expect(valueOf('Average rating'), '9 / 10');
-    expect(
-      find.descendant(of: overview, matching: find.text('2 rated')),
-      findsOneWidget,
-    );
+    expect(valueOf('Rated'), '2');
     await tester.tap(
       find.descendant(
         of: find.byKey(const ValueKey('stats-tabs')),

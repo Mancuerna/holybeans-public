@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/core/decimal_format.dart';
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
-import 'package:holybeans/data/repositories/brew_stats.dart';
 import 'package:holybeans/data/repositories/freezer_repository.dart';
 import 'package:holybeans/data/repositories/stock.dart';
-import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/domain/altitude.dart';
 import 'package:holybeans/domain/coffee_countries.dart';
-import 'package:holybeans/domain/freshness.dart';
 import 'package:holybeans/domain/frozen_brew.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/bag_summary.dart';
 import 'package:holybeans/ui/beans/blend_composition.dart';
 import 'package:holybeans/ui/beans/coffee_bags.dart';
 import 'package:holybeans/ui/beans/coffee_details_header.dart';
@@ -21,11 +19,9 @@ import 'package:holybeans/ui/brews/brew_card.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/page_layout.dart';
-import 'package:holybeans/ui/core/photo_widgets.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
 import 'package:holybeans/ui/sync/journal_write_feedback.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// Opens the bottom sheet with everything about [coffee].
 void showCoffeeDetailsSheet(
@@ -113,93 +109,160 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
             portions: portionSnapshot.data ?? const [],
           );
           final components = data.componentsOf(coffee.id);
+          final origin = components
+              .map(
+                (c) =>
+                    [
+                          c.country,
+                          c.region,
+                          altitudeLabel(c.altitudeMeters, c.altitudeMaxMeters),
+                        ]
+                        .whereType<String>()
+                        .where((text) => text.trim().isNotEmpty)
+                        .join(' · '),
+              )
+              .where((text) => text.isNotEmpty)
+              .join(' / ');
           final notes = coffee.notes?.trim() ?? '';
-          return DetailSheetContent(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CoffeeDetailsHeader(
-                  navigation: actions.navigation,
-                  commands: actions.commands,
-                  coffee: coffee,
-                ),
-                if (actions.read.photos case final store?)
-                  _Photos(stream: photos, store: store),
-                _Extras(
-                  actions: actions,
-                  coffee: coffee,
-                  data: data,
-                  stock: stock,
-                ),
-                const SizedBox(height: 16),
-                StatGrid(
-                  items: _coffeeStats(
-                    AppLocalizations.of(context),
-                    coffee,
-                    stock,
-                    brewCount: data.brewCount(coffee.id),
+          final s = AppLocalizations.of(context);
+          final stats = coffeeDetailStats(
+            s,
+            coffee,
+            stock,
+            brewCount: data.brewCount(coffee.id),
+          );
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(
+                child: DetailSheetContent(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CoffeeDetailsHeader(
+                        navigation: actions.navigation,
+                        commands: actions.commands,
+                        coffee: coffee,
+                      ),
+                      if (origin.isNotEmpty)
+                        Text(
+                          origin,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                        ),
+                      const SizedBox(height: 12),
+                      BagSummary(
+                        stream: photos,
+                        store: actions.read.photos,
+                        coffee: coffee,
+                        items: stats.bag,
+                      ),
+                      const SizedBox(height: 10),
+                      LiveFreshnessSection(
+                        data: data,
+                        coffee: coffee,
+                        lots: lots,
+                        allLots: lotSnapshot.data ?? data.lots,
+                        methods: actions.read.methods,
+                        frozenAge: stock.frozenOnlyAge,
+                        portions: portionSnapshot.data ?? const [],
+                      ),
+
+                      if (coffee.flavorProfile case final flavor?
+                          when flavor.trim().isNotEmpty) ...[
+                        const SizedBox(height: 18),
+                        SectionTitle(s.flavorProfile),
+                        FlavorNotes(profile: flavor),
+                      ],
+                      if (stats.other.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        StatGrid(items: stats.other),
+                      ],
+                      const SizedBox(height: 12),
+                      if (coffee.mixedAtMs == null)
+                        CoffeeBags(
+                          refresh: refreshCoffee,
+                          portions: portionSnapshot.data ?? const [],
+                          coffee: coffee,
+                          lots: (lotSnapshot.data ?? data.lots)
+                              .where((l) => l.coffeeId == coffee.id)
+                              .toList(),
+                          actions: actions,
+                        ),
+                      if (coffee.mixedAtMs != null)
+                        BlendComposition(
+                          coffee: coffee,
+                          actions: actions,
+                          data: data,
+                        ),
+                      StockAdjustmentSection(
+                        repository: actions.commands.stockEdits,
+                        coffee: coffee,
+                        stock: stock,
+                        adjustments: adjustments
+                            .where((r) => r.coffeeId == coffee.id)
+                            .toList(),
+                      ),
+                      _FreezerSection(
+                        actions: actions,
+                        coffee: coffee,
+                        data: data,
+                        stock: stock,
+                      ),
+                      if (components.isNotEmpty) const SizedBox(height: 16),
+                      _OriginRows(components: components),
+                      if (notes.isNotEmpty)
+                        DetailRow(
+                          AppLocalizations.of(context).notes,
+                          notes,
+                          stacked: true,
+                        ),
+                      StreamBuilder<List<Brew>>(
+                        stream: brewHighlights,
+                        builder: (context, snapshot) => _CoffeeBrewHighlights(
+                          actions: actions.navigation,
+                          journal: actions.read,
+                          coffee: coffee,
+                          data: data,
+                          brews: snapshot.data ?? const [],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                if (coffee.mixedAtMs == null)
-                  CoffeeBags(
-                    refresh: refreshCoffee,
-                    portions: portionSnapshot.data ?? const [],
-                    coffee: coffee,
-                    lots: (lotSnapshot.data ?? data.lots)
-                        .where((l) => l.coffeeId == coffee.id)
-                        .toList(),
-                    actions: actions,
+              ),
+              if (coffee.archivedAtMs == null)
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
+                    ),
                   ),
-                if (coffee.mixedAtMs != null)
-                  BlendComposition(
-                    coffee: coffee,
-                    actions: actions,
-                    data: data,
-                  ),
-                StockAdjustmentSection(
-                  repository: actions.commands.stockEdits,
-                  coffee: coffee,
-                  stock: stock,
-                  adjustments: adjustments
-                      .where((r) => r.coffeeId == coffee.id)
-                      .toList(),
-                ),
-                LiveFreshnessSection(
-                  data: data,
-                  coffee: coffee,
-                  lots: lots,
-                  allLots: lotSnapshot.data ?? data.lots,
-                  methods: actions.read.methods,
-                  frozenAge: stock.frozenOnlyAge,
-                  portions: portionSnapshot.data ?? const [],
-                ),
-                _FreezerSection(
-                  actions: actions,
-                  coffee: coffee,
-                  data: data,
-                  stock: stock,
-                ),
-                if (components.isNotEmpty) const SizedBox(height: 16),
-                _OriginRows(components: components),
-                if (notes.isNotEmpty)
-                  DetailRow(
-                    AppLocalizations.of(context).notes,
-                    notes,
-                    stacked: true,
-                  ),
-                StreamBuilder<List<Brew>>(
-                  stream: brewHighlights,
-                  builder: (context, snapshot) => _CoffeeBrewHighlights(
-                    actions: actions.navigation,
-                    journal: actions.read,
-                    coffee: coffee,
-                    data: data,
-                    brews: snapshot.data ?? const [],
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: _BrewButton(
+                        actions: actions,
+                        coffee: coffee,
+                        data: data,
+                        stock: stock,
+                      ),
+                    ),
                   ),
                 ),
-              ],
-            ),
+            ],
           );
         },
       ),
@@ -207,98 +270,9 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
   }
 }
 
-/// Stock, roast, rating and price tiles.
-List<StatItem> _coffeeStats(
-  AppLocalizations s,
-  Coffee coffee,
-  CoffeeStock stock, {
-  required int brewCount,
-}) {
-  String grams(double value) => formatGrams(value, regionalLocale.toString());
-  final initial = stock.initialGrams;
-  final consumed = stock.consumedGrams;
-  final pricePerKg = pricePerKgFor(
-    paidPriceCents: coffee.paidPriceCents,
-    initialGrams: initial,
-  );
-  final roastDates = [
-    for (final lot in stock.lots) ?DateTime.tryParse(lot.roastDate ?? ''),
-  ]..sort();
-  final deviceLocale = regionalLocale;
-  return [
-    if (stock.lots.isNotEmpty)
-      StatItem(s.remaining, switch (stock.remainingGrams) {
-        final remaining? => grams(remaining),
-        null => s.unknownStock,
-      }, caption: initial == null ? null : '/ ${grams(initial)}'),
-    if (stock.frozen.isNotEmpty)
-      StatItem(s.frozen, grams(stock.frozenGrams), frozen: true),
-    if (brewCount > 0)
-      StatItem(
-        s.consumed,
-        consumed == null ? s.brewsCount(brewCount) : grams(consumed),
-        caption: consumed == null ? null : s.brewsCount(brewCount),
-      ),
-    for (final roastDate in roastDates)
-      StatItem(
-        beanDetailLabel(s.roastDate),
-        formatRegionalDate(roastDate, deviceLocale),
-        caption: switch (daysSinceRoast(roastDate, DateTime.now())) {
-          final days? => s.roastedDaysAgo(days),
-          null => null,
-        },
-      ),
-    if (coffee.roastLevel case final level?)
-      StatItem(s.roastLevel, roastLevelLabel(s, level)),
-    if (coffee.rating case final rating?)
-      StatItem(
-        s.rating,
-        '${formatDecimal(rating, pattern: '0.#', locale: regionalLocale.toString())} / 10',
-      ),
-    if (stock.lots.any((l) => l.separatePurchase == true)
-            ? null
-            : coffee.paidPriceCents
-        case final cents?)
-      StatItem(
-        beanDetailLabel(s.paidPrice),
-        formatEuro(cents / 100, regionalLocale.toString()),
-      ),
-    if (pricePerKg != null &&
-        !stock.lots.any((l) => l.separatePurchase == true))
-      StatItem(
-        s.pricePerKg,
-        '${formatEuro(pricePerKg, regionalLocale.toString())}/kg',
-      ),
-  ];
-}
-
-class _Photos extends StatelessWidget {
-  const _Photos({required this.stream, required this.store});
-
-  final Stream<List<String>> stream;
-  final PhotoStore store;
-
-  @override
-  Widget build(BuildContext context) => StreamBuilder<List<String>>(
-    stream: stream,
-    builder: (context, snapshot) => switch (snapshot.data ?? const []) {
-      [] => const SizedBox.shrink(),
-      final files => Padding(
-        padding: const EdgeInsets.only(top: 16),
-        child: DetailPhotos(
-          store: store,
-          files: files,
-          label: AppLocalizations.of(context).bagPhoto,
-        ),
-      ),
-    },
-  );
-}
-
-/// Flavour notes, decaf, the shop link and, for an active coffee, the
-/// button to brew it.
-class _Extras extends StatelessWidget {
-  const _Extras({
+/// Active beans can be brewed directly, including from the freezer.
+class _BrewButton extends StatelessWidget {
+  const _BrewButton({
     required this.actions,
     required this.coffee,
     required this.data,
@@ -340,51 +314,11 @@ class _Extras extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (coffee.flavorProfile case final flavor?) ...[
-          const SizedBox(height: 12),
-          FlavorNotes(profile: flavor),
-        ],
-        if (coffee.isDecaf || coffee.shopUrl != null) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (coffee.isDecaf)
-                Chip(
-                  key: const ValueKey('coffee-decaf-chip'),
-                  avatar: const Icon(Icons.bedtime_outlined, size: 18),
-                  label: Text(s.decaf),
-                ),
-              if (coffee.shopUrl case final url?)
-                TextButton.icon(
-                  key: const ValueKey('coffee-shop-link'),
-                  onPressed: () => launchUrl(
-                    Uri.parse(url),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                  icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                  label: Text(s.openShop),
-                ),
-            ],
-          ),
-        ],
-        if (coffee.archivedAtMs == null) ...[
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: const ValueKey('brew-with-bean-button'),
-              onPressed: () => _brew(context),
-              icon: const Icon(Icons.coffee_maker_outlined),
-              label: Text(s.brewWithBean),
-            ),
-          ),
-        ],
-      ],
+    return FilledButton.icon(
+      key: const ValueKey('brew-with-bean-button'),
+      onPressed: () => _brew(context),
+      icon: const Icon(Icons.coffee_maker_outlined),
+      label: Text(s.brewWithBean),
     );
   }
 }

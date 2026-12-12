@@ -85,13 +85,8 @@ void main() {
     expect(previous.position.pixels, offset);
     previous.position.jumpTo(0);
     await tester.pump();
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('stats-overview')),
-        matching: find.text('310'),
-      ),
-      findsOneWidget,
-    );
+    final total = find.byKey(const ValueKey('stats-brew-count'));
+    expect(tester.widget<Text>(total).data, '310');
     expect(find.byType(LinearProgressIndicator), findsNothing);
     brews.value = _BrokenBrews();
     await tester.pump();
@@ -104,7 +99,7 @@ void main() {
     await settleWithWorkers(tester);
     expect(find.byKey(const ValueKey('stats-refresh-error')), findsNothing);
     expect(tester.state<ScrollableState>(scroll), same(previous));
-    expect(find.text('311'), findsOneWidget);
+    expect(tester.widget<Text>(total).data, '311');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

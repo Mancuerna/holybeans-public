@@ -18,9 +18,13 @@ class StatsBarChart extends StatefulWidget {
     this.maxValue,
     this.valueFormat,
     this.marked = const {},
+    this.showLatest = false,
   });
 
   final List<StatsBar> bars;
+
+  /// Highlights the last period until the user picks a different one.
+  final bool showLatest;
 
   /// Bars drawn in green over a soft band, e.g. the times of the best
   /// shots; the rest stay grey.
@@ -45,7 +49,11 @@ class _StatsBarChartState extends State<StatsBarChart> {
   @override
   void didUpdateWidget(StatsBarChart oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (selected != null && selected! >= widget.bars.length) selected = null;
+    if (selected != null &&
+        (selected! >= widget.bars.length ||
+            (widget.showLatest && !listEquals(oldWidget.bars, widget.bars)))) {
+      selected = null;
+    }
   }
 
   @override
@@ -59,7 +67,9 @@ class _StatsBarChartState extends State<StatsBarChart> {
     final label = theme.textTheme.labelSmall!.copyWith(
       color: colors.onSurfaceVariant,
     );
-    final picked = selected;
+    final picked =
+        selected ??
+        (widget.showLatest && bars.isNotEmpty ? bars.length - 1 : null);
     final scaler = MediaQuery.textScalerOf(context);
     final format = widget.valueFormat;
     return Semantics(
@@ -68,16 +78,36 @@ class _StatsBarChartState extends State<StatsBarChart> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: 20,
-            child: Text(
-              picked == null ? '' : bars[picked].readout,
-              key: const ValueKey('stats-chart-readout'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelLarge,
+          if (widget.showLatest)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 10,
+                children: [
+                  Text(widget.summary, style: theme.textTheme.labelLarge),
+                  if (picked != null)
+                    Text(
+                      bars[picked].readout,
+                      key: const ValueKey('stats-chart-readout'),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: colors.primary,
+                      ),
+                    ),
+                ],
+              ),
+            )
+          else
+            SizedBox(
+              height: 20,
+              child: Text(
+                picked == null ? '' : bars[picked].readout,
+                key: const ValueKey('stats-chart-readout'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelLarge,
+              ),
             ),
-          ),
           LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth;
@@ -99,7 +129,9 @@ class _StatsBarChartState extends State<StatsBarChart> {
                     painter: _BarsPainter(
                       values: [for (final bar in bars) bar.value],
                       top: top,
-                      color: colors.onSurfaceVariant,
+                      color: widget.showLatest
+                          ? colors.onSurfaceVariant.withValues(alpha: 0.76)
+                          : colors.onSurfaceVariant,
                       highlight: colors.primary,
                       track: colors.surfaceContainerHighest,
                       selected: picked,
@@ -135,6 +167,22 @@ class _StatsBarChartState extends State<StatsBarChart> {
                 1,
                 (constraints.maxWidth / (widest + 12)).floor(),
               );
+              // Keep the first and last periods visible in long histories.
+              if (widget.showLatest && bars.length > fit) {
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (var i = 0; i < fit; i++)
+                      Text(
+                        bars[fit == 1
+                                ? bars.length - 1
+                                : (i * (bars.length - 1) / (fit - 1)).round()]
+                            .label,
+                        style: label,
+                      ),
+                  ],
+                );
+              }
               final every = (bars.length / fit).ceil().clamp(1, 1 << 20);
               return Row(
                 children: [

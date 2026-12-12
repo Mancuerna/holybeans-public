@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/preferences/list_options_settings.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/main.dart';
+import 'package:holybeans/ui/beans/bean_card.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -484,6 +485,7 @@ void main() {
       await tester.pumpAndSettle();
       final seeBrews = find.byKey(ValueKey('method-brews-$v60Id'));
       await tester.ensureVisible(seeBrews);
+      await tester.pumpAndSettle();
       await tester.tap(seeBrews);
       await tester.pumpAndSettle();
 
@@ -535,11 +537,7 @@ Future<void> _openBeans(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-List<String> _visibleBeanNames(WidgetTester tester) =>
-    tester.widgetList<Card>(find.byType(Card)).map((card) {
-      final title = find.descendant(
-        of: find.byWidget(card),
-        matching: find.byType(Text),
-      );
-      return tester.widget<Text>(title.first).data!;
-    }).toList();
+List<String> _visibleBeanNames(WidgetTester tester) => tester
+    .widgetList<BeanCard>(find.byType(BeanCard))
+    .map((card) => card.coffee.name)
+    .toList();

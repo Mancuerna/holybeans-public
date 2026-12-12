@@ -97,7 +97,7 @@ void main() {
     }
 
     await openTab(2);
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const ValueKey('journal-brew')));
     await tester.pumpAndSettle();
     final scrollable = find
         .descendant(

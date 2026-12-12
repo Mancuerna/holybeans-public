@@ -201,20 +201,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('400 g'), findsOneWidget);
-      expect(find.textContaining('100 g frozen'), findsOneWidget);
       // Opening statistics includes the first brew, even beyond 30 days.
-      final overview = find.byKey(const ValueKey('stats-overview'));
-      expect(
-        find.descendant(of: overview, matching: find.text('5')),
-        findsOneWidget,
-      );
+      final total = find.byKey(const ValueKey('stats-brew-count'));
+      expect(tester.widget<Text>(total).data, '5');
       await tester.tap(find.byKey(const ValueKey('stats-range-month')));
       await tester.pumpAndSettle();
-      expect(
-        find.descendant(of: overview, matching: find.text('4')),
-        findsOneWidget,
-      );
+      expect(tester.widget<Text>(total).data, '4');
       var list = find.byKey(const ValueKey('stats-list'));
       Future<void> reveal(Finder finder) async {
         await tester.scrollUntilVisible(
@@ -239,6 +231,9 @@ void main() {
         list = find.byKey(ValueKey(listKey));
       }
 
+      await reveal(find.byKey(const ValueKey('stats-inventory-note')));
+      expect(find.text('400 g'), findsOneWidget);
+      expect(find.textContaining('100 g frozen'), findsOneWidget);
       final today = find.byKey(const ValueKey('activity-2026-9-30-1'));
       await reveal(today);
       expect(

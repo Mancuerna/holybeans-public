@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart' show mergeSort;
 import 'package:flutter/material.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
-import 'package:holybeans/ui/core/smooth_floating_button.dart';
 
 class BeanAddAction {
   const BeanAddAction({
@@ -18,18 +17,14 @@ class BeanAddAction {
 
 /// A normal tap starts a blank form. Long press or the visible arrow opens
 /// related ways to add a bean, with labels and a scrollable small-screen layout.
-/// Folded ([extended] false) it shows only its icon; long press still opens
-/// the other ways.
 class BeanAddButton extends StatefulWidget {
   const BeanAddButton({
     super.key,
     required this.onManual,
     required this.actions,
-    this.extended = true,
   });
   final VoidCallback onManual;
   final List<BeanAddAction> actions;
-  final bool extended;
 
   @override
   State<BeanAddButton> createState() => _BeanAddButtonState();
@@ -85,8 +80,7 @@ class _BeanAddButtonState extends State<BeanAddButton> {
             16,
             16,
             16,
-            // The Scaffold removes its bottom padding around the FAB; use
-            // the dialog's inset, which its own SafeArea consumes instead.
+            // The dialog already consumes its own bottom safe area.
             (bottom - MediaQuery.paddingOf(dialogContext).bottom)
                 .clamp(16, 140)
                 .toDouble(),
@@ -94,7 +88,7 @@ class _BeanAddButtonState extends State<BeanAddButton> {
           child: Align(
             alignment: Alignment.bottomRight,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 380),
+              constraints: BoxConstraints(maxWidth: box.size.width),
               child: SingleChildScrollView(
                 child: Column(
                   key: const ValueKey('bean-add-menu'),
@@ -164,39 +158,41 @@ class _BeanAddButtonState extends State<BeanAddButton> {
       opacity: _expanded ? 0 : 1,
       child: GestureDetector(
         onLongPress: () => _open(context),
-        child: SmoothFloatingButton(
-          key: const ValueKey('bean-add-manual'),
-          isExtended: widget.extended,
-          tooltip: widget.extended ? null : s.newBean,
-          onPressed: widget.onManual,
-          icon: const Icon(Icons.add_rounded),
-          label: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: (MediaQuery.sizeOf(context).width - 112).clamp(
-                100,
-                380,
+        child: Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                key: const ValueKey('bean-add-manual'),
+                onPressed: widget.onManual,
+                icon: const Icon(Icons.add_rounded),
+                label: Text(s.newBean),
               ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    s.newBean,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                IconButton(
+            const SizedBox(width: 8),
+            if (MediaQuery.sizeOf(context).width <
+                MediaQuery.textScalerOf(context).scale(290))
+              IconButton.filledTonal(
+                key: const ValueKey('bean-add-options'),
+                tooltip: s.beanAddOptions,
+                onPressed: () => _open(context),
+                icon: const Icon(Icons.expand_less_rounded),
+              )
+            else
+              Tooltip(
+                message: s.beanAddOptions,
+                child: FilledButton.tonalIcon(
                   key: const ValueKey('bean-add-options'),
-                  tooltip: s.beanAddOptions,
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
                   onPressed: () => _open(context),
                   icon: const Icon(Icons.expand_less_rounded),
+                  label: Text(
+                    MaterialLocalizations.of(context).moreButtonTooltip,
+                  ),
                 ),
-              ],
-            ),
-          ),
+              ),
+          ],
         ),
       ),
     );

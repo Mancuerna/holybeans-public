@@ -44,7 +44,8 @@ Future<void> checkSharedTools(
   );
   Future<void> toolTab() async {
     await tab('Equipment');
-    await $.tap(find.text('Accessories').first);
+    await $.tap(find.byKey(const ValueKey('equipment-selector')));
+    await $.tap(find.text('Accessories').last);
   }
 
   Future<void> menu(String id) => $.tap(
@@ -60,7 +61,7 @@ Future<void> checkSharedTools(
     ),
   );
   await toolTab();
-  await $.tap(find.text('Add accessory'));
+  await $.tap(find.byTooltip('Add accessory'));
   await $.enterText(find.byKey(const ValueKey('tool-name')), 'Cafec Abaca');
   await $.tap(find.byKey(ValueKey('tool-method-$v60')));
   await $.tap(find.text('Save').last);
@@ -71,7 +72,7 @@ Future<void> checkSharedTools(
       .id;
   expect(catalog.methodsByTool[shared], {v60});
 
-  await revealControl($.tester, find.text('Methods').first);
+  await $.tap(find.byKey(const ValueKey('equipment-selector')));
   await $.tap(find.text('Methods').first);
   await $.tap(
     find.descendant(

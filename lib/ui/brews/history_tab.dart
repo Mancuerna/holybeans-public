@@ -21,6 +21,7 @@ class HistoryTab extends StatefulWidget {
     required this.data,
     required this.actions,
     required this.filters,
+    this.brewAction,
     this.options = const ListOptions(),
     this.onOptionsChanged,
   });
@@ -28,6 +29,7 @@ class HistoryTab extends StatefulWidget {
   final JournalData data;
   final JournalActions actions;
   final HistoryFilters filters;
+  final Widget? brewAction;
 
   /// Order and archived brews, kept by the shell between launches.
   final ListOptions options;
@@ -206,6 +208,11 @@ class _HistoryTabState extends State<HistoryTab> {
             ),
           ],
           const SizedBox(height: 12),
+          if (model.length == 0 && widget.brewAction != null)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: widget.brewAction,
+            ),
           if (model.error != null && model is PagedHistoryViewModel)
             TextButton(
               onPressed: (model as PagedHistoryViewModel).retry,
@@ -254,9 +261,44 @@ class _HistoryTabState extends State<HistoryTab> {
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [_dayHeader(context, brew.brewedAtMs), card],
+          children: [
+            if (previous == null ||
+                !_sameMonth(previous.brewedAtMs, brew.brewedAtMs))
+              JournalHeading(
+                title: _monthHeader(context, brew.brewedAtMs),
+                action: index == 0 && widget.brewAction != null
+                    ? widget.brewAction!
+                    : const SizedBox.shrink(),
+              ),
+            _dayHeader(context, brew.brewedAtMs),
+            card,
+          ],
         );
       },
+    );
+  }
+
+  static bool _sameMonth(int firstMs, int secondMs) {
+    final first = DateTime.fromMillisecondsSinceEpoch(firstMs);
+    final second = DateTime.fromMillisecondsSinceEpoch(secondMs);
+    return first.year == second.year && first.month == second.month;
+  }
+
+  Widget _monthHeader(BuildContext context, int ms) {
+    final date = DateTime.fromMillisecondsSinceEpoch(ms);
+    final locale = regionalLocale.toString();
+    final month =
+        (date.year == DateTime.now().year
+                ? DateFormat.MMMM(locale)
+                : DateFormat.yMMMM(locale))
+            .format(date);
+    return Semantics(
+      header: true,
+      child: Text(
+        toBeginningOfSentenceCase(month),
+        style: Theme.of(context).textTheme.titleLarge
+            ?.copyWith(fontWeight: FontWeight.w700),
+      ),
     );
   }
 
@@ -279,12 +321,11 @@ class _HistoryTabState extends State<HistoryTab> {
             DateTime(now.year, now.month, now.day - 1).millisecondsSinceEpoch,
           )
         ? s.yesterday
-        : (day.year == now.year
-                  ? DateFormat.MMMMEEEEd(regionalLocale.toString())
-                  : DateFormat.yMMMMEEEEd(regionalLocale.toString()))
-              .format(day);
+        : toBeginningOfSentenceCase(
+            DateFormat('EEEE d', regionalLocale.toString()).format(day),
+          );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+      padding: const EdgeInsets.fromLTRB(0, 10, 0, 4),
       child: Semantics(
         header: true,
         child: Text(

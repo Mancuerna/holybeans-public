@@ -29,10 +29,18 @@ class StatItem {
 /// Uses three columns on phones and falls back to two when the text is
 /// enlarged, so values keep a readable width.
 class StatGrid extends StatelessWidget {
-  const StatGrid({super.key, required this.items, this.minimumTileWidth});
+  const StatGrid({
+    super.key,
+    required this.items,
+    this.minimumTileWidth,
+    this.grouped = false,
+    this.maxColumns = 3,
+  });
 
   final List<StatItem> items;
   final double? minimumTileWidth;
+  final bool grouped;
+  final int maxColumns;
 
   @override
   Widget build(BuildContext context) {
@@ -41,13 +49,35 @@ class StatGrid extends StatelessWidget {
     final largeText = MediaQuery.textScalerOf(context).scale(10) > 15;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns =
-            largeText ||
-                constraints.maxWidth < 300 ||
-                (minimumTileWidth != null &&
-                    (constraints.maxWidth - gap * 2) / 3 < minimumTileWidth!)
-            ? 2
-            : 3;
+        final columns = maxColumns.clamp(
+          1,
+          largeText ||
+                  constraints.maxWidth < 300 ||
+                  (minimumTileWidth != null &&
+                      (constraints.maxWidth - gap * 2) / 3 < minimumTileWidth!)
+              ? 2
+              : 3,
+        );
+        if (grouped && items.length <= columns) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (index, item) in items.indexed) ...[
+                if (index > 0)
+                  Container(
+                    width: 1,
+                    height: 40,
+                    margin: const EdgeInsets.fromLTRB(8, 8, 12, 0),
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                Expanded(
+                  key: item.key,
+                  child: _StatTile(item: item, ruled: false),
+                ),
+              ],
+            ],
+          );
+        }
         final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
         return Wrap(
           spacing: gap,
@@ -57,7 +87,7 @@ class StatGrid extends StatelessWidget {
               SizedBox(
                 key: item.key,
                 width: width,
-                child: _StatTile(item: item),
+                child: _StatTile(item: item, ruled: !grouped),
               ),
           ],
         );
@@ -113,7 +143,8 @@ class WordSafeText extends StatelessWidget {
 }
 
 class _StatTile extends StatelessWidget {
-  const _StatTile({required this.item});
+  const _StatTile({required this.item, required this.ruled});
+  final bool ruled;
 
   final StatItem item;
 
@@ -132,7 +163,9 @@ class _StatTile extends StatelessWidget {
       // A ruled cell, like a lab sheet's: the figures carry the weight.
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: colors.outlineVariant)),
+          border: ruled
+              ? Border(top: BorderSide(color: colors.outlineVariant))
+              : null,
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(0, 8, 4, 6),
@@ -182,12 +215,14 @@ class DetailHeader extends StatelessWidget {
     this.subtitle,
     this.actions = const [],
     this.onTitleTap,
+    this.leading,
   });
 
   final String title;
   final String? subtitle;
   final List<Widget> actions;
   final VoidCallback? onTitleTap;
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -200,7 +235,19 @@ class DetailHeader extends StatelessWidget {
         if (actions.isNotEmpty)
           Align(
             alignment: AlignmentDirectional.centerEnd,
-            child: Row(mainAxisSize: MainAxisSize.min, children: actions),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (leading != null)
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: leading,
+                    ),
+                  ),
+                ...actions,
+              ],
+            ),
           ),
         Semantics(
           header: true,
@@ -308,8 +355,9 @@ class FlavorNotes extends StatelessWidget {
         spacing: 6,
         runSpacing: 6,
         children: [
-          for (final note in shown) FlavorNoteChip(note: note),
-          if (hidden > 0) FlavorNoteChip(note: '+$hidden'),
+          for (final note in shown)
+            FlavorNoteChip(note: note, compact: maxNotes != null),
+          if (hidden > 0) FlavorNoteChip(note: '+$hidden', compact: true),
         ],
       ),
     );

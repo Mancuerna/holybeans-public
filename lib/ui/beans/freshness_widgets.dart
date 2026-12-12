@@ -153,6 +153,7 @@ class FreshnessSection extends StatelessWidget {
               Expanded(
                 child: Text.rich(
                   TextSpan(
+                    style: theme.textTheme.bodyMedium,
                     children: [
                       TextSpan(
                         text: '${s.sweetSpot}: ',
@@ -210,7 +211,7 @@ class _FreshnessRow extends StatelessWidget {
       excludeSemantics: true,
       child: Padding(
         key: ValueKey('freshness-${style.name}'),
-        padding: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.only(bottom: 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -248,7 +249,7 @@ class _FreshnessRow extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 5),
             FreshnessBar(day: day, window: window, showToday: true),
           ],
         ),

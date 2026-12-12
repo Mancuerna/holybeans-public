@@ -162,8 +162,13 @@ class _CalculatedFreshnessState extends State<_CalculatedFreshness> {
 
   Widget _section(CoffeeFreshness? freshness) => freshness == null
       ? const SizedBox.shrink()
-      : Padding(
-          padding: const EdgeInsets.only(top: 20),
+      : Container(
+          margin: const EdgeInsets.only(top: 6),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
           child: FreshnessSection(freshness: freshness),
         );
   @override
