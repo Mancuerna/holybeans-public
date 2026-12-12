@@ -245,6 +245,7 @@ class WaterCalculatorInputs extends StatelessWidget {
             '${saltLabel(s, salt)} (g)',
             s,
             key: 'water-amount-${salt.name}',
+            helperText: saltFormula(salt, model.calcium),
             maximum: 100000,
           ),
         ),

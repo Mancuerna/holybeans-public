@@ -56,6 +56,19 @@ String saltLabel(AppLocalizations s, WaterSalt salt) => switch (salt) {
   WaterSalt.potassiumBicarbonate => s.waterSaltPotassiumBicarbonate,
 };
 
+String saltFormula(WaterSalt salt, CalciumForm calcium) => switch (salt) {
+  WaterSalt.calciumCarbonate => 'CaCO₃ + CO₂',
+  WaterSalt.gypsum => 'CaSO₄·2H₂O',
+  WaterSalt.sodiumChloride => 'NaCl',
+  WaterSalt.potassiumChloride => 'KCl',
+  WaterSalt.epsom => 'MgSO₄·7H₂O',
+  WaterSalt.magnesiumChloride => 'MgCl₂·6H₂O',
+  WaterSalt.calciumChloride =>
+    calcium == CalciumForm.anhydrous ? 'CaCl₂' : 'CaCl₂·2H₂O',
+  WaterSalt.sodiumBicarbonate => 'NaHCO₃',
+  WaterSalt.potassiumBicarbonate => 'KHCO₃',
+};
+
 String presetLabel(AppLocalizations s, WaterPreset preset) => switch (preset) {
   WaterPreset.mitchOmni => s.waterPresetMitchOmni,
   WaterPreset.alexLevitt => s.waterPresetAlexLevitt,
