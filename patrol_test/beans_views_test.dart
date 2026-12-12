@@ -69,10 +69,11 @@ void main() {
           await $.tap(find.byKey(const ValueKey('beans-view-menu')));
           expect(
             $.tester
-                .widget<CheckedPopupMenuItem<int>>(
+                .widget<Semantics>(
                   find.byKey(const ValueKey('beans-view-roasters')),
                 )
-                .checked,
+                .properties
+                .selected,
             isTrue,
           );
           await $.tap(find.byKey(const ValueKey('beans-view-roasters')));

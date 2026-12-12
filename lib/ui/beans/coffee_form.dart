@@ -260,6 +260,13 @@ class _CoffeeFormState extends State<CoffeeForm> {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     return FormExitGuard(
+      discardTitle: s.leaveBean,
+      discardMessage: widget.existing == null
+          ? s.loseNewBean
+          : s.loseBeanChanges,
+      discardLabel: widget.existing == null
+          ? s.discardNewBean
+          : s.discardChanges,
       hasChanges: () => model.changed,
       busy: () => model.saving || importingPhoto || model.photos.picking,
       child: SheetFrame(

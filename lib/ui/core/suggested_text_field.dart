@@ -74,7 +74,7 @@ class _SuggestedTextFieldState extends State<SuggestedTextField> {
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 240, maxWidth: 320),
+          constraints: const BoxConstraints(maxHeight: 240),
           child: ListView(
             padding: EdgeInsets.zero,
             shrinkWrap: true,

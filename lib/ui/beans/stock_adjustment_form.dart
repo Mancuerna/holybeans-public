@@ -105,6 +105,7 @@ class _StockAdjustmentFormState extends State<StockAdjustmentForm> {
         ? null
         : current! - grams!;
     return FormExitGuard(
+      discardMessage: AppLocalizations.of(context).discardFields,
       hasChanges: () => amount.text.isNotEmpty || notes.text.isNotEmpty,
       busy: () => busy,
       child: Builder(

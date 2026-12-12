@@ -235,6 +235,7 @@ class _CafeDrinkFormState extends State<CafeDrinkForm> {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     return FormExitGuard(
+      discardMessage: AppLocalizations.of(context).discardFields,
       hasChanges: () => snapshot() != initial || photos.changed,
       busy: () => saving || photos.picking,
       child: Builder(

@@ -69,7 +69,7 @@ void main() {
           roaster: 'Test',
           initialGrams: 250,
           components: [
-            CoffeeComponentInput(country: i == 0 ? 'México' : 'Brazil'),
+            CoffeeComponentInput(country: i == 0 ? 'México' : 'ETHIOPIA'),
           ],
         );
       }
@@ -125,6 +125,12 @@ void main() {
           .widgetList<BeanCard>(find.byType(BeanCard))
           .map((card) => card.coffee.name)
           .toList();
+      expect(find.text('No matches in Available.'), findsOneWidget);
+      for (final prefix in ['etio', 'ethi', 'Etiopía']) {
+        search.text = prefix;
+        await tester.pumpAndSettle();
+        expect(names(), ['Fixture 1', 'Fixture 2']);
+      }
       search.text = 'mexico';
       await tester.pumpAndSettle();
       expect(names(), ['Fixture 0']);

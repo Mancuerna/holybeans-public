@@ -73,16 +73,20 @@ class BackupReminders extends StatelessWidget {
             now: DateTime.now(),
           )) {
         final last = center.lastBackup;
+        final hasLocal =
+            center.autoEntries.isNotEmpty || center.state.folderSavedAt != null;
         card = _CompactReminder(
           key: const ValueKey('backup-reminder'),
           icon: Icons.cloud_upload_outlined,
-          title: last == null
+          title: hasLocal
+              ? s.backupAnother
+              : last == null
               ? s.backupMissing
               : s.backupReminderDays(DateTime.now().difference(last).inDays),
           detail: null,
           semanticBody: s.backupReminderHint,
           onLater: center.dismissMonthlyReminder,
-          action: s.backupNow,
+          action: hasLocal ? s.share : s.backupNow,
           actionKey: const ValueKey('backup-now'),
           onAction: onExport,
         );
@@ -227,7 +231,10 @@ class _CompactReminder extends StatelessWidget {
                 ),
               ),
             ),
-            Flexible(
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * .32,
+              ),
               child: TextButton(
                 key: actionKey,
                 style: TextButton.styleFrom(

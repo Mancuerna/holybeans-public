@@ -1,4 +1,50 @@
 {
+  "menuDone": "Listo",
+  "menuView": "Vista de Granos",
+  "selectCoffeesHint": "Comparte varias fichas a la vez",
+  "orderAz": "De A a Z",
+  "orderZa": "De Z a A",
+  "orderOld": "Más antiguas primero",
+  "orderNew": "Más recientes primero",
+  "orderUrgent": "Gastar antes",
+  "orderLater": "Gastar después",
+  "menuEdit": "Editar",
+  "menuArchive": "Archivar",
+  "searchBeanHint": "Nombre o tostador",
+  "searchMethodHint": "Buscar método",
+  "searchToolHint": "Buscar accesorio",
+  "methodNoMatch": "No hay métodos que coincidan.",
+  "viewResults": "Ver resultados",
+  "ratingZeroHint": "El 0 incluye todas las preparaciones valoradas. Sin mínimo también se incluyen las que no tienen nota.",
+  "noMinimum": "Sin mínimo",
+  "leaveBean": "¿Salir sin guardar?",
+  "loseNewBean": "Se perderán los datos del nuevo grano.",
+  "loseBeanChanges": "Se perderán los cambios de esta ficha.",
+  "discardNewBean": "Descartar grano",
+  "discardFields": "Se perderán los cambios sin guardar.",
+  "settingsJournal": "Diario",
+  "settingsData": "Datos",
+  "settingsApp": "Aplicación",
+  "settingsIntegrations": "Integraciones",
+  "settingsFieldsHint": "Campos, avisos y plantillas",
+  "settingsAdvancedHint": "Mantenimiento e integraciones",
+  "settingsTransfersHint": "BeanConqueror, Beanstats y CSV",
+  "showFieldsHint": "Elige los campos que ves en el formulario, la ficha y el historial.",
+  "shareFieldsHint": "Elige qué datos incluyes al compartir una preparación. Mantén al menos uno marcado.",
+  "backupAnother": "Guarda otra copia",
+  "backupDevice": "En este móvil",
+  "backupToFolder": "En la carpeta",
+  "backupElsewhere": "Comparte la copia y guárdala fuera del móvil para poder recuperar tu diario si lo pierdes.",
+  "backupPlaces": "Dónde se guardan",
+  "backupRecover": "Recuperar datos",
+  "noBeansInTab": "Sin coincidencias en {tab}.",
+  "@noBeansInTab": {
+    "placeholders": {
+      "tab": {
+        "type": "String"
+      }
+    }
+  },
   "@freezeReminderBody": {
     "placeholders": {
       "coffee": {
@@ -142,8 +188,8 @@
   "chooseBean": "Elige un grano",
   "needBean": "Añade un grano antes de preparar.",
   "backup": "Copia de seguridad",
-  "exportBackup": "Compartir copia de seguridad",
-  "importBackup": "Restaurar copia de seguridad",
+  "exportBackup": "Compartir copia",
+  "importBackup": "Restaurar una copia",
   "backupWorking": "Procesando copia de seguridad…",
   "backupFailed": "No se pudo preparar la copia",
   "restoreFailed": "No se pudo restaurar la copia",
@@ -207,7 +253,6 @@
   "noMatchingBeans": "No hay granos que coincidan.",
   "noMatchingBrews": "No hay preparaciones que coincidan.",
   "historyFilters": "Filtros",
-  "historyFilterHint": "Filtrar por café, método, accesorios, fecha o valoración",
   "historyActiveFilters": "{count, plural, one {{count} filtro activo} other {{count} filtros activos}}",
   "@historyActiveFilters": {
     "placeholders": {
@@ -229,9 +274,8 @@
       "end": {}
     }
   },
-  "minimumRating": "Valoración mínima",
-  "anyRating": "Cualquier valoración",
-  "historyRatingFilterBehavior": "Las preparaciones sin valorar solo se excluyen al fijar una valoración mínima.",
+  "minimumRating": "Nota mínima",
+  "historyRatingFilterBehavior": "Si eliges una nota mínima, se ocultan las preparaciones sin valorar.",
   "clearFilters": "Borrar filtros",
   "repeatBrew": "Repetir",
   "previousBrewYieldReference": "Receta de partida: {amount} g",
@@ -1193,7 +1237,7 @@
   "methodAverage": "Media",
   "statsRatedLabel": "Con nota",
   "backupReminderNever": "Aún no has guardado ninguna copia de tu diario",
-  "backupReminderDays": "Hace {days} días de tu última copia",
+  "backupReminderDays": "Hace {days} días que no compartes ni guardas una copia en una carpeta",
   "@backupReminderDays": {
     "placeholders": {
       "days": {
@@ -1201,7 +1245,7 @@
       }
     }
   },
-  "backupReminderHint": "Tu diario solo vive en este móvil: guarda una copia en tu nube o en otro sitio.",
+  "backupReminderHint": "Guarda también una copia del diario fuera de este móvil.",
   "backupNow": "Hacer copia",
   "notNow": "Ahora no",
   "scaleSection": "Báscula Bluetooth",
@@ -1488,8 +1532,6 @@
       }
     }
   },
-  "sortAscending": "Ascendente",
-  "sortDescending": "Descendente",
   "sortBrews": "Ordenar por fecha",
   "archiveBeanForLowStock": "Quedan {remaining}, menos que tu dosis media de {dose} con {method}. ¿Quieres archivar este café y sus preparaciones?",
   "@archiveBeanForLowStock": {
@@ -1505,7 +1547,6 @@
       }
     }
   },
-  "deleteBean": "Eliminar café",
   "deleteBeanTitle": "¿Eliminar el café?",
   "deleteBeanDescription": "Se eliminarán «{name}», sus lotes, porciones congeladas y fotos. No se puede deshacer.",
   "beanDeleted": "Café eliminado",
@@ -1617,7 +1658,7 @@
   "autoBackupsEmpty": "Aún no hay copias automáticas.",
   "autoBackupLatest": "La más reciente",
   "backupFolder": "Carpeta de copias diarias",
-  "backupFolderNone": "Elige una carpeta del móvil y cada día que cambie tu diario te recordaremos guardar ahí una copia completa, con fotos. Se conservan aunque desinstales la app.",
+  "backupFolderNone": "Elige una carpeta para recibir un aviso los días que cambie el diario. Las copias incluyen fotos y se conservan al desinstalar la app.",
   "backupFolderLast": "{folder}. Última copia: {when}",
   "@backupFolderLast": {
     "placeholders": {
@@ -1677,7 +1718,6 @@
   "brewParametersHiddenNote": "Ocultar un parámetro no borra sus datos: se sigue guardando al importar, desde la cafetera o la báscula y al repetir.",
   "parameterShow": "Mostrar",
   "parameterShare": "Compartir",
-  "parameterAlwaysShown": "Siempre visible",
   "parameterKeepOneShared": "Debe haber al menos un campo para compartir.",
   "parameterGroupCoffee": "Café",
   "parameterGroupRecipe": "Receta",
@@ -2667,7 +2707,6 @@
   "waterCalculatorEntryHint": "Sales para llegar a una receta desde agua destilada o mineral",
   "parametersPresetAll": "Mostrar todo",
   "parametersPresetEssential": "Solo lo esencial",
-  "parametersPresetsHint": "Atajos para lo que se muestra; lo que se comparte no cambia.",
   "openBluetoothSettings": "Abrir ajustes de Bluetooth",
   "shortcutBrew": "Preparar",
   "@shortcutBrew": {
@@ -3020,7 +3059,7 @@
     }
   },
   "notBrewedYet": "aún sin preparar",
-  "homeWeekTile": "Últimos 7 días",
+  "homeWeekTile": "7 días",
   "archivedOn": "Archivado en {date}",
   "@archivedOn": {
     "placeholders": {
@@ -3798,7 +3837,7 @@
       }
     }
   },
-  "historyAccessoriesHint": "Elige accesorios por separado o combínalos con un método. Las preparaciones deben incluir todos los accesorios seleccionados.",
+  "historyAccessoriesHint": "Se mostrarán las preparaciones que usen todos los accesorios marcados.",
   "historyNoMatchingAccessories": "No hay accesorios que coincidan.",
   "correctCoffees": "Corregir datos de cafés",
   "correctionBackup": "Haz una copia de seguridad antes de cambiar varios cafés.",

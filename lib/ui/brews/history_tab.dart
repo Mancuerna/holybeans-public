@@ -179,19 +179,23 @@ class _HistoryTabState extends State<HistoryTab> {
               ),
               PopupMenuButton<bool>(
                 key: const ValueKey('history-sort'),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                color: Theme.of(context).colorScheme.surfaceContainerLowest,
                 tooltip:
-                    '${s.sortBrews}: ${ascending ? s.sortAscending : s.sortDescending}',
+                    '${s.sortBrews}: ${ascending ? s.orderOld : s.orderNew}',
                 icon: const Icon(Icons.sort_rounded),
                 itemBuilder: (_) => [
                   CheckedPopupMenuItem(
                     value: true,
                     checked: ascending,
-                    child: Text(s.sortAscending),
+                    child: Text(s.orderOld),
                   ),
                   CheckedPopupMenuItem(
                     value: false,
                     checked: !ascending,
-                    child: Text(s.sortDescending),
+                    child: Text(s.orderNew),
                   ),
                 ],
                 onSelected: (value) =>
@@ -286,7 +290,7 @@ class _HistoryTabState extends State<HistoryTab> {
 
   Widget _monthHeader(BuildContext context, int ms) {
     final date = DateTime.fromMillisecondsSinceEpoch(ms);
-    final locale = regionalLocale.toString();
+    final locale = AppLocalizations.of(context).localeName;
     final month =
         (date.year == DateTime.now().year
                 ? DateFormat.MMMM(locale)
@@ -322,7 +326,7 @@ class _HistoryTabState extends State<HistoryTab> {
           )
         ? s.yesterday
         : toBeginningOfSentenceCase(
-            DateFormat('EEEE d', regionalLocale.toString()).format(day),
+            DateFormat('EEEE d', s.localeName).format(day),
           );
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 10, 0, 4),

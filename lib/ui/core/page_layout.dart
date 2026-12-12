@@ -69,10 +69,14 @@ class SearchField extends StatelessWidget {
     super.key,
     required this.label,
     required this.controller,
+    this.fieldKey,
+    this.fillColor,
     this.compact = false,
     this.rounded = false,
   });
 
+  final Key? fieldKey;
+  final Color? fillColor;
   final String label;
   final TextEditingController controller;
   final bool compact;
@@ -80,12 +84,15 @@ class SearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextField(
+    key: fieldKey,
     controller: controller,
     decoration: InputDecoration(
       hintText: label,
-      fillColor: rounded
-          ? Theme.of(context).colorScheme.surfaceContainerLowest
-          : null,
+      fillColor:
+          fillColor ??
+          (rounded
+              ? Theme.of(context).colorScheme.surfaceContainerLowest
+              : null),
       filled: rounded ? true : null,
       enabledBorder: rounded
           ? OutlineInputBorder(

@@ -47,17 +47,17 @@ Future<void> checkCoffeeDeletion(
   await $.tap(find.byKey(const ValueKey('bean-density-toggle')));
   for (final id in [active, archived]) {
     await $.tap(find.byKey(ValueKey('bean-menu-$id')));
-    expect(find.text('Delete coffee'), findsNothing);
+    expect(find.text('Delete'), findsNothing);
     await $.tester.tapAt(const Offset(12, 240));
     await $.tester.pumpAndSettle();
   }
   await $.tap(find.byKey(ValueKey('bean-menu-$unused')));
-  await $.tap(find.text('Delete coffee'));
+  await $.tap(find.text('Delete'));
   await $.takeNativeScreenshot('delete-unused-coffee-dialog');
   await $.tap(find.text('Cancel'));
   expect(await repository.coffee(unused), isNotNull);
   await $.tap(find.byKey(ValueKey('bean-menu-$unused')));
-  await $.tap(find.text('Delete coffee'));
+  await $.tap(find.text('Delete'));
   await $.tap(find.byKey(const ValueKey('delete-bean-confirm')));
   await $.waitUntilVisible(find.text('Coffee deleted'));
   expect(await repository.coffee(unused), isNull);

@@ -81,13 +81,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           await tapBottomDestination(tester, 2);
-          final card = find.byKey(ValueKey('brew-card-${ids.last}'));
-          await tester.tap(
-            find.descendant(
-              of: card,
-              matching: find.byType(PopupMenuButton<String>),
-            ),
-          );
+          await tester.tap(find.byKey(ValueKey('brew-menu-${ids.last}')));
           await tester.pumpAndSettle();
           await tester.tap(find.byKey(ValueKey('brew-compare-${ids.last}')));
           await tester.pumpAndSettle();

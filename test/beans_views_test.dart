@@ -152,10 +152,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           tester
-              .widget<CheckedPopupMenuItem<int>>(
+              .widget<Semantics>(
                 find.byKey(const ValueKey('beans-view-roasters')),
               )
-              .checked,
+              .properties
+              .selected,
           isTrue,
         );
         await tester.tap(find.byKey(const ValueKey('beans-view-coffees')));

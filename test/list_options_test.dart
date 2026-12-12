@@ -136,10 +136,10 @@ void main() {
     await _openTab(tester, 1);
     expect(_beanNames(tester), ['Alpha Bean', 'Beta Bean']);
     // Oldest roast first.
-    for (final item in ['Roast date', 'Ascending']) {
-      await tester.tap(find.byKey(const ValueKey('bean-sort')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(CheckedPopupMenuItem<int>, item));
+    await tester.tap(find.byKey(const ValueKey('bean-sort')));
+    await tester.pumpAndSettle();
+    for (final item in ['Roast date', 'Oldest first', 'Done']) {
+      await tester.tap(find.text(item));
       await tester.pumpAndSettle();
     }
     expect(_beanNames(tester), ['Beta Bean', 'Alpha Bean']);

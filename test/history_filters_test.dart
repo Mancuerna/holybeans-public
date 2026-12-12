@@ -5,6 +5,7 @@ import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/main.dart';
 import 'package:holybeans/ui/beans/bean_card.dart';
 import 'package:holybeans/ui/core/app_services.dart';
+import 'package:holybeans/ui/core/journal_sheet.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -13,6 +14,41 @@ import 'helpers/test_database.dart';
 void main() {
   setUpAll(() async => initializeDateFormatting('en_GB'));
 
+  testWidgets('history words follow app language on an English device', (
+    tester,
+  ) async {
+    tester.binding.platformDispatcher.localeTestValue = const Locale(
+      'en',
+      'GB',
+    );
+    addTearDown(tester.binding.platformDispatcher.clearLocaleTestValue);
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    final repository = JournalRepository(db);
+    final coffee = await repository.createCoffee(
+      name: 'Muestra',
+      roaster: 'Test',
+    );
+    await repository.createBrew(
+      coffeeId: coffee,
+      methodName: 'V60',
+      brewedAt: DateTime(2020, 12, 6, 9),
+    );
+    await tester.pumpWidget(
+      HolyBeansApp(
+        services: AppServices(database: db),
+        initialLocale: const Locale('es'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final bar = tester.getRect(find.byType(NavigationBar));
+    await tester.tapAt(Offset(bar.left + bar.width * 2.5 / 4, bar.center.dy));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Diciembre'), findsOneWidget);
+    expect(find.text('Domingo 6'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
   testWidgets(
     'History filters combine, archived brews have their own button, and dates and unrated brews are handled',
     (tester) async {
@@ -175,12 +211,9 @@ void main() {
         findsNWidgets(4),
         reason: 'clearing the filters keeps the archived brews shown',
       );
-      expect(find.text('Any rating'), findsOneWidget);
+      expect(find.text('No minimum'), findsOneWidget);
       expect(find.text('Any bean'), findsOneWidget);
-      expect(
-        find.text('Filter by bean, method, accessories, date, or rating'),
-        findsOneWidget,
-      );
+      expect(find.text('View results'), findsOneWidget);
       expect(tester.widget<IconButton>(filterButton).tooltip, 'Filters');
 
       await tester.ensureVisible(
@@ -190,11 +223,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('history-rating-filter')));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('8.5+'),
+        find.text('8.5').last,
         120,
         scrollable: find.byType(Scrollable).last,
       );
-      await tester.tap(find.text('8.5+').last);
+      await tester.tap(find.text('8.5').last);
       await tester.pumpAndSettle();
       expect(find.byType(Card), findsOneWidget);
       expect(find.text('Alpha Bean'), findsOneWidget);
@@ -216,11 +249,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Any bean'), findsOneWidget);
       expect(find.text('Any method'), findsOneWidget);
-      expect(find.text('Any rating'), findsOneWidget);
-      expect(
-        find.text('Filter by bean, method, accessories, date, or rating'),
-        findsOneWidget,
-      );
+      expect(find.text('No minimum'), findsOneWidget);
+      expect(find.text('View results'), findsOneWidget);
 
       await tester.ensureVisible(
         find.byKey(const ValueKey('history-bean-filter')),
@@ -236,6 +266,24 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('history-method-filter')));
       await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey('history-method-search'));
+      await tester.enterText(field, 'v');
+      addTearDown(tester.view.resetViewInsets);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 510);
+      await tester.pumpAndSettle();
+      final searchY = tester.getTopLeft(field).dy;
+      expect(find.text('v'), findsOneWidget);
+      await tester.enterText(field, 'unknown method');
+      await tester.pumpAndSettle();
+      expect(find.text('No matching methods.'), findsOneWidget);
+      expect(tester.getTopLeft(field).dy, searchY);
+      await tester.tap(find.byTooltip('Clear search').last);
+      await tester.pumpAndSettle();
+      expect(find.text('No matching methods.'), findsNothing);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      await tester.enterText(field, 'v6');
+      await tester.pumpAndSettle();
       await tester.tap(find.text('V60').last);
       await tester.pumpAndSettle();
       expect(find.byType(Card), findsNWidgets(2));
@@ -246,11 +294,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('history-rating-filter')));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('8.5+'),
+        find.text('8.5').last,
         120,
         scrollable: find.byType(Scrollable).last,
       );
-      await tester.tap(find.text('8.5+').last);
+      await tester.tap(find.text('8.5').last);
       await tester.pumpAndSettle();
 
       expect(find.byType(Card), findsOneWidget);
@@ -272,13 +320,25 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(
-        find.text('Filter by bean, method, accessories, date, or rating'),
-        findsOneWidget,
-      );
+      expect(find.text('View results'), findsOneWidget);
       expect(find.text('Any bean'), findsOneWidget);
       expect(find.text('Any method'), findsOneWidget);
-      expect(find.text('Any rating'), findsOneWidget);
+      expect(find.text('No minimum'), findsOneWidget);
+      final minRating = find.byKey(const ValueKey('history-rating-filter'));
+      await tester.ensureVisible(minRating);
+      await tester.pumpAndSettle();
+      await tester.tap(minRating);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, '0'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('View results'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(Card),
+        findsNWidgets(3),
+        reason: '0 still excludes the unrated brew',
+      );
+      expect(find.text('Beta Bean'), findsNothing);
       expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(const SizedBox.shrink());
@@ -344,15 +404,12 @@ void main() {
     final sortButton = find.byKey(const ValueKey('bean-sort'));
     await tester.tap(sortButton);
     await tester.pumpAndSettle();
-    final sortItems = find.byType(CheckedPopupMenuItem<int>);
-    expect(sortItems, findsNWidgets(7));
-    expect(
-      tester.widget<CheckedPopupMenuItem<int>>(sortItems.at(0)).checked,
-      isTrue,
-    );
-    await tester.tap(
-      find.widgetWithText(CheckedPopupMenuItem<int>, 'Most recently brewed'),
-    );
+    final sortItems = find.byType(SheetChoice);
+    expect(sortItems, findsNWidgets(4));
+    expect(tester.widget<SheetChoice>(sortItems.at(0)).selected, isTrue);
+    await tester.tap(find.widgetWithText(SheetChoice, 'Most recently brewed'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(_visibleBeanNames(tester), [
       'Beta Bean',
@@ -361,9 +418,9 @@ void main() {
     ]);
     await tester.tap(sortButton);
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(CheckedPopupMenuItem<int>, 'Ascending'),
-    );
+    await tester.tap(find.text('Oldest first'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(_visibleBeanNames(tester), [
       'Alpha Bean',
@@ -373,9 +430,9 @@ void main() {
     // Undated beans remain last in both directions.
     await tester.tap(sortButton);
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(CheckedPopupMenuItem<int>, 'Descending'),
-    );
+    await tester.tap(find.text('Newest first'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(_visibleBeanNames(tester), [
       'Beta Bean',
@@ -385,13 +442,10 @@ void main() {
 
     await tester.tap(sortButton);
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<CheckedPopupMenuItem<int>>(sortItems.at(1)).checked,
-      isTrue,
-    );
-    await tester.tap(
-      find.widgetWithText(CheckedPopupMenuItem<int>, 'Roast date'),
-    );
+    expect(tester.widget<SheetChoice>(sortItems.at(1)).selected, isTrue);
+    await tester.tap(find.widgetWithText(SheetChoice, 'Roast date'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(_visibleBeanNames(tester), [
       'Beta Bean',
@@ -401,10 +455,7 @@ void main() {
 
     await tester.tap(sortButton);
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<CheckedPopupMenuItem<int>>(sortItems.at(2)).checked,
-      isTrue,
-    );
+    expect(tester.widget<SheetChoice>(sortItems.at(2)).selected, isTrue);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(_visibleBeanNames(tester), isNot(contains('Delta Bean')));

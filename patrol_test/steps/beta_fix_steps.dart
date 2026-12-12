@@ -59,10 +59,10 @@ Future<void> checkBetaFixes(
   await _tab($, 'Brews');
   expect($.tester.widget<BrewCard>(find.byType(BrewCard).first).brew.id, newer);
   await $.tap(find.byKey(const ValueKey('history-sort')));
-  await $.tap(find.widgetWithText(CheckedPopupMenuItem<bool>, 'Ascending'));
+  await $.tap(find.widgetWithText(CheckedPopupMenuItem<bool>, 'Oldest first'));
   expect($.tester.widget<BrewCard>(find.byType(BrewCard).first).brew.id, older);
   await $.tap(find.byKey(const ValueKey('history-sort')));
-  await $.tap(find.widgetWithText(CheckedPopupMenuItem<bool>, 'Descending'));
+  await $.tap(find.widgetWithText(CheckedPopupMenuItem<bool>, 'Newest first'));
   expect($.tester.widget<BrewCard>(find.byType(BrewCard).first).brew.id, newer);
   // Archived brews have their own button, outside the filters.
   final archived = find.byKey(const ValueKey('history-show-archived'));
@@ -107,7 +107,8 @@ Future<void> checkBetaFixes(
   );
 
   await $.tap(find.byKey(const ValueKey('bean-sort')));
-  await $.tap(find.widgetWithText(CheckedPopupMenuItem<int>, 'Descending'));
+  await $.tap(find.text('Z to A'));
+  await $.tap(find.text('Done'));
   expect(
     $.tester.getTopLeft(find.text('Patrol low stock')).dy,
     lessThan($.tester.getTopLeft(find.text('Alpha fixture')).dy),
@@ -126,7 +127,8 @@ Future<void> checkBetaFixes(
     lessThan($.tester.getTopLeft(find.text('Alpha fixture')).dy),
   );
   await $.tap(find.byKey(const ValueKey('bean-sort')));
-  await $.tap(find.widgetWithText(CheckedPopupMenuItem<int>, 'Ascending'));
+  await $.tap(find.text('A to Z'));
+  await $.tap(find.text('Done'));
   expect(
     $.tester.getTopLeft(find.text('Alpha fixture')).dy,
     lessThan($.tester.getTopLeft(find.text('Patrol low stock')).dy),

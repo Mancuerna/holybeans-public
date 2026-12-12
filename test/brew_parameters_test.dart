@@ -292,8 +292,12 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      // Equipment comes before timing, so tools first.
+      await tester.tap(find.byKey(const ValueKey('parameters-share')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('parameters-preset-all')), findsNothing);
       await tapRow(find.byKey(const ValueKey('parameter-share-tools')));
+      await tester.tap(find.byKey(const ValueKey('parameters-show')));
+      await tester.pumpAndSettle();
       await tapRow(find.byKey(const ValueKey('parameter-show-firstDrip')));
       final settings = BrewParameterSettings(database);
       expect(await settings.loadHidden(), {BrewParameter.notes});
@@ -323,6 +327,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('settings-preparation')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('brew-parameters')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('parameters-share')));
     await tester.pumpAndSettle();
     final dose = find.byKey(const ValueKey('parameter-share-dose'));
     await tester.scrollUntilVisible(
