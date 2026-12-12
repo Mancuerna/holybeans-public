@@ -1,25 +1,30 @@
 import 'package:holybeans/domain/brew_stats.dart';
-import 'package:holybeans/domain/stats_insights.dart';
 
-/// The period of the same length just before [range] ending at [now]: the
-/// brews before the current period starts, and its last day as "now", so
-/// [BrewStats.compute] can measure it the same way. Null for all time.
+/// Compare year to date with the same dates last year, and rolling
+/// periods with the immediately preceding window. Null for all time.
 ({List<T> brews, DateTime now})? previousPeriod<T>(
   List<T> brews,
   StatsRange range,
   DateTime now, {
   required int Function(T brew) brewedAtMs,
 }) {
-  final start = rangeStart(range, now);
+  final start = range.start(now);
   if (start == null) return null;
+  final end = range == StatsRange.thisYear
+      ? DateTime.utc(
+          now.year - 1,
+          now.month,
+          now.month == 2 && now.day == 29 ? 28 : now.day,
+        )
+      : start.subtract(const Duration(days: 1));
   return (
     brews: [
       for (final brew in brews)
-        if (statsDay(DateTime.fromMillisecondsSinceEpoch(brewedAtMs(brew)))
-            .isBefore(start))
+        if (!statsDay(DateTime.fromMillisecondsSinceEpoch(brewedAtMs(brew)))
+            .isAfter(end))
           brew,
     ],
-    now: start.subtract(const Duration(days: 1)),
+    now: end,
   );
 }
 

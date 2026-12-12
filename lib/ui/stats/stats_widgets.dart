@@ -432,11 +432,15 @@ class ExtractionMapGrid extends StatelessWidget {
 class RankedBars extends StatelessWidget {
   const RankedBars({
     super.key,
+    required this.title,
     required this.keyPrefix,
+    this.count = StatsCount.brews,
     required this.items,
     this.byRating = false,
   });
 
+  final String title;
+  final StatsCount count;
   final String keyPrefix;
   final List<RankedItem> items;
   final bool byRating;
@@ -447,70 +451,89 @@ class RankedBars extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final number = NumberFormat('0.#', regionalLocale.toString());
-    final most = items.fold(
-      0,
-      (max, item) => item.count > max ? item.count : max,
-    );
-    return Column(
-      children: [
-        for (final (index, item) in items.indexed)
-          Padding(
-            key: ValueKey('stats-$keyPrefix-$index'),
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    const preview = 5;
+    Widget row(int index) {
+      final item = items[index];
+      return Padding(
+        key: ValueKey('stats-$keyPrefix-$index'),
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Wraps the counts below the name when the text is large.
+            Wrap(
+              spacing: 8,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.end,
               children: [
-                // Wraps the counts below the name when the text is large.
-                Wrap(
-                  spacing: 8,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.end,
-                  children: [
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          if (item.flag != null)
-                            TextSpan(
-                              text: '${item.flag}  ',
-                              semanticsLabel: '',
-                            ),
-                          TextSpan(text: item.label),
-                        ],
-                      ),
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      [
-                        if (byRating && item.averageRating != null)
-                          '★ ${number.format(item.averageRating)}',
-                        s.brewsCount(item.count),
-                        if (!byRating && item.averageRating != null)
-                          '★ ${number.format(item.averageRating)}',
-                      ].join(', '),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      if (item.flag != null)
+                        TextSpan(text: '${item.flag}  ', semanticsLabel: ''),
+                      TextSpan(text: item.label),
+                    ],
+                  ),
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                const SizedBox(height: 4),
-                ExcludeSemantics(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: byRating
-                          ? (item.averageRating ?? 0) / 10
-                          : item.count / most,
-                      minHeight: 4,
-                      color: colors.onSurfaceVariant,
-                      backgroundColor: colors.outlineVariant,
-                    ),
+                Text(
+                  [
+                    if (byRating && item.averageRating != null)
+                      '★ ${number.format(item.averageRating)}',
+                    switch (count) {
+                      StatsCount.brews => s.brewsCount(item.count),
+                      StatsCount.bags => s.statsBags(item.count),
+                      StatsCount.coffees => s.statsCoffees(item.count),
+                    },
+                    if (!byRating && item.averageRating != null)
+                      '★ ${number.format(item.averageRating)}',
+                  ].join(', '),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
+            const SizedBox(height: 4),
+            ExcludeSemantics(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: byRating
+                      ? (item.averageRating ?? 0) / 10
+                      : item.count / items.first.count,
+                  minHeight: 4,
+                  color: colors.onSurfaceVariant,
+                  backgroundColor: colors.outlineVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        for (var i = 0; i < items.length && i < preview; i++) row(i),
+        if (items.length > preview)
+          TextButton(
+            key: ValueKey('stats-$keyPrefix-all'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => Scaffold(
+                  appBar: AppBar(title: Text(title)),
+                  body: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+                    itemCount: items.length,
+                    itemBuilder: (_, index) => row(index),
+                  ),
+                ),
+              ),
+            ),
+            child: Text(s.seeAll),
           ),
       ],
     );

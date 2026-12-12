@@ -30,8 +30,7 @@ class StatsData {
 
   final BrewStats stats;
 
-  /// The same figures for the period of equal length just before; null for
-  /// all time.
+  /// The same figures for the comparison period. Null for all time.
   final BrewStats? previous;
   final StatsRange range;
   final DateTime now;
@@ -83,7 +82,12 @@ class StatsData {
         ]);
   late final learning = learningCurve(allBrews, _rangeBrews);
   late final temperatures = ratingByTemperature(_rangeBrews);
-  late final bought = purchases(lots, pricePerKg, from: from);
+  late final _purchaseLots = range == StatsRange.thisYear
+      ? lots
+            .where((lot) => !statsDay(purchaseDate(lot)).isAfter(statsDay(now)))
+            .toList()
+      : lots;
+  late final bought = purchases(_purchaseLots, pricePerKg, from: from);
   late final values = coffeeValues(_rangeBrews, coffees, pricePerKg);
   late final spent = bought.fold<double>(0, (sum, bag) => sum + bag.price);
   late final boughtGrams = bought.fold<double>(
@@ -107,7 +111,7 @@ class StatsData {
       : ratedValues.map((value) => value.averageRating!).reduce(math.min);
   late final roasterPrices = pricePerKgByRoaster(
     coffees,
-    lots,
+    _purchaseLots,
     pricePerKg,
     from: from,
   );
@@ -170,7 +174,7 @@ class StatsData {
   StatsPeriod get period => periodFor(range);
 
   /// The first day of the period; null for all time.
-  DateTime? get from => rangeStart(range, now);
+  DateTime? get from => range.start(now);
 }
 
 /// The name of [period] as the bars over time show it, and as read aloud.

@@ -450,6 +450,10 @@ class _JournalShellState extends State<JournalShell>
   ) => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => LiveStatsPage(
+        initialCount: journal.listOptions.statsCount,
+        onCountChanged: (mode) => journal.changeListOptions(
+          journal.listOptions.copyWith(statsCount: mode),
+        ),
         actions: actions.read,
         coffees: coffees,
         brews: brews,
