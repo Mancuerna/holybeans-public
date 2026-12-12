@@ -23,9 +23,11 @@ class HomeTab extends StatefulWidget {
     required this.data,
     required this.actions,
     this.now,
+    this.brewAction,
   });
 
   final DateTime? now;
+  final Widget? brewAction;
   final JournalData data;
   final JournalActions actions;
 
@@ -86,45 +88,53 @@ class _HomeTabState extends State<HomeTab> {
           const SizedBox(height: 18),
         ],
         if (coffees.isNotEmpty) ...[
-          StatGrid(
-            key: const ValueKey('home-summary'),
-            items: [
-              StatItem(
-                s.availableFresh,
-                formatGrams(_stock.freshTotal, regionalLocale.toString()),
-              ),
-              StatItem(
-                s.frozen,
-                formatGrams(_stock.frozenTotal, regionalLocale.toString()),
-                caption: switch (oldestFreeze) {
-                  null => null,
-                  0 => s.homeFrozenToday,
-                  final days => s.homeOldestFreeze(dayOrWeekSpan(s, days)),
-                },
-                frozen: true,
-              ),
-              // When the last brew was is on the cards below; the week's
-              // count is not.
-              if (brews.isNotEmpty)
-                StatItem(
-                  s.homeWeekTile,
-                  s.brewsCount(
-                    data.overview?.weekCountAt(now ?? DateTime.now()) ??
-                        brews
-                            .where(
-                              (brew) =>
-                                  brew.brewedAtMs >=
-                                  (now ?? DateTime.now())
-                                      .subtract(const Duration(days: 7))
-                                      .millisecondsSinceEpoch,
-                            )
-                            .length,
+          Card(
+            color: Theme.of(context).colorScheme.surfaceContainerLowest,
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+              child: StatGrid(
+                grouped: true,
+                key: const ValueKey('home-summary'),
+                items: [
+                  StatItem(
+                    s.availableFresh,
+                    formatGrams(_stock.freshTotal, regionalLocale.toString()),
                   ),
-                  key: const ValueKey('home-week-brews'),
-                ),
-            ],
+                  StatItem(
+                    s.frozen,
+                    formatGrams(_stock.frozenTotal, regionalLocale.toString()),
+                    caption: switch (oldestFreeze) {
+                      null => null,
+                      0 => s.homeFrozenToday,
+                      final days => s.homeOldestFreeze(dayOrWeekSpan(s, days)),
+                    },
+                    frozen: true,
+                  ),
+                  // When the last brew was is on the cards below; the week's
+                  // count is not.
+                  if (brews.isNotEmpty)
+                    StatItem(
+                      s.homeWeekTile,
+                      s.brewsCount(
+                        data.overview?.weekCountAt(now ?? DateTime.now()) ??
+                            brews
+                                .where(
+                                  (brew) =>
+                                      brew.brewedAtMs >=
+                                      (now ?? DateTime.now())
+                                          .subtract(const Duration(days: 7))
+                                          .millisecondsSinceEpoch,
+                                )
+                                .length,
+                      ),
+                      key: const ValueKey('home-week-brews'),
+                    ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
         ],
         BackupReminders(
           center: actions.commands.backupCenter,
@@ -140,18 +150,23 @@ class _HomeTabState extends State<HomeTab> {
           const SizedBox(height: 22),
         ],
         if (atHand.isNotEmpty) ...[
-          Row(
-            children: [
-              Expanded(child: SectionTitle(s.homeYourCoffees)),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: TextButton(
-                  key: const ValueKey('home-see-all-beans'),
-                  onPressed: actions.navigation.showAllBeans,
-                  child: Text(s.seeAll),
-                ),
+          JournalHeading(
+            title: TextButton.icon(
+              key: const ValueKey('home-see-all-beans'),
+              onPressed: actions.navigation.showAllBeans,
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
               ),
-            ],
+              iconAlignment: IconAlignment.end,
+              icon: Icon(Icons.chevron_right_rounded, semanticLabel: s.seeAll),
+              label: Text(
+                s.homeYourCoffees,
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+            action: widget.brewAction ?? const SizedBox.shrink(),
           ),
           _YourCoffees(
             coffees: atHand,
@@ -164,6 +179,7 @@ class _HomeTabState extends State<HomeTab> {
             journal: actions.read,
           ),
         ],
+        if (atHand.isEmpty && widget.brewAction != null) widget.brewAction!,
         if (active.isEmpty && activeBrews.isEmpty) EmptyMessage(s.noBeans),
       ],
     );

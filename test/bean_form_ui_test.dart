@@ -338,8 +338,13 @@ void main() {
       await tester.tap(find.text('Integral bean').last);
       await tester.pumpAndSettle();
       expect(find.text('Remaining'), findsOneWidget);
-      expect(find.text('500 g'), findsOneWidget);
-      expect(find.text('/ 500 g'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('500 / 500 g'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Paid price'), findsOneWidget);
       expect(find.text('€12.50'), findsOneWidget);
       expect(find.text('Purchased quantity (g)'), findsNothing);
@@ -445,7 +450,13 @@ void main() {
       );
       await tester.tap(find.text('Fractional bean').last);
       await tester.pumpAndSettle();
-      expect(find.text('12.8 g'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('12.8 / 30.8 g'),
+        ),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 10));
@@ -490,7 +501,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(BottomSheet),
-        matching: find.text('350 g'),
+        matching: find.text('350 / 350 g'),
       ),
       findsOneWidget,
     );

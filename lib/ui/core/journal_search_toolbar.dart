@@ -19,6 +19,7 @@ class JournalSearchToolbar extends StatelessWidget {
         label: AppLocalizations.of(context).search,
         controller: controller,
         compact: true,
+        rounded: true,
       );
       final buttons = Row(
         mainAxisSize: MainAxisSize.min,

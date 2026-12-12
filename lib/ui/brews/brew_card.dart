@@ -207,6 +207,23 @@ class BrewCard extends StatelessWidget {
       if (brew.stockReviewPending == true) s.stockReviewTitle,
     ].join(' · ');
     final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final lines = _BrewCardLines(
+      brewId: brew.id,
+      recipe: recipe,
+      settledRecipe: finalRecipe,
+      equipment: equipment,
+    );
+    final repeat = Tooltip(
+      message: s.repeatBrew,
+      child: FilledButton.tonalIcon(
+        onPressed: _repeat,
+        icon: const Icon(Icons.replay_rounded),
+        label: Text(s.repeatBrew),
+      ),
+    );
     // The favourite recipe of its coffee and method.
     final favoriteStar = brew.isFavorite
         ? WidgetSpan(
@@ -245,17 +262,32 @@ class BrewCard extends StatelessWidget {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.only(top: 8),
-                        child: Text.rich(
-                          TextSpan(
-                            children: [
-                              ?favoriteStar,
-                              TextSpan(text: coffee?.name ?? '—'),
-                            ],
-                          ),
-                          // Two lines at most, also with large text.
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              subtitle,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  ?favoriteStar,
+                                  TextSpan(text: coffee?.name ?? '—'),
+                                ],
+                              ),
+                              // Two lines at most, also with large text.
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (identity.isNotEmpty)
+                              Text(identity, style: muted),
+                          ],
                         ),
                       ),
                     ),
@@ -267,28 +299,31 @@ class BrewCard extends StatelessWidget {
                     _actionsMenu(context, coffee),
                   ],
                 ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _BrewCardLines(
-                        brewId: brew.id,
-                        recipe: recipe,
-                        settledRecipe: finalRecipe,
-                        identity: identity,
-                        subtitle: subtitle,
-                        equipment: equipment,
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (recipe.isNotEmpty || equipment.isNotEmpty)
+                        const Divider(height: 18),
+                      LayoutBuilder(
+                        builder: (context, box) =>
+                            box.maxWidth <
+                                MediaQuery.textScalerOf(context).scale(296)
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [lines, repeat],
+                              )
+                            : Row(
+                                children: [
+                                  Expanded(child: lines),
+                                  const SizedBox(width: 6),
+                                  repeat,
+                                ],
+                              ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: s.repeatBrew,
-                      constraints: const BoxConstraints(
-                        minWidth: 48,
-                        minHeight: 48,
-                      ),
-                      onPressed: _repeat,
-                      icon: const Icon(Icons.replay_rounded),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -408,9 +443,7 @@ class _BrewCardLines extends StatelessWidget {
     required this.brewId,
     required this.recipe,
     required this.settledRecipe,
-    required this.subtitle,
     required this.equipment,
-    required this.identity,
   });
 
   final String brewId;
@@ -419,28 +452,17 @@ class _BrewCardLines extends StatelessWidget {
   /// The finished recipe: its width is kept and screen readers hear it
   /// while the figures run up.
   final List<String> settledRecipe;
-  final String subtitle;
   final String equipment;
-  final String identity;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodyMedium?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (identity.isNotEmpty)
-          Text(identity, style: theme.textTheme.bodyMedium),
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Text(subtitle, style: muted),
-        ),
         if (recipe.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 4),
+            padding: const EdgeInsets.only(bottom: 2),
             child: BrewRecipeFigures(
               recipe,
               key: ValueKey('brew-recipe-$brewId'),

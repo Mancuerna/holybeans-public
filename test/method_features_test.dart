@@ -283,12 +283,13 @@ void main() {
           )
           .last,
     );
-    final stats = tester.widget<Text>(
-      find.byKey(ValueKey('method-stats-$v60Id')),
-    );
-    expect(stats.data, contains('2 brews'));
-    expect(stats.data, contains('Average rating 7'));
-
+    final stats = find.byKey(ValueKey('method-stats-$v60Id'));
+    for (final value in ['Brews', '2', 'Average', '7']) {
+      expect(
+        find.descendant(of: stats, matching: find.text(value)),
+        findsOneWidget,
+      );
+    }
     await tester.ensureVisible(find.byKey(ValueKey('method-brews-$v60Id')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('method-brews-$v60Id')));
@@ -330,7 +331,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.getRect(lastAction).bottom,
-      lessThanOrEqualTo(tester.getRect(find.byType(FloatingActionButton)).top),
+      lessThanOrEqualTo(tester.getRect(find.byType(NavigationBar)).top),
     );
     await tester.tap(lastAction);
     await tester.pumpAndSettle();
@@ -393,7 +394,15 @@ void main() {
     await tester.ensureVisible(find.byTooltip('Clear filter: New name'));
     await tester.tap(find.byTooltip('Clear filter: New name'));
     await tester.pumpAndSettle();
-    expect(find.byType(Card), findsNWidgets(4));
+    final seen = <Key?>{};
+    void collectCards() => seen.addAll(
+      tester.widgetList<Card>(find.byType(Card)).map((card) => card.key),
+    );
+    collectCards();
+    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    collectCards();
+    expect(seen, hasLength(4));
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 10));

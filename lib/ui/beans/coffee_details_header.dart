@@ -64,53 +64,48 @@ class _CoffeeDetailsHeaderState extends State<CoffeeDetailsHeader> {
     final s = AppLocalizations.of(context);
     final coffee = widget.coffee;
     final archived = coffee.archivedAtMs != null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DetailHeader(
-          title: coffee.name,
-          subtitle: archived ? s.archivedStatus : '',
-          actions: [
-            IconButton(
-              key: const ValueKey('bean-detail-favorite'),
-              tooltip: favorite ? s.removeFavorite : s.addFavorite,
-              isSelected: favorite,
-              icon: const Icon(Icons.favorite_border_rounded),
-              selectedIcon: const Icon(Icons.favorite_rounded),
-              onPressed: _toggleFavorite,
+    return DetailHeader(
+      leading: coffee.roaster.trim().isEmpty
+          ? null
+          : TextButton.icon(
+              key: const ValueKey('bean-detail-roaster'),
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              icon: const Icon(Icons.storefront_outlined, size: 18),
+              label: Text(coffee.roaster),
+              onPressed: () =>
+                  widget.navigation.showRoasters(roaster: coffee.roaster),
             ),
-            IconButton(
-              key: const ValueKey('bean-detail-edit'),
-              tooltip: s.editBean,
-              icon: const Icon(Icons.edit_outlined),
-              onPressed: () async {
-                // Saved or cancelled, the edit comes back to the details.
-                final navigation = widget.navigation;
-                Navigator.pop(context);
-                await navigation.addCoffee(coffee);
-                navigation.showCoffeeDetailsById(coffee.id);
-              },
-            ),
-            IconButton(
-              key: const ValueKey('bean-detail-archive'),
-              tooltip: archived ? s.unarchiveBean : s.archiveBean,
-              icon: Icon(
-                archived
-                    ? Icons.unarchive_outlined
-                    : Icons.inventory_2_outlined,
-              ),
-              onPressed: _toggleArchive,
-            ),
-          ],
+      title: coffee.name,
+      subtitle: archived ? s.archivedStatus : '',
+      actions: [
+        IconButton(
+          key: const ValueKey('bean-detail-favorite'),
+          tooltip: favorite ? s.removeFavorite : s.addFavorite,
+          isSelected: favorite,
+          icon: const Icon(Icons.favorite_border_rounded),
+          selectedIcon: const Icon(Icons.favorite_rounded),
+          onPressed: _toggleFavorite,
         ),
-        if (coffee.roaster.trim().isNotEmpty)
-          TextButton.icon(
-            key: const ValueKey('bean-detail-roaster'),
-            icon: const Icon(Icons.storefront_outlined),
-            label: Text(coffee.roaster),
-            onPressed: () =>
-                widget.navigation.showRoasters(roaster: coffee.roaster),
+        IconButton(
+          key: const ValueKey('bean-detail-edit'),
+          tooltip: s.editBean,
+          icon: const Icon(Icons.edit_outlined),
+          onPressed: () async {
+            // Saved or cancelled, the edit comes back to the details.
+            final navigation = widget.navigation;
+            Navigator.pop(context);
+            await navigation.addCoffee(coffee);
+            navigation.showCoffeeDetailsById(coffee.id);
+          },
+        ),
+        IconButton(
+          key: const ValueKey('bean-detail-archive'),
+          tooltip: archived ? s.unarchiveBean : s.archiveBean,
+          icon: Icon(
+            archived ? Icons.unarchive_outlined : Icons.inventory_2_outlined,
           ),
+          onPressed: _toggleArchive,
+        ),
       ],
     );
   }

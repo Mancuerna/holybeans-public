@@ -63,7 +63,7 @@ class HomeCoffeeTile extends StatelessWidget {
       child: InkWell(
         onTap: () => actions.showCoffeeDetails(coffee, data),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -103,7 +103,7 @@ class HomeCoffeeTile extends StatelessWidget {
                                 ).copyWith(color: low ? colors.primary : null),
                               ),
                             ),
-                            if (dose != null && dose > 0)
+                            if (freshness == null && dose != null && dose > 0)
                               Text(
                                 s.dosesLeft(bagDoses(bags, dose)),
                                 textAlign: TextAlign.end,
@@ -120,7 +120,12 @@ class HomeCoffeeTile extends StatelessWidget {
                 const SizedBox(height: 10),
                 if (reference != null)
                   Text(bagLabel(reference, s), style: muted),
-                _Freshness(freshness: freshness),
+                _Freshness(
+                  freshness: freshness,
+                  doses: grams != null && dose != null && dose > 0
+                      ? s.dosesLeft(bagDoses(bags, dose))
+                      : null,
+                ),
               ],
               const SizedBox(height: 6),
               Divider(height: 12, color: colors.outlineVariant),
@@ -157,7 +162,8 @@ class HomeCoffeeTile extends StatelessWidget {
 
 /// The phase, how long it lasts and the window with today marked.
 class _Freshness extends StatelessWidget {
-  const _Freshness({required this.freshness});
+  const _Freshness({required this.freshness, required this.doses});
+  final String? doses;
 
   final FreshnessToday freshness;
 
@@ -166,7 +172,11 @@ class _Freshness extends StatelessWidget {
     final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final timing = freshnessTimeLabel(s, freshness.window, freshness.day);
-    final label = [freshnessPhaseLabel(s, freshness.phase), ?timing].join(', ');
+    final label = [
+      freshnessPhaseLabel(s, freshness.phase),
+      ?timing,
+      ?doses,
+    ].join(', ');
     return Semantics(
       label: label,
       excludeSemantics: true,
@@ -175,17 +185,36 @@ class _Freshness extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                FreshnessPhaseChip(phase: freshness.phase),
-                if (timing != null)
-                  Text(
-                    timing,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                Flexible(
+                  flex: 3,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      FreshnessPhaseChip(phase: freshness.phase),
+                      if (timing != null)
+                        Text(
+                          timing,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (doses != null)
+                  Flexible(
+                    flex: 2,
+                    child: Text(
+                      doses!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.end,
                     ),
                   ),
               ],
@@ -271,32 +300,24 @@ class _Recipe extends StatelessWidget {
         color: colors.onSurfaceVariant,
       ),
     );
-    final buttons = [
-      IconButton(
-        key: ValueKey('home-adjust-${coffee.id}'),
-        tooltip: s.adjustBrew,
-        onPressed: () => actions.openBrewForm(
-          data.coffees,
-          seed: brew,
-          repeat: true,
-          adjust: true,
-        ),
-        icon: const Icon(Icons.tune_rounded),
+    final adjust = IconButton(
+      key: ValueKey('home-adjust-${coffee.id}'),
+      tooltip: s.adjustBrew,
+      onPressed: () => actions.openBrewForm(
+        data.coffees,
+        seed: brew,
+        repeat: true,
+        adjust: true,
       ),
-      FilledButton.tonalIcon(
-        key: ValueKey('home-repeat-${coffee.id}'),
-        onPressed: () =>
-            actions.openBrewForm(data.coffees, seed: brew, repeat: true),
-        icon: const Icon(Icons.replay_rounded),
-        label: Text(s.repeatBrew),
-      ),
-    ];
-    // The figures take the whole width so they stay on one line; the
-    // buttons share the caption's line while it keeps room to read, and go
-    // below it on narrow screens or with large text.
-    final wide =
-        MediaQuery.sizeOf(context).width >=
-        MediaQuery.textScalerOf(context).scale(360);
+      icon: const Icon(Icons.tune_rounded),
+    );
+    final repeat = FilledButton.tonalIcon(
+      key: ValueKey('home-repeat-${coffee.id}'),
+      onPressed: () =>
+          actions.openBrewForm(data.coffees, seed: brew, repeat: true),
+      icon: const Icon(Icons.replay_rounded),
+      label: Text(s.repeatBrew),
+    );
     return InkWell(
       key: ValueKey('home-recipe-${coffee.id}'),
       borderRadius: BorderRadius.circular(8),
@@ -304,27 +325,22 @@ class _Recipe extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (parts.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: BrewRecipeFigures(parts),
-            ),
-          if (wide)
-            Row(
-              children: [
-                Expanded(child: caption),
-                ...buttons,
-              ],
-            )
-          else ...[
-            caption,
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: 8,
-              runSpacing: 4,
-              children: buttons,
-            ),
-          ],
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (parts.isNotEmpty) BrewRecipeFigures(parts),
+                    caption,
+                  ],
+                ),
+              ),
+              adjust,
+            ],
+          ),
+          const SizedBox(height: 4),
+          repeat,
         ],
       ),
     );

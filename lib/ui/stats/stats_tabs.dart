@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/core/decimal_format.dart';
 import 'package:holybeans/domain/brew_stats.dart';
 import 'package:holybeans/domain/stats_comparison.dart';
+import 'package:holybeans/domain/stats_insights.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/stats/stats_charts.dart';
@@ -22,6 +24,9 @@ class StatsOverviewTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     final stats = data.stats;
     final number = NumberFormat('0.#', regionalLocale.toString());
     final comparison = data.range == StatsRange.thisYear
@@ -32,67 +37,182 @@ class StatsOverviewTab extends StatelessWidget {
     final periodName = data.period.name;
     return StatsTabList(
       key: const ValueKey('stats-list'),
+      includeArchiveNote: false,
       children: [
-        StatGrid(
+        Card(
           key: const ValueKey('stats-overview'),
-          items: [
-            StatItem(
-              s.statsBrews,
-              '${stats.count}',
-              caption: _change(comparison, stats.count, data.previous?.count),
-            ),
-            if (stats.doseCount > 0)
-              StatItem(
-                s.statsGround,
-                formatGrams(stats.groundGrams, regionalLocale.toString()),
-                caption: _change(
-                  comparison,
-                  stats.groundGrams,
-                  data.previous?.groundGrams,
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(s.statsBrews, style: muted),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '${stats.count}',
+                              key: const ValueKey('stats-brew-count'),
+                              style: AppTheme.figures(
+                                theme.textTheme.displaySmall,
+                              ),
+                            ),
+                          ),
+                          if (_change(
+                                comparison,
+                                stats.count,
+                                data.previous?.count,
+                              )
+                              case final change?)
+                            Text(change, style: muted),
+                        ],
+                      ),
+                    ),
+                    if (stats.brewsPerDay case final perDay? when hasBrews)
+                      Flexible(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(s.statsBrewsPerDay, style: muted),
+                            Text(
+                              formatDecimal(
+                                perDay,
+                                pattern: '0.0#',
+                                locale: regionalLocale.toString(),
+                              ),
+                              style: AppTheme.figures(
+                                theme.textTheme.headlineSmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-            if (stats.averageDose case final dose?)
-              StatItem(
-                s.statsAverageDose,
-                formatGrams(dose, regionalLocale.toString()),
-                caption: _change(comparison, dose, data.previous?.averageDose),
-              ),
-            if (stats.brewsPerDay case final perDay? when hasBrews)
-              StatItem(
-                s.statsBrewsPerDay,
-                formatDecimal(
-                  perDay,
-                  pattern: '0.0#',
-                  locale: regionalLocale.toString(),
+                if (hasBrews) ...[
+                  const SizedBox(height: 16),
+                  StatsBarChart(
+                    showLatest: true,
+                    key: const ValueKey('stats-brews-per-period'),
+                    summary: s.statsBrewsPerPeriod(periodName),
+                    bars: [
+                      for (final total in perPeriod)
+                        (
+                          label:
+                              data.period == StatsPeriod.month &&
+                                  perPeriod.length > 12
+                              ? DateFormat(
+                                  'MMM yy',
+                                  regionalLocale.toString(),
+                                ).format(total.start)
+                              : statsPeriodLabel(s, total.start, data.period),
+                          value: total.value,
+                          readout:
+                              '${statsPeriodLabel(s, total.start, data.period, long: true)} · ${number.format(total.value)}',
+                        ),
+                    ],
+                  ),
+
+                  if (stats.doseCount > 0 || stats.averageRating != null)
+                    const Divider(height: 22),
+                ],
+                StatGrid(
+                  maxColumns: 2,
+                  grouped: true,
+                  items: [
+                    if (stats.doseCount > 0)
+                      StatItem(
+                        s.statsGround,
+                        formatGrams(
+                          stats.groundGrams,
+                          regionalLocale.toString(),
+                        ),
+                        caption: _change(
+                          comparison,
+                          stats.groundGrams,
+                          data.previous?.groundGrams,
+                        ),
+                      ),
+                    if (stats.averageDose case final dose?)
+                      StatItem(
+                        s.statsAverageDose,
+                        formatGrams(dose, regionalLocale.toString()),
+                        caption: _change(
+                          comparison,
+                          dose,
+                          data.previous?.averageDose,
+                        ),
+                      ),
+                    if (stats.averageRating case final rating?)
+                      StatItem(
+                        s.statsAverageRatingShort,
+                        '${number.format(rating)} / 10',
+                      ),
+                    if (stats.averageRating != null)
+                      StatItem(s.statsRatedLabel, '${stats.ratedCount}'),
+                  ],
                 ),
-              ),
-            if (stats.averageRating case final rating?)
-              StatItem(
-                s.statsAverageRatingShort,
-                '${number.format(rating)} / 10',
-                caption: s.statsRatedCount(stats.ratedCount),
-              ),
-            StatItem(
-              s.statsTotalStock,
-              formatGrams(
-                data.remainingGrams + data.frozenGrams,
-                regionalLocale.toString(),
-              ),
-              caption: data.frozenGrams > 0
-                  ? s.statsFrozenPart(
-                      formatGrams(data.frozenGrams, regionalLocale.toString()),
-                    )
-                  : null,
+              ],
             ),
-          ],
+          ),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            s.statsCurrentInventoryNote,
-            key: const ValueKey('stats-inventory-note'),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Text(s.statsIncludesArchived, style: muted),
+        ),
+        Card(
+          key: const ValueKey('stats-inventory-note'),
+          margin: EdgeInsets.zero,
+          color: theme.colorScheme.secondaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.inventory_2_outlined, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        s.statsTotalStock,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                    Flexible(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            formatGrams(
+                              data.remainingGrams + data.frozenGrams,
+                              regionalLocale.toString(),
+                            ),
+                            style: AppTheme.figures(theme.textTheme.titleLarge),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (data.frozenGrams > 0)
+                  Text(
+                    s.statsFrozenPart(
+                      formatGrams(data.frozenGrams, regionalLocale.toString()),
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                Text(s.statsCurrentInventoryNote, style: muted),
+              ],
             ),
           ),
         ),
@@ -103,25 +223,6 @@ class StatsOverviewTab extends StatelessWidget {
               s.statsNoBrewsInRange,
               key: const ValueKey('stats-empty'),
               style: theme.textTheme.bodyLarge,
-            ),
-          ),
-        if (hasBrews)
-          StatsSection(
-            title: s.statsBrewsPerPeriod(periodName),
-            child: StatsBarChart(
-              key: const ValueKey('stats-brews-per-period'),
-              summary: s.statsBrewsPerPeriod(periodName),
-              valueFormat: (value) => value == 0 ? '' : number.format(value),
-              bars: [
-                for (final total in perPeriod)
-                  (
-                    label: statsPeriodLabel(s, total.start, data.period),
-                    value: total.value,
-                    readout:
-                        '${statsPeriodLabel(s, total.start, data.period, long: true)}: '
-                        '${s.brewsCount(total.value.round())}',
-                  ),
-              ],
             ),
           ),
         if (hasBrews) StatsConsumption(data: data),

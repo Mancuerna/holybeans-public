@@ -17,8 +17,26 @@ void main() {
         child: child!,
       ),
       home: Scaffold(
-        bottomNavigationBar: navigationBar
-            ? NavigationBar(
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: BeanAddButton(
+                onManual: () {},
+                actions: [
+                  for (var i = 0; i < 4; i++)
+                    BeanAddAction(
+                      id: 'option-$i',
+                      icon: Icons.add,
+                      label: 'Option $i',
+                      run: onChosen,
+                    ),
+                ],
+              ),
+            ),
+            if (navigationBar)
+              NavigationBar(
                 destinations: const [
                   NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
                   NavigationDestination(
@@ -26,17 +44,6 @@ void main() {
                     label: 'Beans',
                   ),
                 ],
-              )
-            : null,
-        floatingActionButton: BeanAddButton(
-          onManual: () {},
-          actions: [
-            for (var i = 0; i < 4; i++)
-              BeanAddAction(
-                id: 'option-$i',
-                icon: Icons.add,
-                label: 'Option $i',
-                run: onChosen,
               ),
           ],
         ),
@@ -53,7 +60,7 @@ void main() {
       tester.view.padding = FakeViewPadding(bottom: bottomInset);
       addTearDown(tester.view.reset);
       await launch(tester, () {}, navigationBar: true);
-      final button = find.byKey(const ValueKey('bean-add-manual'));
+      final button = find.byType(BeanAddButton);
       final original = tester.getRect(button);
       await tester.tap(find.byKey(const ValueKey('bean-add-options')));
       await tester.pump();

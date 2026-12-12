@@ -73,13 +73,14 @@ class BackupReminders extends StatelessWidget {
             now: DateTime.now(),
           )) {
         final last = center.lastBackup;
-        card = _ReminderCard(
+        card = _CompactReminder(
           key: const ValueKey('backup-reminder'),
           icon: Icons.cloud_upload_outlined,
           title: last == null
-              ? s.backupReminderNever
+              ? s.backupMissing
               : s.backupReminderDays(DateTime.now().difference(last).inDays),
-          body: s.backupReminderHint,
+          detail: null,
+          semanticBody: s.backupReminderHint,
           onLater: center.dismissMonthlyReminder,
           action: s.backupNow,
           actionKey: const ValueKey('backup-now'),
@@ -196,41 +197,50 @@ class _CompactReminder extends StatelessWidget {
       color: theme.colorScheme.secondaryContainer,
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+        padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
         child: Row(
           children: [
             Icon(icon, size: 20),
             const SizedBox(width: 12),
             Expanded(
-              child: Semantics(
-                label: '$title. $semanticBody',
-                excludeSemantics: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: theme.textTheme.titleSmall),
-                    if (detail case final folder? when folder.isNotEmpty)
-                      Text(
-                        folder,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+              child: Tooltip(
+                message: semanticBody,
+                excludeFromSemantics: true,
+                child: Semantics(
+                  label: '$title. $semanticBody',
+                  excludeSemantics: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: theme.textTheme.titleSmall),
+                      if (detail case final folder? when folder.isNotEmpty)
+                        Text(
+                          folder,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
+              ),
+            ),
+            Flexible(
+              child: TextButton(
+                key: actionKey,
+                style: TextButton.styleFrom(
+                  foregroundColor: theme.colorScheme.primary,
+                ),
+                onPressed: onAction,
+                child: Text(action),
               ),
             ),
             IconButton(
               tooltip: s.notNow,
               onPressed: onLater,
               icon: const Icon(Icons.close_rounded),
-            ),
-            FilledButton(
-              key: actionKey,
-              onPressed: onAction,
-              child: Text(action),
             ),
           ],
         ),

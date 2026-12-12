@@ -179,12 +179,8 @@ Future<void> archiveAndRestoreMethod(PatrolIntegrationTester $) async {
   await $.tap(find.text('Restore method'));
   await $.tap(find.byKey(const ValueKey('equipment-show-archived')));
   await $.waitUntilVisible(find.text('V60'));
-  await $.tap(
-    find.descendant(
-      of: find.byKey(const ValueKey('equipment-tabs')),
-      matching: find.text('Grinders'),
-    ),
-  );
+  await $.tap(find.byKey(const ValueKey('equipment-selector')));
+  await $.tap(find.text('Grinders'));
   await $.waitUntilVisible(find.text('Patrol grinder'));
 }
 

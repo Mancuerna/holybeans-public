@@ -6,9 +6,15 @@ import 'package:holybeans/ui/core/flavor_note_labels.dart';
 
 /// Shared appearance for saved notes and removable notes in the editor.
 class FlavorNoteChip extends StatelessWidget {
-  const FlavorNoteChip({super.key, required this.note, this.onDeleted});
+  const FlavorNoteChip({
+    super.key,
+    required this.note,
+    this.onDeleted,
+    this.compact = false,
+  });
 
   final String note;
+  final bool compact;
   final VoidCallback? onDeleted;
 
   @override
@@ -27,9 +33,9 @@ class FlavorNoteChip extends StatelessWidget {
             ),
             theme.colorScheme.surface,
           );
-    final style = theme.textTheme.labelLarge?.copyWith(
-      color: theme.colorScheme.onSurface,
-    );
+    final style =
+        (compact ? theme.textTheme.labelMedium : theme.textTheme.labelLarge)
+            ?.copyWith(color: theme.colorScheme.onSurface);
     final border = BorderSide(
       color: seed?.withValues(alpha: .35) ?? theme.colorScheme.outlineVariant,
     );
@@ -52,7 +58,7 @@ class FlavorNoteChip extends StatelessWidget {
     return DecoratedBox(
       decoration: ShapeDecoration(color: background, shape: shape),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8, vertical: 4),
         child: Text(label, style: style),
       ),
     );

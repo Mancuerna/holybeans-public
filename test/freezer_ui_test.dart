@@ -135,7 +135,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tapBottomDestination(tester, 1);
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const ValueKey('bean-add-manual')));
     await tester.pumpAndSettle();
 
     final form = find.byType(CoffeeForm);

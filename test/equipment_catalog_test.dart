@@ -28,7 +28,7 @@ void main() {
     await database.close();
   });
 
-  testWidgets('equipment tabs keep full size Spanish labels at 320 px', (
+  testWidgets('equipment selector keeps full size Spanish labels at 320 px', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 800);
@@ -48,12 +48,8 @@ void main() {
     );
     await tester.pumpWidget(app('es'));
     await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<TabBar>(find.byKey(const ValueKey('equipment-tabs')))
-          .isScrollable,
-      true,
-    );
+    await tester.tap(find.byKey(const ValueKey('equipment-selector')));
+    await tester.pumpAndSettle();
     expect(find.text('Accesorios'), findsOneWidget);
     expect(
       find.ancestor(
@@ -62,14 +58,15 @@ void main() {
       ),
       findsNothing,
     );
+    await tester.tap(find.text('Accesorios'));
+    await tester.pumpAndSettle();
     await tester.pumpWidget(app('en'));
     await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<TabBar>(find.byKey(const ValueKey('equipment-tabs')))
-          .isScrollable,
-      true,
-    );
+    await tester.tap(find.byKey(const ValueKey('equipment-selector')));
+    await tester.pumpAndSettle();
+    expect(find.text('Accessories'), findsOneWidget);
+    await tester.tap(find.text('Accessories'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), null);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 10));

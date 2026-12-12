@@ -26,6 +26,7 @@ Future<void> checkWaterCalculator(
     Offset(navigation.left + navigation.width * 3.5 / 4, navigation.center.dy),
   );
   await $.pumpAndSettle();
+  await $.tap(find.byKey(const ValueKey('equipment-selector')));
   await $.tester.ensureVisible(find.text('Water'));
   await $.pumpAndSettle();
   await $.tap(find.text('Water'));

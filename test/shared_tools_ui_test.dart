@@ -98,9 +98,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('equipment-selector')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Accessories').first);
       await tester.pumpAndSettle();
-      expect(find.text('Add accessory'), findsOneWidget);
+      expect(find.byTooltip('Add accessory'), findsOneWidget);
       final card = find.byKey(ValueKey('tool-card-$source'));
       await tester.tap(
         find.descendant(of: card, matching: find.byTooltip('Actions')),

@@ -164,63 +164,41 @@ class _StatsPageState extends State<StatsPage> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // One row for every tab: short labels, the full name as
-                  // tooltip and for screen readers. Large text gets chips
-                  // that wrap when six segments would not fit.
-                  if (segmentWidth < scaler.scale(48))
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        for (final option in StatsRange.values)
-                          ChoiceChip(
-                            key: ValueKey('stats-range-${option.name}'),
-                            tooltip: rangeLabels[option]!.$2,
-                            label: Text(rangeLabels[option]!.$1),
-                            showCheckmark: false,
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final columns = (box.maxWidth / scaler.scale(48))
+                      .floor()
+                      .clamp(1, StatsRange.values.length);
+                  return Wrap(
+                    key: const ValueKey('stats-range'),
+                    children: [
+                      for (final option in StatsRange.values)
+                        SizedBox(
+                          width: box.maxWidth / columns,
+                          child: Semantics(
                             selected: range == option,
-                            onSelected: (_) => _setRange(option),
-                          ),
-                      ],
-                    )
-                  else
-                    SizedBox(
-                      width: double.infinity,
-                      child: SegmentedButton<StatsRange>(
-                        key: const ValueKey('stats-range'),
-                        showSelectedIcon: false,
-                        style: const ButtonStyle(
-                          visualDensity: VisualDensity.compact,
-                          padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                        ),
-                        segments: [
-                          for (final option in StatsRange.values)
-                            ButtonSegment(
-                              value: option,
-                              tooltip: rangeLabels[option]!.$2,
-                              label: Text(
-                                rangeLabels[option]!.$1,
+                            child: Tooltip(
+                              message: rangeLabels[option]!.$2,
+                              child: TextButton(
                                 key: ValueKey('stats-range-${option.name}'),
-                                maxLines: 1,
-                                softWrap: false,
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  backgroundColor: range == option
+                                      ? theme.colorScheme.primary
+                                      : null,
+                                  foregroundColor: range == option
+                                      ? theme.colorScheme.onPrimary
+                                      : theme.colorScheme.onSurfaceVariant,
+                                ),
+                                onPressed: () => _setRange(option),
+                                child: Text(rangeLabels[option]!.$1),
                               ),
                             ),
-                        ],
-                        selected: {range},
-                        onSelectionChanged: (value) => _setRange(value.single),
-                      ),
-                    ),
-                  const SizedBox(height: 4),
-                  Text(
-                    s.statsIncludesArchived,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
             if (data != null) ...[
