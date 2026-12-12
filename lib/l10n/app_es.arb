@@ -1574,6 +1574,9 @@
       }
     }
   },
+  "restoreCopyUnavailable": "Las copias automáticas no están disponibles. Tu diario actual se sustituirá sin guardar una copia.",
+  "restoreCopyFailed": "HolyBeans no ha podido comprobar la copia de tu diario actual. Si continúas, podrías perder cambios de forma permanente.",
+  "restoreAnyway": "Restaurar de todos modos",
   "restoreKeepsCurrent": "Antes de restaurar, HolyBeans guardará tu diario actual entre las copias automáticas, por si quieres volver atrás.",
   "autoBackups": "Copias automáticas en este móvil",
   "autoBackupsTitle": "Copias automáticas",

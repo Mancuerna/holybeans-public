@@ -81,7 +81,7 @@ class BackupState {
   );
 
   BackupState withFolderCopy(DateTime at, String fingerprint) => BackupState(
-    journalFingerprint: fingerprint,
+    journalFingerprint: journalFingerprint,
     journalEmpty: journalEmpty,
     folderUri: folderUri,
     folderName: folderName,

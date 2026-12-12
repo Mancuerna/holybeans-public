@@ -196,10 +196,11 @@ class JournalBackup {
 
   Future<String> exportJson() async => jsonEncode(await _exportData());
 
-  Future<String> exportJsonInBackground() async {
-    final data = await _exportData();
-    return Isolate.run(() => jsonEncode(data));
-  }
+  Future<String> exportJsonInBackground() async =>
+      _encodeJsonInBackground(await _exportData());
+
+  static Future<String> _encodeJsonInBackground(Map<String, Object> data) =>
+      Isolate.run(() => jsonEncode(data));
 
   Future<Map<String, Object>> _exportData() => database.transaction(() async {
     final data = <String, Object>{
@@ -437,35 +438,34 @@ class JournalBackup {
   }
 
   /// Exports the journal and its photos with JSON and ZIP encoding in workers.
-  Future<Uint8List> exportArchive(PhotoStore? photos) =>
-      JournalLock.withJournalLock(
-        photos,
-        () => database.transaction(() async {
-          final source = await exportJsonInBackground();
-          final files = await referencedPhotos(photos);
-          return _encodeArchiveInBackground(source, files);
-        }),
-      );
-
-  /// Reads only the stored photos the journal references, by name.
-  Future<Map<String, Uint8List>> referencedPhotos(PhotoStore? photos) async {
-    if (photos == null) return const {};
-    final referenced = {
-      for (final photo in await database.select(database.cafeDrinkPhotos).get())
-        photo.fileName,
-      for (final photo in await database.select(database.coffeePhotos).get())
-        photo.fileName,
-      for (final photo in await database.select(database.brewPhotos).get())
-        photo.fileName,
-    };
-    final stored = <String, Uint8List>{};
-    for (final name in referenced) {
-      if (!PhotoStore.isValidName(name)) continue;
-      final file = photos.file(name);
-      if (file.existsSync()) stored[name] = await file.readAsBytes();
-    }
-    return stored;
+  Future<Uint8List> exportArchive(PhotoStore? photos) async {
+    final (source, files) = await captureWithPhotos(photos);
+    return _encodeArchiveInBackground(source, files);
   }
+
+  /// The single export transaction freezes both the journal and the list of
+  /// photos. Keep restores out while reading files, but allow ordinary writes.
+  Future<(String, Map<String, Uint8List>)> captureWithPhotos(
+    PhotoStore? photos,
+  ) => JournalLock.withJournalLock(photos, () async {
+    final root = await _exportData();
+    final data = root['data']! as Map<String, Object>;
+    final names = {
+      for (final key in ['coffeePhotos', 'brewPhotos', 'cafeDrinkPhotos'])
+        for (final row in data[key]! as List<Map<String, dynamic>>)
+          row['fileName'] as String,
+    };
+    final source = await _encodeJsonInBackground(root);
+    final files = <String, Uint8List>{};
+    if (photos != null) {
+      for (final name in names) {
+        // A concurrent deletion fails this export instead of silently
+        // publishing an incomplete archive.
+        files[name] = await photos.file(name).readAsBytes();
+      }
+    }
+    return (source, files);
+  });
 
   static Future<Uint8List> _encodeArchiveInBackground(
     String source,

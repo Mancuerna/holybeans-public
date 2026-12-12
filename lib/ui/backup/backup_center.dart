@@ -61,7 +61,7 @@ class BackupCenter extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> check({bool force = false}) => _coordinator.check(force: force);
-  Future<void> beforeRestore() => _coordinator.beforeRestore();
+  Future<SafetyCopyResult> beforeRestore() => _coordinator.beforeRestore();
   void dismissMonthlyReminder() => _coordinator.dismissMonthlyReminder();
   Future<void> refreshFolder() => _coordinator.refreshFolder();
   Future<bool> chooseFolder() => _coordinator.chooseFolder();

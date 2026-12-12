@@ -83,9 +83,9 @@ void main() {
       }
       final backup = JournalBackup(database);
       final watch = Stopwatch()..start();
-      final source = await backup.exportJson();
+      await backup.exportJson();
       final exportMs = watch.elapsedMilliseconds;
-      final photoBytes = await backup.referencedPhotos(photos);
+      final (source, photoBytes) = await backup.captureWithPhotos(photos);
       watch.reset();
       final archive = JournalBackup.encodeArchive(source, photoBytes);
       final zipMs = watch.elapsedMilliseconds;
@@ -137,8 +137,7 @@ void main() {
         doseGrams: 18,
         waterGrams: 300,
       );
-      final next = await backup.exportJson();
-      final nextPhotos = await backup.referencedPhotos(photos);
+      final (next, nextPhotos) = await backup.captureWithPhotos(photos);
       expect(nextPhotos, photoBytes);
       final nextZip = JournalBackup.encodeArchive(next, nextPhotos);
       final nextCompressedJson = gzip.encode(utf8.encode(next));

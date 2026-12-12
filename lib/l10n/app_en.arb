@@ -884,6 +884,9 @@
       }
     }
   },
+  "restoreCopyUnavailable": "Automatic copies are unavailable. Your current journal will be replaced without a backup.",
+  "restoreCopyFailed": "HolyBeans could not verify a copy of your current journal. If you continue, you may lose changes permanently.",
+  "restoreAnyway": "Restore anyway",
   "restoreKeepsCurrent": "Before restoring, HolyBeans keeps your current journal among the automatic copies, in case you want to go back.",
   "autoBackups": "Automatic copies on this phone",
   "autoBackupsTitle": "Automatic copies",

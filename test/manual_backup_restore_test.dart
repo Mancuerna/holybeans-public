@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/services/journal_backup.dart';
 import 'package:holybeans/data/services/photo_store.dart';
+import 'package:holybeans/domain/auto_backup.dart';
 import 'package:holybeans/ui/backup/backup_actions.dart';
 import 'package:holybeans/ui/backup/backup_center.dart';
 import 'package:path/path.dart' as path;
@@ -16,8 +17,13 @@ import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
 
 void main() {
-  for (final confirm in [false, true]) {
-    testWidgets('manual ZIP preview waits for confirmation: $confirm', (
+  for (final (failed, confirm) in [
+    (false, false),
+    (false, true),
+    (true, false),
+    (true, true),
+  ]) {
+    testWidgets('restore ZIP (copy failed $failed, confirm $confirm)', (
       tester,
     ) async {
       final database = memoryDatabase();
@@ -27,7 +33,9 @@ void main() {
         () => Directory.systemTemp.createTemp('manual-restore-'),
       ))!;
       final photos = PhotoStore(Directory(path.join(directory.path, 'photos')));
-      final center = BackupCenter(database: database, photos: photos);
+      final center = failed
+          ? _FailedCopyCenter(database: database, photos: photos)
+          : BackupCenter(database: database, photos: photos);
       addTearDown(
         () => tester.runAsync(() async {
           center.dispose();
@@ -95,16 +103,35 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(
+        find.textContaining('without a backup'),
+        failed ? findsNothing : findsOneWidget,
+      );
+      expect(
         (await tester.runAsync(repository.allCoffees))!.single.name,
         'Keep',
       );
       expect(await tester.runAsync(photos.names), {originalPhoto});
       expect(messages, isEmpty);
 
+      if (failed) {
+        await tester.runAsync(() async {
+          await tester.tap(find.widgetWithText(FilledButton, 'Restore'));
+          await observer.warning.future.timeout(const Duration(seconds: 15));
+        });
+        await tester.pumpAndSettle();
+        expect(find.textContaining('could not verify'), findsOneWidget);
+        expect(
+          (await tester.runAsync(repository.allCoffees))!.single.name,
+          'Keep',
+        );
+      }
       await tester.runAsync(() async {
         await tester.tap(
           confirm
-              ? find.widgetWithText(FilledButton, 'Restore')
+              ? find.widgetWithText(
+                  FilledButton,
+                  failed ? 'Restore anyway' : 'Restore',
+                )
               : find.widgetWithText(TextButton, 'Cancel'),
         );
         await operation.timeout(const Duration(seconds: 15));
@@ -150,9 +177,21 @@ class _SelectedBackup extends XFile {
 
 class _PreviewObserver extends NavigatorObserver {
   final shown = Completer<void>.sync();
+  final warning = Completer<void>.sync();
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    if (route is PopupRoute && !shown.isCompleted) shown.complete();
+    if (route is PopupRoute) {
+      final next = shown.isCompleted ? warning : shown;
+      if (!next.isCompleted) next.complete();
+    }
   }
+}
+
+class _FailedCopyCenter extends BackupCenter {
+  _FailedCopyCenter({required super.database, required super.photos});
+  @override
+  bool get hasAutoBackups => true;
+  @override
+  Future<SafetyCopyResult> beforeRestore() async => SafetyCopyResult.failed;
 }

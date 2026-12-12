@@ -90,7 +90,8 @@ Future<void> runMediaAudit(AuditRecord record, {AuditMemory? memory}) async {
         memory: memory,
       ),
     });
-    final photoBytes = await backup.referencedPhotos(photos);
+    final (sourceJson, photoBytes) = await backup.captureWithPhotos(photos);
+    json = sourceJson;
     late Uint8List archive;
     record({
       'operation': 'device_backup_zip_1000',

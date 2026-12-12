@@ -3,7 +3,6 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:holybeans/data/services/journal_backup.dart';
-import 'package:holybeans/data/services/journal_lock.dart';
 import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/domain/auto_backup.dart';
 import 'package:path/path.dart' as path;
@@ -20,23 +19,22 @@ class JournalSnapshot {
   final String source;
   final String fingerprint;
 
-  /// Neither coffees nor brews: never worth an automatic copy.
+  /// No journal records to protect.
   final bool empty;
 
-  /// Exports the journal; the fingerprint is computed in another isolate.
-  /// Takes the journal and referenced photo bytes under the same restore lock.
+  /// Capture references and bytes from the same journal before hashing.
   static Future<(JournalSnapshot, Map<String, Uint8List>)> takeWithPhotos(
     JournalBackup backup,
     PhotoStore? photos,
-  ) => JournalLock.withJournalLock(
-    photos,
-    () => backup.database.transaction(
-      () async => (await take(backup), await backup.referencedPhotos(photos)),
-    ),
-  );
+  ) async {
+    final (source, files) = await backup.captureWithPhotos(photos);
+    return (await _fromSource(source), files);
+  }
 
-  static Future<JournalSnapshot> take(JournalBackup backup) async {
-    final source = await backup.exportJsonInBackground();
+  static Future<JournalSnapshot> take(JournalBackup backup) async =>
+      _fromSource(await backup.exportJsonInBackground());
+
+  static Future<JournalSnapshot> _fromSource(String source) async {
     final digest = await Isolate.run(() => journalDigest(source));
     return JournalSnapshot(
       source: source,
@@ -75,8 +73,24 @@ class AutoBackups {
 
   Future<Uint8List> read(AutoBackupEntry entry) => file(entry).readAsBytes();
 
+  /// Verify the actual archive, including the case of a reused file whose
+  /// name still matches but whose contents may have been damaged.
+  Future<void> verify(AutoBackupEntry entry, String fingerprint) async {
+    final bytes = await read(entry);
+    await Isolate.run(() {
+      final (source, _) = JournalBackup.readArchive(bytes);
+      JournalBackup.validate(source, (_) => true);
+      if (journalDigest(source).fingerprint != fingerprint) {
+        throw const FormatException(
+          'Automatic copy does not match the journal',
+        );
+      }
+    });
+  }
+
   /// Saves [snapshot] when [autoBackupNeeded] says so, then keeps only the
-  /// newest [autoBackupsKept]. Returns the new copy, or null if none was due.
+  /// new copy and the most recent previous copies. Returns the new copy,
+  /// or null if none was due.
   Future<AutoBackupEntry?> saveIfNeeded(
     JournalSnapshot snapshot, {
     required DateTime now,
@@ -102,10 +116,12 @@ class AutoBackups {
     final temporary = File(path.join(directory.path, '.$name.tmp'));
     await temporary.writeAsBytes(bytes, flush: true);
     await temporary.rename(path.join(directory.path, name));
+    // A clock rollback can put the new copy last in timestamp order.
     final saved = await list();
     for (final stale in staleBackups([
-      for (final entry in saved) entry.fileName,
-    ], autoBackupsKept)) {
+      for (final entry in saved)
+        if (entry.fileName != name) entry.fileName,
+    ], autoBackupsKept - 1)) {
       await File(path.join(directory.path, stale)).delete();
     }
     return AutoBackupEntry.parse(name);

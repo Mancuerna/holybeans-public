@@ -17,8 +17,8 @@ import 'package:share_plus/share_plus.dart';
 
 /// Saving, sharing and restoring the journal: the ZIP backup, the CSV of
 /// brews and a restore that asks first. A backup handed to another app is
-/// remembered, so the app can tell when the next one is due. Every restore
-/// first keeps the current journal among the automatic copies.
+/// remembered, so the app can tell when the next one is due. Restores check
+/// the safety copy and warn before proceeding without protection.
 class BackupActions {
   BackupActions({
     required this.center,
@@ -129,7 +129,6 @@ class BackupActions {
           !await _confirmRestore(context, contents.summary)) {
         return;
       }
-      await _keepCurrentJournal();
       await backup.restoreWithPhotos(contents.source, contents.photos, photos);
       message(s.restored);
     } on FormatException {
@@ -159,7 +158,6 @@ class BackupActions {
           !await _confirmRestore(context, contents.summary)) {
         return;
       }
-      await _keepCurrentJournal();
       await backup.restoreJson(
         contents.source,
         availablePhotos: await photos?.names() ?? const {},
@@ -189,7 +187,6 @@ class BackupActions {
       if (!context.mounted || !await _confirmRestore(context, summary)) {
         return;
       }
-      await _keepCurrentJournal();
       await backup.restoreJson(
         source,
         availablePhotos: await photos?.names() ?? const {},
@@ -219,7 +216,9 @@ class BackupActions {
               '${s.cafeDrinksLabel}: ${summary.cafeDrinks}',
             if (summary.cuppingSessions > 0)
               s.cuppingBackup(summary.cuppingSessions),
-            if (center.hasAutoBackups) s.restoreKeepsCurrent,
+            center.hasAutoBackups
+                ? s.restoreKeepsCurrent
+                : s.restoreCopyUnavailable,
           ].join('\n\n'),
         ),
         actions: [
@@ -234,16 +233,29 @@ class BackupActions {
         ],
       ),
     );
-    return confirmed == true;
-  }
-
-  /// A copy of the journal about to be replaced. Failing to save it must not
-  /// block a restore, which may be the way out of a damaged journal.
-  Future<void> _keepCurrentJournal() async {
-    try {
-      await center.beforeRestore();
-    } catch (error, stack) {
-      reportError(error, stack);
-    }
+    if (confirmed != true || !context.mounted) return false;
+    final result = await center.beforeRestore();
+    if (!context.mounted) return false;
+    if (result != SafetyCopyResult.failed) return true;
+    // A restore can be the only way out of a damaged journal.
+    return await showDialog<bool>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                title: Text(s.restoreTitle),
+                content: Text(s.restoreCopyFailed),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    child: Text(s.cancel),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    child: Text(s.restoreAnyway),
+                  ),
+                ],
+              ),
+            ) ==
+            true &&
+        context.mounted;
   }
 }
