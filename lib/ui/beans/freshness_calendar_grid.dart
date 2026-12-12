@@ -25,8 +25,12 @@ class FreshnessCalendarGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
-    final symbols = DateFormat.yMd(regionalLocale.toString()).dateSymbols;
-    final first = (symbols.FIRSTDAYOFWEEK + 1) % 7;
+    // Headings follow the app language. Week start and full dates follow the device.
+    final symbols = DateFormat.yMd(s.localeName).dateSymbols;
+    final first =
+        (DateFormat.yMd(regionalLocale.toString()).dateSymbols.FIRSTDAYOFWEEK +
+            1) %
+        7;
     final offset = (month.weekday % 7 - first + 7) % 7;
     final length = DateTime(month.year, month.month + 1, 0).day;
     final cells = ((offset + length) / 7).ceil() * 7;

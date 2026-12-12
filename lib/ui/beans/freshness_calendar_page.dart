@@ -137,7 +137,7 @@ class _FreshnessCalendarPageState extends State<FreshnessCalendarPage>
               ),
               Expanded(
                 child: Text(
-                  DateFormat.yMMMM(regionalLocale.toString()).format(month),
+                  DateFormat.yMMMM(s.localeName).format(month),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),

@@ -73,7 +73,7 @@ Future<void> checkEspressoComparison(
   await $.tap(
     find.descendant(
       of: find.byKey(ValueKey('brew-card-${ids.last}')),
-      matching: find.byType(PopupMenuButton<String>),
+      matching: find.byTooltip('Actions'),
     ),
   );
   await $.tap(find.byKey(ValueKey('brew-compare-${ids.last}')));

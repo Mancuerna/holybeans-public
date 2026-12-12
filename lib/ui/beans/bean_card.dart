@@ -175,7 +175,7 @@ class _CompactBeanCard extends StatelessWidget {
       if (coffee.archivedAtMs case final ms?)
         TextSpan(
           text: s.archivedOn(
-            DateFormat.yMMM(regionalLocale.toString())
+            DateFormat.yMMM(s.localeName)
                 .format(DateTime.fromMillisecondsSinceEpoch(ms)),
           ),
         ),
@@ -582,7 +582,7 @@ class _BeanFactChips extends StatelessWidget {
         CardFact(
           Icons.archive_outlined,
           s.archivedOn(
-            DateFormat.yMMM(regionalLocale.toString())
+            DateFormat.yMMM(s.localeName)
                 .format(DateTime.fromMillisecondsSinceEpoch(ms)),
           ),
         ),

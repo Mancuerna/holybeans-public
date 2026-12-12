@@ -91,6 +91,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('bean-favorites-first')));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
       expect(top('Alpha'), lessThan(top('Zeta')));
       expect(tester.takeException(), isNull);
 

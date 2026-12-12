@@ -95,7 +95,7 @@ Future<void> checkGuardAndComparison(
   );
   Finder menu() => find.descendant(
     of: find.byKey(ValueKey('brew-card-${ids.last}')),
-    matching: find.byType(PopupMenuButton<String>),
+    matching: find.byTooltip('Actions'),
   );
   await $.tap(menu());
   await $.tap(find.text('Edit').last);

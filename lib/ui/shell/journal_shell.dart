@@ -381,16 +381,16 @@ class _JournalShellState extends State<JournalShell>
                   listenable: backupCenter,
                   builder: (context, _) {
                     final s = AppLocalizations.of(context);
-                    final dates = [
-                      ?backupCenter.autoEntries.firstOrNull?.savedAt,
-                      ?backupCenter.state.folderSavedAt,
-                    ]..sort();
+                    final local = backupCenter.autoEntries.firstOrNull?.savedAt;
+                    final folder = backupCenter.state.folderSavedAt;
+                    final inFolder =
+                        folder != null &&
+                        (local == null || folder.isAfter(local));
+                    final latest = inFolder ? folder : local;
                     return Text(
-                      dates.isEmpty
+                      latest == null
                           ? s.settingsNoBackups
-                          : s.autoBackupsLast(
-                              formatBackupTime(context, dates.last),
-                            ),
+                          : '${inFolder ? s.backupToFolder : s.backupDevice} · ${formatBackupTime(context, latest)}',
                     );
                   },
                 )

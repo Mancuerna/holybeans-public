@@ -5,6 +5,7 @@ import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/open_cupping_message.dart';
 import 'package:holybeans/ui/beans/share_bean_flow.dart';
+import 'package:holybeans/ui/core/journal_sheet.dart';
 import 'package:holybeans/ui/labels/label_print_flow.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
 import 'package:holybeans/ui/sync/journal_write_feedback.dart';
@@ -25,31 +26,48 @@ class BeanMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
-    return PopupMenuButton<String>(
+    return IconButton(
       key: ValueKey('bean-menu-${coffee.id}'),
       tooltip: s.moreOptions,
-      itemBuilder: (_) => [
-        PopupMenuItem(value: 'edit', child: Text(s.editBean)),
-        PopupMenuItem(
-          key: const ValueKey('bean-share-card'),
-          value: 'share',
-          child: Text(s.shareBeanCard),
-        ),
-        PopupMenuItem(
-          key: const ValueKey('bean-print-label'),
-          value: 'print-label',
-          child: Text(s.labelPrint),
-        ),
-        PopupMenuItem(
-          value: 'archive',
-          child: Text(
-            coffee.archivedAtMs == null ? s.archiveBean : s.unarchiveBean,
+      icon: const Icon(Icons.more_vert),
+      onPressed: () async {
+        final archived = coffee.archivedAtMs != null;
+        final value = await showJournalSheet<String>(
+          context,
+          (_) => JournalSheet(
+            title: coffee.name,
+            subtitle: coffee.roaster,
+            children: [
+              JournalAction('edit', s.menuEdit, Icons.edit_outlined),
+              JournalAction(
+                'share',
+                s.shareBeanCard,
+                Icons.ios_share_rounded,
+                key: const ValueKey('bean-share-card'),
+              ),
+              JournalAction(
+                'print-label',
+                s.labelPrint,
+                Icons.print_outlined,
+                key: const ValueKey('bean-print-label'),
+              ),
+              const Divider(),
+              JournalAction(
+                'archive',
+                archived ? s.restore : s.menuArchive,
+                archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+              ),
+              if (canDelete)
+                JournalAction(
+                  'delete',
+                  s.delete,
+                  Icons.delete_outline_rounded,
+                  destructive: true,
+                ),
+            ],
           ),
-        ),
-        if (canDelete)
-          PopupMenuItem(value: 'delete', child: Text(s.deleteBean)),
-      ],
-      onSelected: (value) async {
+        );
+        if (!context.mounted || value == null) return;
         switch (value) {
           case 'edit':
             await actions.navigation.addCoffee(coffee);

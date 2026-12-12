@@ -93,7 +93,7 @@ Future<void> checkFrozenBrewDeletion(
   await $.tap(
     find.descendant(
       of: find.byKey(ValueKey('brew-card-${saved.id}')),
-      matching: find.byType(PopupMenuButton<String>),
+      matching: find.byTooltip('Actions'),
     ),
   );
   await $.tap(find.byKey(ValueKey('brew-delete-${saved.id}')));
@@ -106,7 +106,7 @@ Future<void> checkFrozenBrewDeletion(
   await $.tap(
     find.descendant(
       of: find.byKey(ValueKey('brew-card-${saved.id}')),
-      matching: find.byType(PopupMenuButton<String>),
+      matching: find.byTooltip('Actions'),
     ),
   );
   await $.tap(find.byKey(ValueKey('brew-delete-${saved.id}')));

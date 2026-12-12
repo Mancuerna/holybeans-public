@@ -7,6 +7,7 @@ import 'package:holybeans/domain/list_options.dart';
 import 'package:holybeans/main.dart';
 import 'package:holybeans/ui/beans/bean_card.dart';
 import 'package:holybeans/ui/core/app_services.dart';
+import 'package:holybeans/ui/core/journal_sheet.dart';
 
 import 'helpers/test_database.dart';
 
@@ -103,43 +104,39 @@ void main() {
         await open();
         expect(names(), ['B older', 'A newer']);
         await menu();
-        expect(
-          find.widgetWithText(CheckedPopupMenuItem<int>, freshnessLabel),
-          findsNothing,
-        );
+        expect(find.widgetWithText(SheetChoice, freshnessLabel), findsNothing);
         expect(
           tester
-              .widget<CheckedPopupMenuItem<int>>(
-                find.widgetWithText(CheckedPopupMenuItem<int>, frozenLabel),
+              .widget<SheetChoice>(
+                find.widgetWithText(SheetChoice, frozenLabel),
               )
-              .checked,
+              .selected,
           isTrue,
         );
         await tester.tap(
-          find.widgetWithText(
-            CheckedPopupMenuItem<int>,
-            language == 'es' ? 'Descendente' : 'Descending',
+          find.text(
+            language == 'es' ? 'Más recientes primero' : 'Newest first',
           ),
         );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(language == 'es' ? 'Listo' : 'Done'));
         await tester.pumpAndSettle();
         expect(names(), ['A newer', 'B older']);
         await tab(0);
         await menu();
-        expect(
-          find.widgetWithText(CheckedPopupMenuItem<int>, frozenLabel),
-          findsNothing,
-        );
+        expect(find.widgetWithText(SheetChoice, frozenLabel), findsNothing);
         expect(
           tester
-              .widget<CheckedPopupMenuItem<int>>(
-                find.widgetWithText(CheckedPopupMenuItem<int>, freshnessLabel),
+              .widget<SheetChoice>(
+                find.widgetWithText(SheetChoice, freshnessLabel),
               )
-              .checked,
+              .selected,
           isTrue,
         );
-        await tester.tap(
-          find.widgetWithText(CheckedPopupMenuItem<int>, freshnessLabel),
-        );
+        await tester.tap(find.widgetWithText(SheetChoice, freshnessLabel));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(language == 'es' ? 'Listo' : 'Done'));
+        await tester.pumpAndSettle();
         await tester.pumpAndSettle();
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();

@@ -269,15 +269,12 @@ void main() {
     await tester.pumpAndSettle();
     final actions = find.descendant(
       of: regularCard,
-      matching: find.byType(PopupMenuButton<String>),
+      matching: find.byTooltip('Actions'),
     );
     await tester.ensureVisible(actions);
     await tester.tap(actions);
     await tester.pumpAndSettle();
-    expect(
-      find.widgetWithText(PopupMenuItem<String>, 'Repeat'),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(ListTile, 'Repeat'), findsOneWidget);
     expect(find.text('Edit'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

@@ -53,7 +53,7 @@ Future<void> _openMenu(WidgetTester tester, String id) async {
   await tester.tap(
     find.descendant(
       of: find.byKey(ValueKey('brew-card-$id')),
-      matching: find.byType(PopupMenuButton<String>),
+      matching: find.byTooltip('Actions'),
     ),
   );
   await tester.pumpAndSettle();

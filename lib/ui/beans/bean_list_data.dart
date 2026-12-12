@@ -1,6 +1,7 @@
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/journal_data.dart';
 import 'package:holybeans/data/repositories/stock.dart';
+import 'package:holybeans/domain/coffee_countries.dart';
 import 'package:holybeans/domain/text_suggestions.dart';
 
 /// Date-independent list inputs, reused until the journal or freezer changes.
@@ -51,9 +52,12 @@ Map<String, DateTime> _latestRoastDates(List<CoffeeLot> lots) {
 Map<String, String> _searchText(JournalData data) {
   final origins = <String, List<String>>{};
   for (final component in data.components) {
+    final country = coffeeCountryFor(component.country);
     (origins[component.coffeeId] ??= []).add(
       [
         component.country,
+        country?.english,
+        country?.spanish,
         component.region,
         component.variety,
         component.process,

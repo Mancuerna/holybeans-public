@@ -133,8 +133,10 @@ class _SettingsPageState extends State<SettingsPage> {
     }) => ListTile(
       key: ValueKey('settings-$key'),
       leading: Icon(icon),
-      title: Text(title),
+      title: Text(title, style: Theme.of(context).textTheme.titleSmall),
       subtitle: subtitle,
+      subtitleTextStyle: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: open,
     );
@@ -148,6 +150,7 @@ class _SettingsPageState extends State<SettingsPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
+          _SectionLabel(s.settingsJournal),
           Card(
             clipBehavior: Clip.antiAlias,
             child: Column(
@@ -157,6 +160,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   Icons.tune_rounded,
                   s.settingsPreparation,
                   () => _openPreparation(s),
+                  subtitle: Text(s.settingsFieldsHint),
                 ),
                 if (devices.isNotEmpty)
                   ListenableBuilder(
@@ -192,7 +196,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          _SectionLabel(s.settingsData),
           Card(
             clipBehavior: Clip.antiAlias,
             child: Column(
@@ -213,19 +217,37 @@ class _SettingsPageState extends State<SettingsPage> {
                   Icons.import_export_rounded,
                   s.settingsTransfers,
                   () => _openTransfers(s),
+                  subtitle:
+                      widget.onImportBeanconqueror != null &&
+                          widget.onImportBeanstats != null
+                      ? Text(s.settingsTransfersHint)
+                      : Text(s.exportBrewsCsv),
                 ),
-                entry(
-                  'advanced',
-                  Icons.build_outlined,
-                  s.settingsAdvanced,
-                  () => _openAdvanced(s),
-                ),
+              ],
+            ),
+          ),
+          _SectionLabel(s.settingsApp),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
                 entry(
                   'language',
                   Icons.language_rounded,
                   s.language,
                   () => _chooseLanguage(s),
                   subtitle: Text(language),
+                ),
+                entry(
+                  'advanced',
+                  Icons.build_outlined,
+                  s.settingsAdvanced,
+                  () => _openAdvanced(s),
+                  subtitle:
+                      services.photos != null &&
+                          widget.onConfigureLoffee != null
+                      ? Text(s.settingsAdvancedHint)
+                      : Text(s.correctCoffees),
                 ),
               ],
             ),
@@ -370,6 +392,7 @@ class _SettingsPageState extends State<SettingsPage> {
   ]);
 
   void _openAdvanced(AppLocalizations s) => _openSection(s.settingsAdvanced, [
+    _SectionLabel(s.settingsMaintenance),
     if (services.photos case final store?) OptimizePhotosTile(store: store),
     ListTile(
       leading: const Icon(Icons.spellcheck),
@@ -383,14 +406,6 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ),
     ),
-    if (widget.onConfigureLoffee case final onConfigure?)
-      ListTile(
-        key: const ValueKey('loffee-key-settings'),
-        leading: const Icon(Icons.key_outlined),
-        title: Text(s.loffeeKeyTitle),
-        subtitle: Text(s.loffeeKeySettingsHint),
-        onTap: onConfigure,
-      ),
     if (widget.onFillPoursFromCurves case final onFill?)
       ListTile(
         key: const ValueKey('pours-from-curves'),
@@ -398,6 +413,15 @@ class _SettingsPageState extends State<SettingsPage> {
         title: Text(s.poursFromCurvesTitle),
         subtitle: Text(s.poursFromCurvesHint),
         onTap: onFill,
+      ),
+    if (widget.onConfigureLoffee != null) _SectionLabel(s.settingsIntegrations),
+    if (widget.onConfigureLoffee case final onConfigure?)
+      ListTile(
+        key: const ValueKey('loffee-key-settings'),
+        leading: const Icon(Icons.key_outlined),
+        title: Text(s.loffeeKeyTitle),
+        subtitle: Text(s.loffeeKeySettingsHint),
+        onTap: onConfigure,
       ),
   ]);
 
@@ -547,27 +571,88 @@ class _BackupPageState extends State<_BackupPage> {
     return Scaffold(
       appBar: AppBar(title: Text(s.settingsBackups)),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
-          ListTile(
-            leading: const Icon(Icons.ios_share_rounded),
-            title: Text(s.exportBackup),
-            enabled: !_backupBusy,
-            onTap: () =>
-                _runBackup(widget.settings.onExportBackup, s.backupFailed),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.settings.backupSummary case final summary?) ...[
+                    DefaultTextStyle(
+                      style: Theme.of(context).textTheme.titleMedium!
+                          .copyWith(fontWeight: FontWeight.w700),
+                      child: summary,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  Text(
+                    s.backupElsewhere,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  Material(
+                    color: Theme.of(context).colorScheme.primary,
+                    shape: const StadiumBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      leading: const Icon(Icons.ios_share_rounded),
+                      iconColor: Theme.of(context).colorScheme.onPrimary,
+                      textColor: Theme.of(context).colorScheme.onPrimary,
+                      title: Text(
+                        s.exportBackup,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onPrimary,
+                        ),
+                      ),
+                      enabled: !_backupBusy,
+                      onTap: () => _runBackup(
+                        widget.settings.onExportBackup,
+                        s.backupFailed,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          ListTile(
-            leading: const Icon(Icons.restore_rounded),
-            title: Text(s.importBackup),
-            enabled: !_backupBusy,
-            onTap: () =>
-                _runBackup(widget.settings.onImportBackup, s.restoreFailed),
+          if (widget.settings.backupTiles case final tiles?) ...[
+            _SectionLabel(s.backupPlaces),
+            Card(clipBehavior: Clip.antiAlias, child: tiles),
+          ],
+          _SectionLabel(s.backupRecover),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.restore_rounded),
+              title: Text(s.importBackup),
+              enabled: !_backupBusy,
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () =>
+                  _runBackup(widget.settings.onImportBackup, s.restoreFailed),
+            ),
           ),
-          ?widget.settings.backupTiles,
         ],
       ),
     );
   }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.label);
+  final String label;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+    child: Semantics(
+      header: true,
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.titleSmall
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
+    ),
+  );
 }
 
 class _ReminderOptions extends StatelessWidget {

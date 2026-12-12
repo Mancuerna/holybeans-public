@@ -103,6 +103,7 @@ class _ShareTemplateEditorState extends State<ShareTemplateEditor> {
     final unknown = TemplateEngine.unknownTags(body.text);
     final missing = TemplateEngine.missingTags(body.text, values);
     return FormExitGuard(
+      discardMessage: AppLocalizations.of(context).discardFields,
       hasChanges: () =>
           name.text != (widget.existing?.name ?? '') ||
           body.text != initialBody,

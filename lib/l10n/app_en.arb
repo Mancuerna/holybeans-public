@@ -1,4 +1,50 @@
 {
+  "menuDone": "Done",
+  "menuView": "Bean view",
+  "selectCoffeesHint": "Share several bean cards at once",
+  "orderAz": "A to Z",
+  "orderZa": "Z to A",
+  "orderOld": "Oldest first",
+  "orderNew": "Newest first",
+  "orderUrgent": "Most urgent",
+  "orderLater": "Least urgent",
+  "menuEdit": "Edit",
+  "menuArchive": "Archive",
+  "searchBeanHint": "Name or roaster",
+  "searchMethodHint": "Search methods",
+  "searchToolHint": "Search accessories",
+  "methodNoMatch": "No matching methods.",
+  "viewResults": "View results",
+  "ratingZeroHint": "Choose 0 to include all rated brews. With no minimum, unrated brews are included too.",
+  "noMinimum": "No minimum",
+  "leaveBean": "Leave without saving?",
+  "loseNewBean": "The details of this new bean will be lost.",
+  "loseBeanChanges": "Your changes to this bean will be lost.",
+  "discardNewBean": "Discard bean",
+  "discardFields": "Unsaved changes will be lost.",
+  "settingsJournal": "Journal",
+  "settingsData": "Data",
+  "settingsApp": "App",
+  "settingsIntegrations": "Integrations",
+  "settingsFieldsHint": "Fields, reminders and templates",
+  "settingsAdvancedHint": "Maintenance and integrations",
+  "settingsTransfersHint": "BeanConqueror, Beanstats and CSV",
+  "showFieldsHint": "Choose the fields shown on the form, in details and in history.",
+  "shareFieldsHint": "Choose what to include when sharing a brew. Keep at least one field selected.",
+  "backupAnother": "Save another copy",
+  "backupDevice": "On this device",
+  "backupToFolder": "In the folder",
+  "backupElsewhere": "Share the backup and save it elsewhere so you can recover your journal if you lose this device.",
+  "backupPlaces": "Backup locations",
+  "backupRecover": "Recover data",
+  "noBeansInTab": "No matches in {tab}.",
+  "@noBeansInTab": {
+    "placeholders": {
+      "tab": {
+        "type": "String"
+      }
+    }
+  },
   "freezeReminderPerBag": "To set a freezing reminder, edit a bag in the coffee details.",
   "freezeReminderTitle": "Remind me to freeze this bag",
   "freezeReminderBody": "{coffee} has finished resting. {bag}",
@@ -190,7 +236,6 @@
   "noMatchingBeans": "No matching beans.",
   "noMatchingBrews": "No matching brews.",
   "historyFilters": "Filters",
-  "historyFilterHint": "Filter by bean, method, accessories, date, or rating",
   "historyActiveFilters": "{count, plural, one {{count} active filter} other {{count} active filters}}",
   "@historyActiveFilters": {
     "placeholders": {
@@ -213,7 +258,6 @@
     }
   },
   "minimumRating": "Minimum rating",
-  "anyRating": "Any rating",
   "historyRatingFilterBehavior": "Unrated brews are excluded only when a minimum rating is set.",
   "clearFilters": "Clear filters",
   "repeatBrew": "Repeat",
@@ -698,8 +742,8 @@
   "methodAverage": "Average",
   "statsRatedLabel": "Rated",
   "backupReminderNever": "You have not saved a backup of your journal yet",
-  "backupReminderDays": "Your last backup was {days} days ago",
-  "backupReminderHint": "Your journal only lives on this phone: keep a copy in your cloud or somewhere else.",
+  "backupReminderDays": "{days} days since sharing or saving to a folder",
+  "backupReminderHint": "Keep a copy of the journal outside this device too.",
   "backupNow": "Back up now",
   "notNow": "Not now",
   "scaleSection": "Bluetooth scale",
@@ -792,8 +836,6 @@
   "bqChanged": "{count, plural, =1{1 record changed in the backup is updated here (stock stays as it is).} other{{count} records changed in the backup are updated here (stock stays as it is).}}",
   "bqConflicts": "{count, plural, =1{1 record changed both here and in the backup: HolyBeans' version stays.} other{{count} records changed both here and in the backup: HolyBeans' version stays.}}",
   "bqUpdatedCount": "{count, plural, =1{1 updated} other{{count} updated}}",
-  "sortAscending": "Ascending",
-  "sortDescending": "Descending",
   "sortBrews": "Sort by date",
   "archiveBeanForLowStock": "There are {remaining} left, less than your average {dose} dose with {method}. Would you like to archive this coffee and its brews?",
   "@archiveBeanForLowStock": {
@@ -809,7 +851,6 @@
       }
     }
   },
-  "deleteBean": "Delete coffee",
   "deleteBeanTitle": "Delete coffee?",
   "deleteBeanDescription": "“{name}”, its bags, frozen portions and photos will be deleted. This cannot be undone.",
   "beanDeleted": "Coffee deleted",
@@ -981,7 +1022,6 @@
   "brewParametersHiddenNote": "Hiding a parameter keeps its data: imports, the machine, the scale and Repeat still fill it in.",
   "parameterShow": "Show",
   "parameterShare": "Share",
-  "parameterAlwaysShown": "Always shown",
   "parameterKeepOneShared": "At least one field must remain selected for sharing.",
   "parameterGroupCoffee": "Coffee",
   "parameterGroupRecipe": "Recipe",
@@ -1840,7 +1880,6 @@
   "waterCalculatorEntryHint": "Salts to reach a recipe from distilled or mineral water",
   "parametersPresetAll": "Show everything",
   "parametersPresetEssential": "Essentials only",
-  "parametersPresetsHint": "Shortcuts for what shows; what is shared does not change.",
   "openBluetoothSettings": "Open Bluetooth settings",
   "shortcutBrew": "New brew",
   "@shortcutBrew": {
@@ -2967,7 +3006,7 @@
       }
     }
   },
-  "historyAccessoriesHint": "Choose accessories on their own or combine them with a method. Brews must include every selected accessory.",
+  "historyAccessoriesHint": "Brews must include every selected accessory.",
   "historyNoMatchingAccessories": "No matching accessories.",
   "correctCoffees": "Correct coffee data",
   "correctionBackup": "Create a backup before changing several coffees.",

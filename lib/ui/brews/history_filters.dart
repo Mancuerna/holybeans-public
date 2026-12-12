@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:holybeans/core/decimal_format.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/domain/text_suggestions.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/coffee_selection_sheet.dart';
 import 'package:holybeans/ui/brews/history_tool_filter.dart';
+import 'package:holybeans/ui/core/journal_sheet.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 
 /// Filters of the brew history. Owned by the shell, so other screens (e.g.
@@ -60,179 +62,345 @@ Future<void> showHistoryFilters(
   List<MethodTool> tools = const [],
 }) async {
   final s = AppLocalizations.of(context);
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    useSafeArea: true,
-    // The filters notify on every change, so the sheet follows them.
-    builder: (sheetContext) => ListenableBuilder(
+
+  await showJournalSheet<void>(
+    context,
+    (_) => ListenableBuilder(
       listenable: filters,
-      builder: (sheetContext, _) {
-        final activeFilterCount = filters.activeCount;
+      builder: (context, _) {
         final today = DateUtils.dateOnly(DateTime.now());
-        return ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.84,
+        final range = filters.dateRange;
+        final chosen = coffees
+            .where((c) => c.id == filters.coffeeId)
+            .firstOrNull;
+        final rating = filters.minimumRating;
+        final theme = Theme.of(context);
+        return JournalSheet(
+          key: const ValueKey('history-filter-sheet'),
+          title: s.historyFilters,
+          footer: Row(
+            children: [
+              if (filters.activeCount > 0) ...[
+                Flexible(
+                  child: TextButton(
+                    onPressed: () => filters.update(filters.clearAll),
+                    child: Text(s.clearFilters, textAlign: TextAlign.center),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(s.viewResults, textAlign: TextAlign.center),
+                ),
+              ),
+            ],
           ),
-          child: SingleChildScrollView(
-            key: const ValueKey('history-filter-sheet'),
-            padding: EdgeInsets.fromLTRB(
-              20,
-              0,
-              20,
-              MediaQuery.viewInsetsOf(sheetContext).bottom + 20,
+          children: [
+            _FilterRow(
+              key: const ValueKey('history-bean-filter'),
+              label: s.coffeeBlock,
+              icon: Icons.coffee_outlined,
+              value: chosen?.name,
+              empty: s.anyBean,
+              onTap: () async {
+                final picked = await showJournalSheet<String>(
+                  context,
+                  (_) => CoffeeSelectionSheet(
+                    coffees: coffees,
+                    allowAny: true,
+                    selected: filters.coffeeId,
+                  ),
+                );
+                if (picked != null && context.mounted) {
+                  filters.update(
+                    () => filters.coffeeId = picked.isEmpty ? null : picked,
+                  );
+                }
+              },
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  s.historyFilters,
-                  style: Theme.of(sheetContext).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  s.historyFilterHint,
-                  style: Theme.of(sheetContext).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 8),
-                _CoffeeFilterField(
-                  coffees: coffees,
-                  value: filters.coffeeId,
-                  onChanged: (id) =>
-                      filters.update(() => filters.coffeeId = id),
-                ),
-                const SizedBox(height: 12),
-                _dropdown<String>(
-                  key: const ValueKey('history-method-filter'),
-                  label: s.method,
-                  value: filters.methodName ?? '',
-                  items: [
-                    DropdownMenuItem(value: '', child: Text(s.anyMethod)),
-                    ...methods.map(
-                      (methodName) => DropdownMenuItem(
-                        value: methodName,
-                        child: Text(
-                          methodName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                  ],
-                  onChanged: (value) => filters.update(() {
+            const Divider(height: 1, indent: 50),
+            _FilterRow(
+              key: const ValueKey('history-method-filter'),
+              label: s.method,
+              icon: Icons.coffee_maker_outlined,
+              value: filters.methodName,
+              empty: s.anyMethod,
+              onTap: () async {
+                final name = await showJournalSheet<String>(
+                  context,
+                  (_) =>
+                      _Methods(methods: methods, selected: filters.methodName),
+                );
+                if (name != null && context.mounted) {
+                  filters.update(() {
                     filters.methodId = null;
-                    filters.methodName = value == null || value.isEmpty
-                        ? null
-                        : value;
-                  }),
-                ),
-                const SizedBox(height: 12),
-                HistoryToolFilter(
+                    filters.methodName = name.isEmpty ? null : name;
+                  });
+                }
+              },
+            ),
+            const Divider(height: 1, indent: 50),
+            _FilterRow(
+              key: const ValueKey('history-tool-filter'),
+              label: s.methodTools,
+              icon: Icons.tune_rounded,
+              value: filters.toolIds.isEmpty
+                  ? null
+                  : s.historySelectedAccessories(filters.toolIds.length),
+              empty: s.historyAnyAccessory,
+              onTap: () => showJournalSheet<void>(
+                context,
+                (_) => ToolSelectionSheet(
                   tools: tools,
                   selected: filters.toolIds,
                   onChanged: (ids) =>
                       filters.update(() => filters.toolIds = ids),
                 ),
-                const SizedBox(height: 4),
-                ListTile(
-                  key: const ValueKey('history-date-filter'),
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(s.dateRange),
-                  subtitle: Text(
-                    filters.dateRange == null
-                        ? s.anyDate
-                        : s.historyDateRangeValue(
-                            formatRegionalDate(
-                              filters.dateRange!.start,
-                              regionalLocale,
-                            ),
-                            formatRegionalDate(
-                              filters.dateRange!.end,
-                              regionalLocale,
-                            ),
-                          ),
+              ),
+            ),
+            const Divider(height: 20),
+            _FilterRow(
+              key: const ValueKey('history-date-filter'),
+              label: s.date,
+              icon: Icons.calendar_today_outlined,
+              value: range == null
+                  ? null
+                  : s.historyDateRangeValue(
+                      formatRegionalDate(range.start, regionalLocale),
+                      formatRegionalDate(range.end, regionalLocale),
+                    ),
+              empty: s.anyDate,
+              onTap: () => _chooseDateRange(context, filters),
+            ),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final (key, label, start) in [
+                  ('today', s.today, today),
+                  (
+                    'week',
+                    s.historyLastSevenDays,
+                    DateTime(today.year, today.month, today.day - 6),
                   ),
-                  trailing: const Icon(Icons.calendar_month_outlined),
-                  onTap: () => _chooseDateRange(sheetContext, filters),
-                ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final (key, label, start) in [
-                      ('today', s.today, today),
-                      (
-                        'week',
-                        s.historyLastSevenDays,
-                        DateTime(today.year, today.month, today.day - 6),
-                      ),
-                      (
-                        'month',
-                        s.historyThisMonth,
-                        DateTime(today.year, today.month),
-                      ),
-                    ])
-                      ActionChip(
-                        key: ValueKey('history-period-$key'),
-                        label: Text(label),
-                        onPressed: () => filters.update(
-                          () => filters.dateRange = DateTimeRange(
-                            start: start,
-                            end: today,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                _dropdown<double>(
-                  key: const ValueKey('history-rating-filter'),
-                  label: s.minimumRating,
-                  value: filters.minimumRating ?? -1,
-                  items: [
-                    DropdownMenuItem(value: -1, child: Text(s.anyRating)),
-                    for (var halfStep = 0; halfStep <= 20; halfStep++)
-                      DropdownMenuItem(
-                        value: halfStep / 2,
-                        child: Text(
-                          '${formatDecimal(halfStep / 2, pattern: '0.#', locale: regionalLocale.toString())}+',
-                        ),
-                      ),
-                  ],
-                  onChanged: (value) => filters.update(
-                    () => filters.minimumRating = value == null || value < 0
-                        ? null
-                        : value,
+                  (
+                    'month',
+                    s.historyThisMonth,
+                    DateTime(today.year, today.month),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      s.historyRatingFilterBehavior,
-                      style: Theme.of(sheetContext).textTheme.bodySmall,
+                ])
+                  ChoiceChip(
+                    key: ValueKey('history-period-$key'),
+                    label: Text(label),
+                    shape: const StadiumBorder(),
+                    showCheckmark: false,
+                    selected: range?.start == start && range?.end == today,
+                    onSelected: (on) => filters.update(
+                      () => filters.dateRange = on
+                          ? DateTimeRange(start: start, end: today)
+                          : null,
                     ),
                   ),
-                ),
-                if (activeFilterCount > 0)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () => filters.update(filters.clearAll),
-                      child: Text(s.clearFilters),
-                    ),
-                  ),
-                const SizedBox(height: 8),
               ],
             ),
-          ),
+            const Divider(height: 24),
+            _FilterRow(
+              key: const ValueKey('history-rating-filter'),
+              label: s.minimumRating,
+              icon: Icons.star_outline_rounded,
+              value: rating == null ? null : '${_score(rating)}+',
+              empty: s.noMinimum,
+              onTap: () async {
+                final picked = await showJournalSheet<double>(
+                  context,
+                  (_) => _Ratings(selected: rating),
+                );
+                if (picked != null && context.mounted) {
+                  filters.update(
+                    () => filters.minimumRating = picked < 0 ? null : picked,
+                  );
+                }
+              },
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+              child: Text(
+                s.historyRatingFilterBehavior,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
         );
       },
     ),
   );
+}
+
+class _FilterRow extends StatelessWidget {
+  const _FilterRow({
+    required super.key,
+    required this.label,
+    required this.icon,
+    required this.value,
+    required this.empty,
+    required this.onTap,
+  });
+  final String label;
+  final String empty;
+  final String? value;
+  final IconData icon;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+      leading: Icon(icon),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
+      title: OverflowBar(
+        alignment: MainAxisAlignment.spaceBetween,
+        spacing: 10,
+        overflowSpacing: 3,
+        children: [
+          Text(label, style: theme.textTheme.titleSmall),
+          Text(
+            value ?? empty,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: value == null
+                  ? theme.colorScheme.onSurfaceVariant
+                  : theme.colorScheme.primary,
+              fontWeight: value == null ? null : FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Methods extends StatefulWidget {
+  const _Methods({required this.methods, required this.selected});
+  final List<String> methods;
+  final String? selected;
+  @override
+  State<_Methods> createState() => _MethodsState();
+}
+
+class _MethodsState extends State<_Methods> {
+  String query = '';
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    final needle = foldSuggestion(query);
+    final matches = widget.methods
+        .where((m) => foldSuggestion(m).contains(needle))
+        .toList();
+    return JournalSheet(
+      title: s.selectMethod,
+      search: SheetSearch(
+        fieldKey: const ValueKey('history-method-search'),
+        hint: s.searchMethodHint,
+        onChanged: (value) => setState(() => query = value),
+      ),
+      list: SliverList.builder(
+        itemCount: matches.length,
+        itemBuilder: (context, i) => SheetChoice(
+          label: matches[i],
+          selected: widget.selected == matches[i],
+          onTap: () => Navigator.pop(context, matches[i]),
+        ),
+      ),
+      children: [
+        if (needle.isEmpty)
+          SheetChoice(
+            label: s.anyMethod,
+            icon: Icons.all_inclusive_rounded,
+            selected: widget.selected == null,
+            onTap: () => Navigator.pop(context, ''),
+          ),
+        if (matches.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(s.methodNoMatch),
+          ),
+      ],
+    );
+  }
+}
+
+String _score(double v) =>
+    formatDecimal(v, pattern: '0.#', locale: regionalLocale.toString());
+
+class _Ratings extends StatelessWidget {
+  const _Ratings({required this.selected});
+  final double? selected;
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    final c = Theme.of(context).colorScheme;
+    return JournalSheet(
+      title: s.minimumRating,
+      children: [
+        SheetChoice(
+          label: s.noMinimum,
+          icon: Icons.star_border_rounded,
+          selected: selected == null,
+          onTap: () => Navigator.pop(context, -1.0),
+        ),
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (context, box) {
+            final columns =
+                ((box.maxWidth + 6) /
+                        MediaQuery.textScalerOf(context).scale(56))
+                    .floor()
+                    .clamp(1, 5);
+            return Wrap(
+              spacing: 6,
+              runSpacing: 8,
+              children: [
+                for (var n = 0; n <= 20; n++)
+                  SizedBox(
+                    width: (box.maxWidth + 6) / columns - 6,
+                    child: Semantics(
+                      selected: selected == n / 2,
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          backgroundColor: selected == n / 2
+                              ? c.primaryContainer
+                              : c.surface,
+                          foregroundColor: selected == n / 2
+                              ? c.onPrimaryContainer
+                              : c.onSurface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                        onPressed: () => Navigator.pop(context, n / 2),
+                        child: Text(_score(n / 2)),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+          child: Text(s.ratingZeroHint),
+        ),
+      ],
+    );
+  }
 }
 
 /// Asks for the first and last day, in the device's regional format.
@@ -274,73 +442,3 @@ Future<void> _chooseDateRange(
     );
   }
 }
-
-/// The coffee filter, labelled like the form fields; it opens a searchable
-/// list, since a journal can hold hundreds of coffees.
-class _CoffeeFilterField extends StatelessWidget {
-  const _CoffeeFilterField({
-    required this.coffees,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final List<Coffee> coffees;
-  final String? value;
-  final ValueChanged<String?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppLocalizations.of(context);
-    final chosen = coffees.where((coffee) => coffee.id == value).firstOrNull;
-    return InkWell(
-      key: const ValueKey('history-bean-filter'),
-      borderRadius: BorderRadius.circular(8),
-      onTap: () async {
-        final picked = await showModalBottomSheet<String>(
-          context: context,
-          isScrollControlled: true,
-          showDragHandle: true,
-          useSafeArea: true,
-          builder: (_) => CoffeeSelectionSheet(
-            coffees: coffees,
-            allowAny: true,
-            selected: value,
-          ),
-        );
-        // '' is "Any bean"; null is a dismissed sheet.
-        if (picked != null) onChanged(picked.isEmpty ? null : picked);
-      },
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: s.coffeeBlock,
-          suffixIcon: const Icon(Icons.arrow_drop_down),
-        ),
-        child: Text(
-          chosen?.name ?? s.anyBean,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-    );
-  }
-}
-
-/// One filter chosen from a list, labelled like the form fields.
-Widget _dropdown<T>({
-  required Key key,
-  required String label,
-  required T value,
-  required List<DropdownMenuItem<T>> items,
-  required ValueChanged<T?> onChanged,
-}) => InputDecorator(
-  decoration: InputDecoration(labelText: label),
-  child: DropdownButtonHideUnderline(
-    child: DropdownButton<T>(
-      key: key,
-      value: value,
-      isExpanded: true,
-      items: items,
-      onChanged: onChanged,
-    ),
-  ),
-);

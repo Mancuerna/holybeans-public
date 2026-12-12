@@ -70,9 +70,9 @@ void main() {
         Future<void> choose(String label) async {
           await tester.tap(find.byKey(const ValueKey('bean-sort')));
           await tester.pumpAndSettle();
-          await tester.tap(
-            find.widgetWithText(CheckedPopupMenuItem<int>, label),
-          );
+          await tester.tap(find.text(label));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(language == 'es' ? 'Listo' : 'Done'));
           await tester.pumpAndSettle();
         }
 
@@ -90,14 +90,14 @@ void main() {
         final settings = ListOptionsSettings(database);
         expect((await settings.load()).beanSort, BeanSort.freshness);
         expect((await settings.load()).beansAscending, isFalse);
-        await choose(language == 'es' ? 'Ascendente' : 'Ascending');
+        await choose(language == 'es' ? 'Gastar después' : 'Least urgent');
         expect(names(), natural);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
         await openApp();
         expect(names(), natural);
         expect((await settings.load()).beanSort, BeanSort.freshness);
-        await choose(language == 'es' ? 'Descendente' : 'Descending');
+        await choose(language == 'es' ? 'Gastar antes' : 'Most urgent');
         await repository.setCoffeeFavorite(ids['A resting']!, favorite: true);
         await tester.pumpAndSettle();
         expect(names(), [
@@ -107,6 +107,9 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('bean-sort')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('bean-favorites-first')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(language == 'es' ? 'Listo' : 'Done'));
+        await tester.pumpAndSettle();
         await tester.pumpAndSettle();
         expect(names(), urgent);
         expect(tester.takeException(), isNull);

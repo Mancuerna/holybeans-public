@@ -57,6 +57,14 @@ void main() {
               );
           }
           await tester.pumpAndSettle();
+          expect(
+            find.text(
+              language == 'es'
+                  ? 'Se perderán los datos del nuevo grano.'
+                  : 'The details of this new bean will be lost.',
+            ),
+            findsOneWidget,
+          );
           expect(find.byKey(const ValueKey('keep-editing')), findsOneWidget);
           await tester.tap(find.byKey(const ValueKey('keep-editing')));
           await tester.pumpAndSettle();

@@ -136,6 +136,25 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('automatic backup and monthly share reminder agree', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await JournalRepository(database).createCoffee(name: 'Old', roaster: 'R');
+      await database.customStatement('UPDATE coffees SET created_at_ms = 0');
+      await services.autoBackups.saveIfNeeded(
+        await JournalSnapshot.take(JournalBackup(database)),
+        now: now,
+      );
+    });
+    await start(tester);
+    await waitForWidget(tester, find.text('Save another copy'));
+    expect(find.text('No backup yet'), findsNothing);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('On this device ·'), findsOneWidget);
+    await stop(tester);
+  });
   testWidgets('leaving the app keeps a copy that can be restored', (
     tester,
   ) async {

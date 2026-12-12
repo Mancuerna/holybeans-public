@@ -49,11 +49,17 @@ class FormSheetRoute<T> extends ModalBottomSheetRoute<T> {
 class FormExitGuard extends StatefulWidget {
   const FormExitGuard({
     super.key,
+    this.discardMessage,
+    this.discardTitle,
+    this.discardLabel,
     required this.hasChanges,
     required this.busy,
     required this.child,
   });
 
+  final String? discardMessage;
+  final String? discardTitle;
+  final String? discardLabel;
   final bool Function() hasChanges;
   final bool Function() busy;
   final Widget child;
@@ -104,19 +110,41 @@ class _FormExitGuardState extends State<FormExitGuard> {
     final discard = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(s.discardChangesTitle),
-        content: Text(s.discardChangesMessage),
+        title: Text(widget.discardTitle ?? s.discardChangesTitle),
+        content: Text(widget.discardMessage ?? s.discardChangesMessage),
         actions: [
-          TextButton(
-            key: const ValueKey('keep-editing'),
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(s.keepEditing),
-          ),
-          FilledButton(
-            key: const ValueKey('discard-changes'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(s.discardChanges),
-          ),
+          if (widget.discardMessage != null) ...[
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const ValueKey('keep-editing'),
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(s.keepEditing),
+              ),
+            ),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                key: const ValueKey('discard-changes'),
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                ),
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(widget.discardLabel ?? s.discardChanges),
+              ),
+            ),
+          ] else ...[
+            TextButton(
+              key: const ValueKey('keep-editing'),
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(s.keepEditing),
+            ),
+            FilledButton(
+              key: const ValueKey('discard-changes'),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(s.discardChanges),
+            ),
+          ],
         ],
       ),
     );

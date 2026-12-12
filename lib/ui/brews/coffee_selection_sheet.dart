@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/domain/text_suggestions.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/core/journal_sheet.dart';
 
 /// Coffees to filter by, in use first and then finished, each group by
 /// name, with a search on the name and roaster.
@@ -55,10 +56,17 @@ class _CoffeeSelectionSheetState extends State<CoffeeSelectionSheet> {
       final roaster = coffee.roaster.trim().isEmpty
           ? null
           : Text(coffee.roaster);
+      if (widget.allowAny) {
+        return SheetChoice(
+          key: ValueKey('history-bean-choice-${coffee.id}'),
+          label: coffee.name,
+          subtitle: roaster,
+          selected: coffee.id == widget.selected,
+          onTap: () => Navigator.pop(context, coffee.id),
+        );
+      }
       return ListTile(
-        key: ValueKey(
-          '${widget.allowAny ? 'history-bean-choice' : 'coffee-choice'}-${coffee.id}',
-        ),
+        key: ValueKey('coffee-choice-${coffee.id}'),
         selected: coffee.id == widget.selected,
         title: Text(coffee.name),
         subtitle: detail == null
@@ -80,6 +88,41 @@ class _CoffeeSelectionSheetState extends State<CoffeeSelectionSheet> {
             ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
     );
+    if (widget.allowAny) {
+      final entries = <Object>[
+        if (active.isNotEmpty) ...[s.beansAvailable, ...active],
+        if (archived.isNotEmpty) ...[s.beansArchived, ...archived],
+      ];
+      return JournalSheet(
+        title: s.chooseBean,
+        search: SheetSearch(
+          fieldKey: const ValueKey('history-bean-search'),
+          hint: s.searchBeanHint,
+          onChanged: (value) => setState(() => query = value),
+        ),
+        list: SliverList.builder(
+          itemCount: entries.length,
+          itemBuilder: (context, index) {
+            final item = entries[index];
+            return item is Coffee ? tile(item) : header(item as String);
+          },
+        ),
+        children: [
+          if (needle.isEmpty)
+            SheetChoice(
+              label: s.anyBean,
+              selected: widget.selected == null,
+              icon: Icons.all_inclusive_rounded,
+              onTap: () => Navigator.pop(context, ''),
+            ),
+          if (matches.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(s.noMatchingBeans),
+            ),
+        ],
+      );
+    }
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SizedBox(
@@ -89,11 +132,7 @@ class _CoffeeSelectionSheetState extends State<CoffeeSelectionSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: TextField(
-                key: ValueKey(
-                  widget.allowAny
-                      ? 'history-bean-search'
-                      : 'brew-coffee-search',
-                ),
+                key: const ValueKey('brew-coffee-search'),
                 decoration: InputDecoration(
                   labelText: s.search,
                   prefixIcon: const Icon(Icons.search),
@@ -104,11 +143,6 @@ class _CoffeeSelectionSheetState extends State<CoffeeSelectionSheet> {
             Expanded(
               child: ListView(
                 children: [
-                  if (widget.allowAny && needle.isEmpty)
-                    ListTile(
-                      title: Text(s.anyBean),
-                      onTap: () => Navigator.pop(context, ''),
-                    ),
                   if (matches.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(20),

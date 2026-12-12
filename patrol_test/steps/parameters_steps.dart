@@ -46,6 +46,7 @@ Future<void> checkBrewParameters(
   await $.tap(find.byKey(const ValueKey('brew-parameters')));
   await $.waitUntilVisible(find.text('Brew parameters'));
   await $.takeNativeScreenshot('brew-parameters');
+  await $.tap(find.byKey(const ValueKey('parameters-share')));
   final dose = find.byKey(const ValueKey('parameter-share-dose'));
   await $.scrollUntilVisible(finder: dose, view: find.byType(Scrollable).last);
   expect(
@@ -63,6 +64,7 @@ Future<void> checkBrewParameters(
     find.byKey(const ValueKey('parameter-last-shared-hint')),
     findsNothing,
   );
+  await $.tap(find.byKey(const ValueKey('parameters-show')));
   final notes = find.byKey(const ValueKey('parameter-show-notes'));
   await $.scrollUntilVisible(finder: notes, view: find.byType(Scrollable).last);
   await $.tap(notes);

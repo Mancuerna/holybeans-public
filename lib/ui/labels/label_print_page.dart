@@ -270,7 +270,7 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(s.discardChangesTitle),
-        content: Text(s.discardChangesMessage),
+        content: Text(s.discardFields),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -514,6 +514,7 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
         body.text.length <= 8000 &&
         layout.fitsPaper;
     return FormExitGuard(
+      discardMessage: AppLocalizations.of(context).discardFields,
       hasChanges: () => dirty,
       busy: () => busy || graphic.loading,
       child: Scaffold(

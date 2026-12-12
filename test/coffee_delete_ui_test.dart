@@ -37,7 +37,7 @@ void main() {
   Future<void> openDeletion(WidgetTester tester, String id) async {
     await tester.tap(find.byKey(ValueKey('bean-menu-$id')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete coffee'));
+    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
   }
 
@@ -85,9 +85,9 @@ void main() {
     for (final id in ids) {
       await tester.tap(find.byKey(ValueKey('bean-menu-$id')));
       await tester.pumpAndSettle();
-      expect(find.text('Delete coffee'), findsNothing);
-      expect(find.text('Edit bean'), findsOneWidget);
-      Navigator.of(tester.element(find.text('Edit bean'))).pop();
+      expect(find.text('Delete'), findsNothing);
+      expect(find.text('Edit'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Edit'))).pop();
       await tester.pumpAndSettle();
     }
     await tester.pumpWidget(const SizedBox.shrink());

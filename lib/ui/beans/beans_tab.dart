@@ -12,6 +12,7 @@ import 'package:holybeans/ui/beans/bean_list_data.dart';
 import 'package:holybeans/ui/beans/roaster_group_header.dart';
 import 'package:holybeans/ui/beans/share_bean_file.dart';
 import 'package:holybeans/ui/core/journal_search_toolbar.dart';
+import 'package:holybeans/ui/core/journal_sheet.dart';
 import 'package:holybeans/ui/core/page_layout.dart';
 import 'package:holybeans/ui/core/swipe_actions.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
@@ -370,14 +371,25 @@ class _BeansTabState extends State<BeansTab> {
           ],
         ),
         const SizedBox(height: 12),
-        if (empty) EmptyMessage(query.isEmpty ? s.noBeans : s.noMatchingBeans),
+        if (empty)
+          EmptyMessage(
+            query.isEmpty
+                ? s.noBeans
+                : s.noBeansInTab(
+                    archivedTab
+                        ? s.beansArchived
+                        : frozenTab
+                        ? s.beansFrozen
+                        : s.beansAvailable,
+                  ),
+          ),
       ],
     );
   }
 
   Widget _viewMenu(BuildContext context) {
     final s = AppLocalizations.of(context);
-    return PopupMenuButton<int>(
+    return IconButton(
       key: const ValueKey('beans-view-menu'),
       tooltip:
           '${s.listView}: ${options.beansByRoaster ? s.beansViewRoasters : s.beansViewCoffees}',
@@ -386,40 +398,55 @@ class _BeansTabState extends State<BeansTab> {
             ? Icons.workspaces_outline
             : Icons.view_agenda_outlined,
       ),
-      itemBuilder: (_) => [
-        CheckedPopupMenuItem(
-          key: const ValueKey('beans-view-coffees'),
-          value: 0,
-          checked: !options.beansByRoaster,
-          child: Text(s.beansViewCoffees),
-        ),
-        CheckedPopupMenuItem(
-          key: const ValueKey('beans-view-roasters'),
-          value: 1,
-          checked: options.beansByRoaster,
-          child: Text(s.beansViewRoasters),
-        ),
-        if (_selected == null)
-          PopupMenuItem(value: 3, child: Text(s.selectCoffees)),
-        const PopupMenuDivider(),
-        CheckedPopupMenuItem(
-          key: const ValueKey('bean-density-toggle'),
-          value: 2,
-          checked: compact,
-          child: Text(s.compactCards),
-        ),
-      ],
-      onSelected: (value) {
-        if (value == 3) {
+      onPressed: () async {
+        FocusManager.instance.primaryFocus?.unfocus();
+        final choice = await showJournalSheet<String>(
+          context,
+          (sheet) => JournalSheet(
+            title: s.menuView,
+            children: [
+              JournalSegments(
+                labels: (s.beansViewCoffees, s.beansViewRoasters),
+                keys: (
+                  const ValueKey('beans-view-coffees'),
+                  const ValueKey('beans-view-roasters'),
+                ),
+                second: options.beansByRoaster,
+                onChanged: (byRoaster) =>
+                    Navigator.pop(sheet, byRoaster ? 'roasters' : 'coffees'),
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                key: const ValueKey('bean-density-toggle'),
+                secondary: const Icon(Icons.view_agenda_outlined),
+                title: Text(s.compactCards),
+                value: compact,
+                onChanged: (_) => Navigator.pop(sheet, 'density'),
+              ),
+              if (_selected == null) ...[
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.checklist_rounded),
+                  title: Text(s.selectCoffees),
+                  subtitle: Text(s.selectCoffeesHint),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.pop(sheet, 'select'),
+                ),
+              ],
+            ],
+          ),
+        );
+        if (!mounted || choice == null) return;
+        if (choice == 'select') {
           setState(() => _selected = {});
           return;
         }
         _change(
-          value == 2
+          choice == 'density'
               ? archivedTab
                     ? options.copyWith(archivedBeansCompact: !compact)
                     : options.copyWith(beansCompact: !compact)
-              : options.copyWith(beansByRoaster: value == 1),
+              : options.copyWith(beansByRoaster: choice == 'roasters'),
         );
       },
     );
@@ -427,92 +454,88 @@ class _BeansTabState extends State<BeansTab> {
 
   Widget _sortMenu(BuildContext context) {
     final s = AppLocalizations.of(context);
-    return PopupMenuButton<int>(
+    final directions = _directions(s, sortMode);
+    return IconButton(
       key: const ValueKey('bean-sort'),
       tooltip:
-          '${s.sortBeans}: ${_beanSortLabel(s, sortMode)}, ${ascending ? s.sortAscending : s.sortDescending}',
-      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      padding: EdgeInsets.zero,
+          '${s.sortBeans}: ${_beanSortLabel(s, sortMode)}, ${ascending ? directions.$1 : directions.$2}',
       icon: const Icon(Icons.sort_rounded),
-      itemBuilder: (context) => [
-        CheckedPopupMenuItem(
-          value: 0,
-          checked: sortMode == 0,
-          child: Text(s.sortBeansByName),
-        ),
-        CheckedPopupMenuItem(
-          value: 1,
-          checked: sortMode == 1,
-          child: Text(s.sortBeansByRecentBrew),
-        ),
-        CheckedPopupMenuItem(
-          value: 2,
-          checked: sortMode == 2,
-          child: Text(s.sortBeansByRoastDate),
-        ),
-        if (frozenTab)
-          CheckedPopupMenuItem(
-            value: 4,
-            checked: sortMode == 4,
-            child: Text(s.sortBeansByFrozenDate),
-          )
-        else
-          CheckedPopupMenuItem(
-            value: 3,
-            checked: sortMode == 3,
-            child: Text(s.sortBeansByFreshness),
-          ),
-        const PopupMenuDivider(),
-        CheckedPopupMenuItem(
-          value: -2,
-          checked: ascending,
-          child: Text(s.sortAscending),
-        ),
-        CheckedPopupMenuItem(
-          value: -3,
-          checked: !ascending,
-          child: Text(s.sortDescending),
-        ),
-        const PopupMenuDivider(),
-        CheckedPopupMenuItem(
-          key: const ValueKey('bean-favorites-first'),
-          value: _favoritesFirstOption,
-          checked: favoritesFirst,
-          child: Text(s.favoritesFirst),
-        ),
-      ],
-      onSelected: _changeSort,
+      onPressed: () => _openSort(s),
     );
   }
 
-  void _changeSort(int value) => _change(switch (value) {
-    _favoritesFirstOption => options.copyWith(favoritesFirst: !favoritesFirst),
-    -2 || -3 =>
-      archivedTab
-          ? options.copyWith(archivedBeansAscending: value == -2)
-          : frozenTab
-          ? options.copyWith(frozenBeansAscending: value == -2)
-          : options.copyWith(beansAscending: value == -2),
-    // A new criterion starts in its natural order: names A–Z,
-    // dates newest first, freshness most urgent first.
-    // Frozen dates start oldest first; each tab keeps its order.
-    _ when sortMode != value =>
-      archivedTab
-          ? options.copyWith(
-              archivedBeanSort: BeanSort.values[value],
-              archivedBeansAscending: value == 0,
-            )
-          : frozenTab
-          ? options.copyWith(
-              frozenBeanSort: BeanSort.values[value],
-              frozenBeansAscending: value == 0 || value == 4,
-            )
-          : options.copyWith(
-              beanSort: BeanSort.values[value],
-              beansAscending: value == 0,
+  (String, String) _directions(AppLocalizations s, int mode) => switch (mode) {
+    0 => (s.orderAz, s.orderZa),
+    3 => (s.orderLater, s.orderUrgent),
+    _ => (s.orderOld, s.orderNew),
+  };
+
+  Future<void> _openSort(AppLocalizations s) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    var mode = sortMode;
+    var asc = ascending;
+    var favorites = favoritesFirst;
+    final tab = widget.tabs.index;
+    await showJournalSheet<void>(
+      context,
+      (_) => StatefulBuilder(
+        builder: (context, update) => JournalSheet(
+          title: s.sortBeans,
+          footer: const SheetDone(),
+          children: [
+            for (final (index, icon) in [
+              (0, Icons.sort_by_alpha_rounded),
+              (1, Icons.coffee_outlined),
+              (2, Icons.calendar_today_outlined),
+              if (tab == 1)
+                (4, Icons.ac_unit_rounded)
+              else
+                (3, Icons.hourglass_bottom_rounded),
+            ])
+              SheetChoice(
+                icon: icon,
+                label: _beanSortLabel(s, index),
+                selected: mode == index,
+                onTap: () => update(() {
+                  if (mode == index) return;
+                  mode = index;
+                  // Names A–Z, newest brews and roasts, most urgent or oldest frozen first.
+                  asc = index == 0 || index == 4;
+                }),
+              ),
+            const SizedBox(height: 10),
+            JournalSegments(
+              labels: _directions(s, mode),
+              second: !asc,
+              onChanged: (reverse) => update(() => asc = !reverse),
             ),
-    _ => options,
-  });
+            const SizedBox(height: 10),
+            const Divider(),
+            SwitchListTile(
+              key: const ValueKey('bean-favorites-first'),
+              secondary: const Icon(Icons.star_border_rounded),
+              title: Text(s.favoritesFirst),
+              value: favorites,
+              onChanged: (value) => update(() => favorites = value),
+            ),
+          ],
+        ),
+      ),
+    );
+    // Persist the three choices together on any dismissal.
+    if (!mounted ||
+        tab != widget.tabs.index ||
+        (mode == sortMode && asc == ascending && favorites == favoritesFirst)) {
+      return;
+    }
+    final sort = BeanSort.values[mode];
+    final next = options.copyWith(favoritesFirst: favorites);
+    _change(switch (tab) {
+      2 => next.copyWith(archivedBeanSort: sort, archivedBeansAscending: asc),
+      1 => next.copyWith(frozenBeanSort: sort, frozenBeansAscending: asc),
+      _ => next.copyWith(beanSort: sort, beansAscending: asc),
+    });
+  }
 
   Widget _coffeeCard(Coffee coffee) {
     final s = AppLocalizations.of(context);
@@ -579,8 +602,6 @@ class _BeansTabState extends State<BeansTab> {
       }
     }
   }
-
-  static const _favoritesFirstOption = -1;
 
   String _beanSortLabel(AppLocalizations s, int mode) => switch (mode) {
     1 => s.sortBeansByRecentBrew,

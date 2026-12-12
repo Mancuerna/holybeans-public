@@ -8,6 +8,7 @@ import 'package:holybeans/ui/brews/brew_delete.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/formatters.dart';
+import 'package:holybeans/ui/core/journal_sheet.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/core/settle_in.dart';
 import 'package:holybeans/ui/core/swipe_actions.dart';
@@ -356,50 +357,74 @@ class BrewCard extends StatelessWidget {
 
   Widget _actionsMenu(BuildContext context, Coffee? coffee) {
     final s = AppLocalizations.of(context);
-    return PopupMenuButton<String>(
+    return IconButton(
+      key: ValueKey('brew-menu-${brew.id}'),
       tooltip: s.actions,
-      onSelected: (value) => _onAction(context, value, coffee),
-      itemBuilder: (context) => [
-        PopupMenuItem(value: 'repeat', child: Text(s.repeatBrew)),
-        PopupMenuItem(value: 'rate', child: Text(s.rateBrew)),
-        PopupMenuItem(value: 'edit', child: Text(s.editBrew)),
-        if (brew.stockReviewPending != true &&
-            coffee?.archivedAtMs == null &&
-            brew.archivedByCoffee != true &&
-            brew.lotId != null &&
-            actions.read.portions.any(
-              (p) =>
-                  p.lotId == brew.lotId &&
-                  (p.remainingGrams > 0 || p.id == brew.frozenPortionId),
-            ))
-          PopupMenuItem(value: 'source', child: Text(s.changeDoseSource)),
-        PopupMenuItem(value: 'share', child: Text(s.shareText)),
-        PopupMenuItem(
-          key: ValueKey('brew-compare-${brew.id}'),
-          value: 'compare',
-          child: Text(s.compareBrews),
-        ),
-        if (brew.methodId != null)
-          PopupMenuItem(
-            value: 'favorite',
-            child: Text(
-              brew.isFavorite ? s.unmarkFavoriteRecipe : s.markFavoriteRecipe,
-            ),
+      icon: const Icon(Icons.more_vert),
+      onPressed: () async {
+        final archived = brew.archivedAtMs != null;
+        final value = await showJournalSheet<String>(
+          context,
+          (_) => JournalSheet(
+            title: coffee?.name ?? brew.methodName,
+            subtitle: coffee == null ? '' : brew.methodName,
+            children: [
+              JournalAction('repeat', s.repeatBrew, Icons.replay_rounded),
+              JournalAction('rate', s.rateBrew, Icons.star_outline_rounded),
+              JournalAction('edit', s.editBrew, Icons.edit_outlined),
+              if (brew.stockReviewPending != true &&
+                  coffee?.archivedAtMs == null &&
+                  brew.archivedByCoffee != true &&
+                  brew.lotId != null &&
+                  actions.read.portions.any(
+                    (p) =>
+                        p.lotId == brew.lotId &&
+                        (p.remainingGrams > 0 || p.id == brew.frozenPortionId),
+                  ))
+                JournalAction(
+                  'source',
+                  s.changeDoseSource,
+                  Icons.swap_horiz_rounded,
+                ),
+              const Divider(),
+              JournalAction('share', s.shareText, Icons.ios_share_rounded),
+              JournalAction(
+                'compare',
+                s.compareBrews,
+                Icons.compare_arrows_rounded,
+                key: ValueKey('brew-compare-${brew.id}'),
+              ),
+              if (brew.methodId != null)
+                JournalAction(
+                  'favorite',
+                  brew.isFavorite
+                      ? s.unmarkFavoriteRecipe
+                      : s.markFavoriteRecipe,
+                  brew.isFavorite
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                ),
+              if (brew.archivedByCoffee != true || canDeleteBrew(brew, coffee))
+                const Divider(),
+              if (brew.archivedByCoffee != true)
+                JournalAction(
+                  'archive',
+                  archived ? s.unarchiveBrew : s.archiveBrew,
+                  archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+                ),
+              if (canDeleteBrew(brew, coffee))
+                JournalAction(
+                  'delete',
+                  s.deleteBrew,
+                  Icons.delete_outline_rounded,
+                  key: ValueKey('brew-delete-${brew.id}'),
+                  destructive: true,
+                ),
+            ],
           ),
-        if (brew.archivedByCoffee != true)
-          PopupMenuItem(
-            value: 'archive',
-            child: Text(
-              brew.archivedAtMs == null ? s.archiveBrew : s.unarchiveBrew,
-            ),
-          ),
-        if (canDeleteBrew(brew, coffee))
-          PopupMenuItem(
-            key: ValueKey('brew-delete-${brew.id}'),
-            value: 'delete',
-            child: Text(s.deleteBrew),
-          ),
-      ],
+        );
+        if (context.mounted && value != null) _onAction(context, value, coffee);
+      },
     );
   }
 

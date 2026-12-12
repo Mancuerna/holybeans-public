@@ -4,6 +4,7 @@ import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/main.dart';
 import 'package:holybeans/ui/brews/brew_form.dart';
 import 'package:holybeans/ui/core/app_services.dart';
+import 'package:holybeans/ui/core/journal_sheet.dart';
 import 'package:holybeans/ui/equipment/water_profiles_page.dart';
 
 import 'helpers/test_database.dart';
@@ -96,19 +97,20 @@ void main() {
       expect(sortBounds.width, greaterThanOrEqualTo(48));
       expect(sortBounds.right, lessThanOrEqualTo(360));
       expect(
-        tester.widget<PopupMenuButton<int>>(sortButton).tooltip,
-        'Sort beans: Name, Ascending',
+        tester.widget<IconButton>(sortButton).tooltip,
+        'Sort beans: Name, A to Z',
       );
       await tester.tap(sortButton);
       await tester.pumpAndSettle();
-      expect(find.byType(CheckedPopupMenuItem<int>), findsNWidgets(7));
-      await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<int>, 'Roast date'),
-      );
+      expect(find.byType(SheetChoice), findsNWidgets(4));
+      await tester.tap(find.widgetWithText(SheetChoice, 'Roast date'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
       await tester.pumpAndSettle();
       expect(
-        tester.widget<PopupMenuButton<int>>(sortButton).tooltip,
-        'Sort beans: Roast date, Descending',
+        tester.widget<IconButton>(sortButton).tooltip,
+        'Sort beans: Roast date, Newest first',
       );
       expect(tester.takeException(), isNull);
 
@@ -140,6 +142,7 @@ void main() {
         160,
         scrollable: historyFilterScrollable,
       );
+      await tester.pumpAndSettle();
       expect(
         tester
             .getRect(historyDateFilter)
