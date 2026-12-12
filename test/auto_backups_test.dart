@@ -113,9 +113,10 @@ void main() {
     await storeFile.save(saved);
     final loaded = await storeFile.load();
     expect(loaded.toJson(), saved.toJson());
-    expect(loaded.journalFingerprint, 'b' * 16);
+    expect(loaded.journalFingerprint, 'a' * 16);
+    expect(loaded.folderFingerprint, 'b' * 16);
     expect(loaded.withoutFolder().folderSavedAtMs, isNull);
-    expect(loaded.withoutFolder().journalFingerprint, 'b' * 16);
+    expect(loaded.withoutFolder().journalFingerprint, 'a' * 16);
 
     await storeFile.file.writeAsString('{not json');
     expect((await storeFile.load()).toJson(), const BackupState().toJson());

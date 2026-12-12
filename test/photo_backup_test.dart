@@ -203,17 +203,23 @@ void main() {
       final second = await photos.add(Uint8List.fromList([1, 2, 3]));
       await photos.add(Uint8List.fromList([9, 9, 9]));
       const missing = '00000000-0000-0000-0000-000000000000.jpg';
-      await repository.setCoffeePhotos(coffee, [first, missing]);
+      await repository.setCoffeePhotos(coffee, [first]);
       await repository.setBrewPhotos(brew, [first, second]);
       final observed = _ObservedPhotos(photos.directory);
 
-      final bytes = await JournalBackup(database).referencedPhotos(observed);
+      final (_, bytes) = await JournalBackup(database)
+          .captureWithPhotos(observed);
 
       expect(bytes, {
         first: jpeg,
         second: Uint8List.fromList([1, 2, 3]),
       });
       expect(observed.reads, unorderedEquals([first, second]));
+      await repository.setCoffeePhotos(coffee, [first, missing]);
+      await expectLater(
+        JournalBackup(database).exportArchive(photos),
+        throwsA(isA<FileSystemException>()),
+      );
     },
   );
 

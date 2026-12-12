@@ -6491,6 +6491,17 @@ class $CoffeeLotsTable extends CoffeeLots
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $CoffeeLotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _purchaseRequestHashMeta =
+      const VerificationMeta('purchaseRequestHash');
+  @override
+  late final GeneratedColumn<String> purchaseRequestHash =
+      GeneratedColumn<String>(
+        'purchase_request_hash',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _freezeReminderMeta = const VerificationMeta(
     'freezeReminder',
   );
@@ -6664,6 +6675,7 @@ class $CoffeeLotsTable extends CoffeeLots
   );
   @override
   List<GeneratedColumn> get $columns => [
+    purchaseRequestHash,
     freezeReminder,
     separatePurchase,
     purchasePriceCents,
@@ -6692,6 +6704,15 @@ class $CoffeeLotsTable extends CoffeeLots
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('purchase_request_hash')) {
+      context.handle(
+        _purchaseRequestHashMeta,
+        purchaseRequestHash.isAcceptableOrUnknown(
+          data['purchase_request_hash']!,
+          _purchaseRequestHashMeta,
+        ),
+      );
+    }
     if (data.containsKey('freeze_reminder')) {
       context.handle(
         _freezeReminderMeta,
@@ -6829,6 +6850,10 @@ class $CoffeeLotsTable extends CoffeeLots
   CoffeeLot map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return CoffeeLot(
+      purchaseRequestHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}purchase_request_hash'],
+      ),
       freezeReminder: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}freeze_reminder'],
@@ -6899,6 +6924,8 @@ class $CoffeeLotsTable extends CoffeeLots
 }
 
 class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
+  /// Immutable identity of the original purchase, independent of later stock edits.
+  final String? purchaseRequestHash;
   final bool? freezeReminder;
 
   /// New purchases carry their own price, including an unknown price.
@@ -6921,6 +6948,7 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   final int updatedAtMs;
   final int? archivedAtMs;
   const CoffeeLot({
+    this.purchaseRequestHash,
     this.freezeReminder,
     this.separatePurchase,
     this.purchasePriceCents,
@@ -6940,6 +6968,9 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (!nullToAbsent || purchaseRequestHash != null) {
+      map['purchase_request_hash'] = Variable<String>(purchaseRequestHash);
+    }
     if (!nullToAbsent || freezeReminder != null) {
       map['freeze_reminder'] = Variable<bool>(freezeReminder);
     }
@@ -6982,6 +7013,9 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
 
   CoffeeLotsCompanion toCompanion(bool nullToAbsent) {
     return CoffeeLotsCompanion(
+      purchaseRequestHash: purchaseRequestHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(purchaseRequestHash),
       freezeReminder: freezeReminder == null && nullToAbsent
           ? const Value.absent()
           : Value(freezeReminder),
@@ -7028,6 +7062,9 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return CoffeeLot(
+      purchaseRequestHash: serializer.fromJson<String?>(
+        json['purchaseRequestHash'],
+      ),
       freezeReminder: serializer.fromJson<bool?>(json['freezeReminder']),
       separatePurchase: serializer.fromJson<bool?>(json['separatePurchase']),
       purchasePriceCents: serializer.fromJson<int?>(json['purchasePriceCents']),
@@ -7049,6 +7086,7 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'purchaseRequestHash': serializer.toJson<String?>(purchaseRequestHash),
       'freezeReminder': serializer.toJson<bool?>(freezeReminder),
       'separatePurchase': serializer.toJson<bool?>(separatePurchase),
       'purchasePriceCents': serializer.toJson<int?>(purchasePriceCents),
@@ -7068,6 +7106,7 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   }
 
   CoffeeLot copyWith({
+    Value<String?> purchaseRequestHash = const Value.absent(),
     Value<bool?> freezeReminder = const Value.absent(),
     Value<bool?> separatePurchase = const Value.absent(),
     Value<int?> purchasePriceCents = const Value.absent(),
@@ -7084,6 +7123,9 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
     int? updatedAtMs,
     Value<int?> archivedAtMs = const Value.absent(),
   }) => CoffeeLot(
+    purchaseRequestHash: purchaseRequestHash.present
+        ? purchaseRequestHash.value
+        : this.purchaseRequestHash,
     freezeReminder: freezeReminder.present
         ? freezeReminder.value
         : this.freezeReminder,
@@ -7114,6 +7156,9 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   );
   CoffeeLot copyWithCompanion(CoffeeLotsCompanion data) {
     return CoffeeLot(
+      purchaseRequestHash: data.purchaseRequestHash.present
+          ? data.purchaseRequestHash.value
+          : this.purchaseRequestHash,
       freezeReminder: data.freezeReminder.present
           ? data.freezeReminder.value
           : this.freezeReminder,
@@ -7159,6 +7204,7 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   @override
   String toString() {
     return (StringBuffer('CoffeeLot(')
+          ..write('purchaseRequestHash: $purchaseRequestHash, ')
           ..write('freezeReminder: $freezeReminder, ')
           ..write('separatePurchase: $separatePurchase, ')
           ..write('purchasePriceCents: $purchasePriceCents, ')
@@ -7180,6 +7226,7 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
 
   @override
   int get hashCode => Object.hash(
+    purchaseRequestHash,
     freezeReminder,
     separatePurchase,
     purchasePriceCents,
@@ -7200,6 +7247,7 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is CoffeeLot &&
+          other.purchaseRequestHash == this.purchaseRequestHash &&
           other.freezeReminder == this.freezeReminder &&
           other.separatePurchase == this.separatePurchase &&
           other.purchasePriceCents == this.purchasePriceCents &&
@@ -7218,6 +7266,7 @@ class CoffeeLot extends DataClass implements Insertable<CoffeeLot> {
 }
 
 class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
+  final Value<String?> purchaseRequestHash;
   final Value<bool?> freezeReminder;
   final Value<bool?> separatePurchase;
   final Value<int?> purchasePriceCents;
@@ -7235,6 +7284,7 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
   final Value<int?> archivedAtMs;
   final Value<int> rowid;
   const CoffeeLotsCompanion({
+    this.purchaseRequestHash = const Value.absent(),
     this.freezeReminder = const Value.absent(),
     this.separatePurchase = const Value.absent(),
     this.purchasePriceCents = const Value.absent(),
@@ -7253,6 +7303,7 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
     this.rowid = const Value.absent(),
   });
   CoffeeLotsCompanion.insert({
+    this.purchaseRequestHash = const Value.absent(),
     this.freezeReminder = const Value.absent(),
     this.separatePurchase = const Value.absent(),
     this.purchasePriceCents = const Value.absent(),
@@ -7274,6 +7325,7 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
        createdAtMs = Value(createdAtMs),
        updatedAtMs = Value(updatedAtMs);
   static Insertable<CoffeeLot> custom({
+    Expression<String>? purchaseRequestHash,
     Expression<bool>? freezeReminder,
     Expression<bool>? separatePurchase,
     Expression<int>? purchasePriceCents,
@@ -7292,6 +7344,8 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (purchaseRequestHash != null)
+        'purchase_request_hash': purchaseRequestHash,
       if (freezeReminder != null) 'freeze_reminder': freezeReminder,
       if (separatePurchase != null) 'separate_purchase': separatePurchase,
       if (purchasePriceCents != null)
@@ -7313,6 +7367,7 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
   }
 
   CoffeeLotsCompanion copyWith({
+    Value<String?>? purchaseRequestHash,
     Value<bool?>? freezeReminder,
     Value<bool?>? separatePurchase,
     Value<int?>? purchasePriceCents,
@@ -7331,6 +7386,7 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
     Value<int>? rowid,
   }) {
     return CoffeeLotsCompanion(
+      purchaseRequestHash: purchaseRequestHash ?? this.purchaseRequestHash,
       freezeReminder: freezeReminder ?? this.freezeReminder,
       separatePurchase: separatePurchase ?? this.separatePurchase,
       purchasePriceCents: purchasePriceCents ?? this.purchasePriceCents,
@@ -7353,6 +7409,11 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (purchaseRequestHash.present) {
+      map['purchase_request_hash'] = Variable<String>(
+        purchaseRequestHash.value,
+      );
+    }
     if (freezeReminder.present) {
       map['freeze_reminder'] = Variable<bool>(freezeReminder.value);
     }
@@ -7407,6 +7468,7 @@ class CoffeeLotsCompanion extends UpdateCompanion<CoffeeLot> {
   @override
   String toString() {
     return (StringBuffer('CoffeeLotsCompanion(')
+          ..write('purchaseRequestHash: $purchaseRequestHash, ')
           ..write('freezeReminder: $freezeReminder, ')
           ..write('separatePurchase: $separatePurchase, ')
           ..write('purchasePriceCents: $purchasePriceCents, ')
@@ -24858,6 +24920,7 @@ typedef $$CoffeeComponentsTableProcessedTableManager =
       PrefetchHooks Function({bool coffeeId})
     >;
 typedef $$CoffeeLotsTableCreateCompanionBuilder = CoffeeLotsCompanion Function({
+  Value<String?> purchaseRequestHash,
   Value<bool?> freezeReminder,
   Value<bool?> separatePurchase,
   Value<int?> purchasePriceCents,
@@ -24876,6 +24939,7 @@ typedef $$CoffeeLotsTableCreateCompanionBuilder = CoffeeLotsCompanion Function({
   Value<int> rowid,
 });
 typedef $$CoffeeLotsTableUpdateCompanionBuilder = CoffeeLotsCompanion Function({
+  Value<String?> purchaseRequestHash,
   Value<bool?> freezeReminder,
   Value<bool?> separatePurchase,
   Value<int?> purchasePriceCents,
@@ -25003,6 +25067,11 @@ class $$CoffeeLotsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get purchaseRequestHash => $composableBuilder(
+    column: $table.purchaseRequestHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<bool> get freezeReminder => $composableBuilder(
     column: $table.freezeReminder,
     builder: (column) => ColumnFilters(column),
@@ -25206,6 +25275,11 @@ class $$CoffeeLotsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get purchaseRequestHash => $composableBuilder(
+    column: $table.purchaseRequestHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get freezeReminder => $composableBuilder(
     column: $table.freezeReminder,
     builder: (column) => ColumnOrderings(column),
@@ -25309,6 +25383,11 @@ class $$CoffeeLotsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get purchaseRequestHash => $composableBuilder(
+    column: $table.purchaseRequestHash,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get freezeReminder => $composableBuilder(
     column: $table.freezeReminder,
     builder: (column) => column,
@@ -25533,6 +25612,7 @@ class $$CoffeeLotsTableTableManager
               $$CoffeeLotsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<String?> purchaseRequestHash = const Value.absent(),
                 Value<bool?> freezeReminder = const Value.absent(),
                 Value<bool?> separatePurchase = const Value.absent(),
                 Value<int?> purchasePriceCents = const Value.absent(),
@@ -25550,6 +25630,7 @@ class $$CoffeeLotsTableTableManager
                 Value<int?> archivedAtMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CoffeeLotsCompanion(
+                purchaseRequestHash: purchaseRequestHash,
                 freezeReminder: freezeReminder,
                 separatePurchase: separatePurchase,
                 purchasePriceCents: purchasePriceCents,
@@ -25569,6 +25650,7 @@ class $$CoffeeLotsTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<String?> purchaseRequestHash = const Value.absent(),
                 Value<bool?> freezeReminder = const Value.absent(),
                 Value<bool?> separatePurchase = const Value.absent(),
                 Value<int?> purchasePriceCents = const Value.absent(),
@@ -25586,6 +25668,7 @@ class $$CoffeeLotsTableTableManager
                 Value<int?> archivedAtMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CoffeeLotsCompanion.insert(
+                purchaseRequestHash: purchaseRequestHash,
                 freezeReminder: freezeReminder,
                 separatePurchase: separatePurchase,
                 purchasePriceCents: purchasePriceCents,

@@ -3,6 +3,7 @@ import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/open_cupping_message.dart';
 import 'package:holybeans/ui/beans/share_bean_flow.dart';
 import 'package:holybeans/ui/labels/label_print_flow.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
@@ -110,6 +111,10 @@ class BeanMenu extends StatelessWidget {
       );
       await actions.read.photos?.deleteBestEffort(files);
       actions.navigation.message(s.beanDeleted);
+    } on OpenCuppingException catch (error) {
+      if (context.mounted) {
+        actions.navigation.message(openCuppingMessage(context, error));
+      }
     } on CoffeeHasBrewsException {
       actions.navigation.message(s.deleteBeanHasBrews);
     } catch (error, stack) {

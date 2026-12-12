@@ -370,7 +370,7 @@ class CuppingCupSetup extends StatelessWidget {
             if (identifying) ...[
               const SizedBox(height: 12),
               Text(
-                '${s.rating}: ${c.notEvaluated[0] ? s.cuppingNotEvaluated : "${n.format(c.rating)} / 10"}',
+                '${s.rating}: ${c.notEvaluated[0] || c.rating == null ? s.cuppingNotEvaluated : "${n.format(c.rating)} / 10"}',
               ),
               if (c.notes.isNotEmpty) ...[
                 const SizedBox(height: 8),

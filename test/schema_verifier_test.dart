@@ -19,6 +19,27 @@ void main() {
   });
 
   test(
+    'schema 43 removes only deleted cafe imports and their payloads',
+    () async {
+      final old = await verifier.schemaAt(43);
+      old.rawDatabase.execute('''
+      INSERT INTO import_records (id,source,kind,external_id,fingerprint,local_entity,local_id,imported_at_ms)
+      VALUES ('old','beanstats','drink','deleted','f','cafeDrink','gone',1),
+             ('kept','beanstats','other','other','f',NULL,NULL,1);
+      INSERT INTO legacy_payloads (import_record_id,raw_json) VALUES ('old','{}'), ('kept','{}');
+    ''');
+      final db = AppDatabase.forTesting(old.newConnection());
+      addTearDown(db.close);
+      await verifier.migrateAndValidate(db, AppDatabase.currentSchema);
+      expect((await db.select(db.importRecords).getSingle()).id, 'kept');
+      expect(
+        (await db.select(db.legacyPayloads).getSingle()).importRecordId,
+        'kept',
+      );
+    },
+  );
+
+  test(
     'schema 41 keeps historical allocations and signed balances intact',
     () async {
       final old = await verifier.schemaAt(41);
@@ -80,6 +101,7 @@ void main() {
     40,
     41,
     42,
+    43,
   ]) {
     test(
       'dumped schema $from migrates to exactly the current schema',

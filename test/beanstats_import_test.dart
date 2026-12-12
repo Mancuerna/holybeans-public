@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:holybeans/data/repositories/cafe_repository.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/services/beanstats_backup.dart';
+import 'package:holybeans/data/services/journal_backup.dart';
 import 'package:holybeans/domain/beanconqueror/bq_import_plan.dart';
 
 import 'helpers/test_database.dart';
@@ -21,6 +23,44 @@ void main() {
       ..writeAsStringSync(jsonEncode(data));
     return BeanstatsBackup.read((file, dir, journal, date));
   }
+
+  test(
+    'deleting a visit removes its payload and permits a single reimport',
+    () async {
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      final repo = JournalRepository(db);
+      final backup = JournalBackup(db);
+      final input = {
+        'metadata': metadata,
+        'cafeBrews': [
+          {
+            'uuid': 'drink1',
+            'cafeName': 'Shop',
+            'coffeeStyle': 'V60',
+            'notes': 'UNIQUE-NOTE-123',
+            'timestamp': '2026-01-01',
+          },
+        ],
+      };
+      Future<BeanstatsBackup> plan() async =>
+          read(input, await repo.beanstats.beanconquerorJournal());
+      await repo.beanstats.importBeanconqueror((await plan()).plan);
+      final old = jsonDecode(await backup.exportJson()) as Map<String, dynamic>;
+      (old['data'] as Map<String, dynamic>)['cafeDrinks'] = <Object>[];
+      final cafes = CafeRepository(db);
+      await cafes.delete((await cafes.read()).drinks.single.id);
+      expect(await backup.exportJson(), isNot(contains('UNIQUE-NOTE-123')));
+      expect((await plan()).plan.cafeDrinks, hasLength(1));
+      await backup.restoreJson(jsonEncode(old));
+      expect(await backup.exportJson(), isNot(contains('UNIQUE-NOTE-123')));
+      final retry = await plan();
+      expect(retry.plan.cafeDrinks, hasLength(1));
+      await repo.beanstats.importBeanconqueror(retry.plan);
+      expect((await plan()).plan.cafeDrinks, isEmpty);
+      expect((await cafes.read()).drinks, hasLength(1));
+    },
+  );
 
   test(
     'rejects brew-only exports, invalid collections and duplicate identifiers',

@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:holybeans/domain/fingerprint.dart';
 
+enum SafetyCopyResult { saved, equivalent, empty, failed, unavailable }
+
 /// How many automatic copies stay inside the app, newest first.
 const autoBackupsKept = 7;
 
@@ -83,10 +85,13 @@ bool autoBackupNeeded({
   if (entries.isEmpty) return true;
   final latest = entries.first;
   if (latest.fingerprint == fingerprint) return false;
-  if (force) return true;
   final since = now.toUtc().difference(latest.savedAt);
-  // A copy dated in the future means the clock changed: do not wait for it.
-  return since.isNegative || since >= autoBackupInterval;
+  // After a clock rollback the most recent write may sort last. A changed
+  // journal is due immediately, but do not keep copying the same snapshot.
+  if (since.isNegative) {
+    return !entries.any((entry) => entry.fingerprint == fingerprint);
+  }
+  return force || since >= autoBackupInterval;
 }
 
 /// Older copies beyond the newest [keep], to delete after a new one.
@@ -137,7 +142,7 @@ bool folderBackupDue({
 }
 
 /// A short, stable `fingerprint` of a backup's journal, and whether it is
-/// `empty` (neither coffees nor brews). The fingerprint ignores when the
+/// `empty` (no journal entries or catalogs). The fingerprint ignores when the
 /// backup was exported and when the last backup was made, so two exports of
 /// the same journal match.
 ({String fingerprint, bool empty}) journalDigest(String backupSource) {
@@ -155,13 +160,16 @@ bool folderBackupDue({
       if (row is Map<String, dynamic>) row['lastBackupAtMs'] = null;
     }
   }
-  final coffees = data['coffees'];
-  final brews = data['brews'];
+  // Device preferences alone do not constitute a journal.
+  final hasRecords = data.entries.any(
+    (entry) =>
+        entry.key != 'preferences' &&
+        entry.value is List &&
+        (entry.value as List).isNotEmpty,
+  );
   return (
     fingerprint: fingerprintHex(fnv1a64(utf8.encode(jsonEncode(data)))),
-    empty:
-        (coffees is! List || coffees.isEmpty) &&
-        (brews is! List || brews.isEmpty),
+    empty: !hasRecords,
   );
 }
 

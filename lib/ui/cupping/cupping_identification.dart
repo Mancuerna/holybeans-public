@@ -19,7 +19,7 @@ class CuppingIdentification extends StatelessWidget {
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 8),
-        Text(s.cuppingIdentifyHint),
+        Text(model.draft.blind ? s.cuppingIdentifyHint : s.cuppingRepairHint),
         const SizedBox(height: 12),
         for (var i = 0; i < model.draft.cups.length; i++)
           CuppingCupSetup(model: model, index: i, identifying: true),

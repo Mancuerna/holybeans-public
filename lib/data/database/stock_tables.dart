@@ -25,3 +25,17 @@ class StockAdjustments extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+extension StockMigration on AppDatabase {
+  /// Only a single historical lot can inherit the exact purchase amount.
+  /// The original coffee value remains the basis for unattributed older brews.
+  Future<void> backfillBagPrices() => customStatement('''
+    UPDATE coffee_lots SET purchase_price_cents = (
+      SELECT paid_price_cents FROM coffees WHERE coffees.id = coffee_lots.coffee_id
+    ) WHERE coffee_id IN (
+      SELECT coffee_id FROM coffee_lots GROUP BY coffee_id HAVING COUNT(*) = 1
+    ) AND EXISTS (
+      SELECT 1 FROM coffees WHERE coffees.id = coffee_lots.coffee_id AND paid_price_cents >= 0
+    )
+  ''');
+}

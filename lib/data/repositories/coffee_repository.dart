@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/catalog_validation.dart';
@@ -58,6 +61,7 @@ class CoffeeRepository with _CoffeeBagWriter, CoffeeCommands {
       if (coffee == null) {
         throw StateError('Coffee not found');
       }
+      await _checkCuppingReference('coffeeId', id);
       final brew =
           await (database.select(database.brews)
                 ..where((row) => row.coffeeId.equals(id))

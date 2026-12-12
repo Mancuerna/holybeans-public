@@ -175,6 +175,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      await seed();
       final d =
           CuppingDraft(
               cups: [
@@ -230,6 +231,48 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+
+  testWidgets(
+    'an orphaned tasting can be reassigned with its scores and notes',
+    (tester) async {
+      await seed();
+      final d =
+          CuppingDraft(
+              cups: [
+                for (final (bean, bag) in [('removed', 'old'), (coffee, lot)])
+                  CuppingCupDraft(coffeeId: bean, lotId: bag)
+                    ..rating = 8
+                    ..scores = [1, 2, 3, 4, 5]
+                    ..notes = 'Preserve $bean',
+              ],
+            )
+            ..startedAtMs = 1000
+            ..brokenAtMs = 241000
+            ..tastingAtMs = 721000
+            ..phase = CuppingPhase.tasting;
+      final row = await session(d);
+      await tester.pumpWidget(app(CuppingPage(repository: r, session: row)));
+      await tester.pumpAndSettle();
+      expect(find.text('Preserve removed'), findsOneWidget);
+      final resume = find.byKey(const ValueKey('cupping-resume-scoring'));
+      expect(tester.widget<FilledButton>(resume).onPressed, isNull);
+      await tester.tap(find.byKey(const ValueKey('cupping-coffee-0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('coffee-choice-$coffee')));
+      await tester.pumpAndSettle();
+      await tester.tap(resume);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('cupping-finish')));
+      await tester.pumpAndSettle();
+      final brews = await r.allBrews();
+      expect(brews, hasLength(2));
+      final repaired = brews.singleWhere((b) => b.notes == 'Preserve removed');
+      expect(repaired.coffeeId, coffee);
+      expect(repaired.rating, 8);
+      expect(repaired.aftertaste, 5);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets('marking the final score enables finish and commits every cup', (
     tester,

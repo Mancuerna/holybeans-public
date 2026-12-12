@@ -191,7 +191,9 @@ class _CuppingPageState extends State<CuppingPage> with WidgetsBindingObserver {
                       if (!model.completed && model.draft.startedAtMs != null)
                         _ElapsedTime(model: model, showPause: scores),
                       Expanded(
-                        child: identifying
+                        child:
+                            identifying ||
+                                (scores && model.repairingAssignments)
                             ? CuppingIdentification(model: model)
                             : scores
                             ? CuppingScores(model: model)
@@ -526,7 +528,15 @@ class _CuppingActions extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: scores
-            ? model.draft.blind && !model.draft.revealed
+            ? model.repairingAssignments
+                  ? FilledButton(
+                      key: const ValueKey('cupping-resume-scoring'),
+                      onPressed: !model.busy && model.assignmentsValid
+                          ? model.resumeScoring
+                          : null,
+                      child: Text(s.cuppingReviewScores),
+                    )
+                  : model.draft.blind && !model.draft.revealed
                   ? FilledButton(
                       key: const ValueKey('cupping-identify'),
                       onPressed: model.draft.canReveal && !model.busy

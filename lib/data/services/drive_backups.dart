@@ -1,14 +1,11 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:typed_data';
 
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/services/atomic_json_file.dart';
 import 'package:holybeans/data/services/drive_sync_payload.dart';
 import 'package:holybeans/data/services/drive_sync_remote.dart';
 import 'package:holybeans/data/services/journal_backup.dart';
-import 'package:holybeans/data/services/journal_lock.dart';
 import 'package:holybeans/data/services/journal_restore.dart';
 import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/domain/drive_sync.dart';
@@ -65,18 +62,7 @@ class DriveBackups {
   DateTime? lastBackupAt;
 
   Future<DriveSyncPayload> _captureWithPhotos() async {
-    // Release the database transaction before validation, hashing, compression
-    // or any network I/O. A missing/deleted photo fails the copy, never a save.
-    final (source, files) = await JournalLock.withJournalLock(photos, () async {
-      final source = await backup.exportJsonInBackground();
-      // Read only photos named by this immutable source, after releasing the
-      // database. Unrelated and historical photos never delay a journal save.
-      final files = <String, Uint8List>{};
-      for (final name in await _photoNames(source)) {
-        files[name] = await photos.file(name).readAsBytes();
-      }
-      return (source, files);
-    });
+    final (source, files) = await backup.captureWithPhotos(photos);
     return DriveSyncPayload.prepare(source, files, includePreferences: true);
   }
 
@@ -261,14 +247,3 @@ class DriveBackups {
 
 Future<String> _restoreSource(DriveSyncPayload payload, String local) =>
     Isolate.run(() => payload.withLocalPreferences(local));
-
-Future<Set<String>> _photoNames(String source) => Isolate.run(() {
-  final data =
-      (jsonDecode(source) as Map<String, dynamic>)['data']
-          as Map<String, dynamic>;
-  return {
-    for (final collection in ['coffeePhotos', 'brewPhotos', 'cafeDrinkPhotos'])
-      for (final row in (data[collection] as List<dynamic>?) ?? const [])
-        (row as Map<String, dynamic>)['fileName'] as String,
-  };
-});

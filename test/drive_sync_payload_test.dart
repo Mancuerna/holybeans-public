@@ -129,7 +129,14 @@ void main() {
       await photos.file(name).writeAsBytes([4, 5, 6]);
       expect((await adapter.capture()).hash, isNot(withPhoto.hash));
       await photos.delete(name);
-      await expectLater(adapter.capture(), throwsFormatException);
+      await expectLater(
+        adapter.capture(),
+        throwsA(isA<PathNotFoundException>()),
+      );
+      expect(
+        () => DriveSyncPayload.create(withPhoto.source, const {}),
+        throwsFormatException,
+      );
     },
   );
 

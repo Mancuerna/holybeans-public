@@ -1,8 +1,8 @@
 # Data and compatibility
 
 HolyBeans stores its journal in SQLite through Drift. Photos are stored as files
-and included in exported ZIP backups. The current database schema is **43** and
-the current backup format is **41**. Historical database migrations from schema
+and included in exported ZIP backups. The current database schema is **44** and
+the current backup format is **42**. Historical database migrations from schema
 19 and backup readers from version 5 must remain compatible.
 
 `lib/data/database/` defines tables and migrations. `drift_schemas/` contains
@@ -12,14 +12,21 @@ relationships between coffees, brews, inventory and related records.
 
 `lib/data/services/journal_backup/` and `journal_backup.dart` handle backup
 collections, validation and restoration. Restoring a backup replaces the local
-journal after confirmation. The BeanConqueror and Beanstats importers add records
+journal after confirmation. Before a local restore, HolyBeans verifies an
+automatic copy of the current journal when automatic storage is available.
+A failed check requires separate confirmation. Automatic copies include
+cafe visits, cuppings and catalogs even without home brews. They reuse photos
+that remain on the device. Full ZIP exports fail if a referenced file disappears
+during capture. The BeanConqueror and Beanstats importers add records
 to the journal. Both preview additions, detect repeat imports and preserve local edits.
 
 For Beanstats, select a backup JSON with backup version 1.0. Embedded photos
 are included. A coffee or home brew carrying the external ID of a previous
 BeanConqueror import links to the existing journal entry. Recipe steps are
 included in method notes. On subsequent imports, local bag and freezer
-balances are retained.
+balances are retained. Deleting a cafe visit clears its import mapping and
+original payload so the same visit can be imported again. Migration and
+restore also clean up mappings left by previously deleted visits.
 
 The optional freezing reminder belongs to its lot. Existing lots start with reminders off. Backups preserve the choice and the phone rebuilds future notifications from the restored journal.
 
@@ -29,7 +36,13 @@ lot inherits its coffee's exact price. Multiple historical lots retain the
 shared amount on the coffee and use their combined purchased weight for
 estimates. Adding a bag excludes its weight from the historical price
 calculation. Existing lot IDs, signed balances, frozen portions and adjustments
-survive upgrades and restores.
+survive upgrades and restores. New purchases store a hash of the original
+request, including the initial frozen weight and date. A retry must match
+that request. Historical purchases have no hash, so their identifiers cannot
+be reused to submit purchases.
+
+Open cuppings protect their coffees and bags from deletion. When an older
+draft refers to missing stock, the user can reassign cups and keep the scores.
 
 Buying another bag of an archived coffee reactivates the coffee. Previously
 archived brews retain their archive dates and can be restored individually.

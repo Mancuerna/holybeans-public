@@ -70,7 +70,7 @@ class BackupCoordinator {
 
   StreamSubscription<DateTime?>? _lastBackupSubscription;
   StreamSubscription<Object?>? _changes;
-  Future<void>? _checking;
+  Future<SafetyCopyResult?>? _checking;
   Future<void> _folderWork = Future.value();
 
   Future<T> _withFolder<T>(Future<T> Function() action) {
@@ -131,42 +131,69 @@ class BackupCoordinator {
     }
   }
 
-  /// Fingerprints a changed journal and saves an automatic copy when one is
-  /// due. [force] skips the daily interval, as before a restore.
-  Future<void> check({bool force = false}) {
-    if (services == null) return Future.value();
+  Future<void> check({bool force = false}) async {
+    await _schedule(force);
+  }
+
+  /// A forced check always follows any ongoing export and verifies the copy
+  /// before allowing the UI to promise an undo.
+  Future<SafetyCopyResult> beforeRestore() async =>
+      await _schedule(true) ?? SafetyCopyResult.failed;
+
+  Future<SafetyCopyResult?> _schedule(bool force) {
+    if (services == null) return Future.value(SafetyCopyResult.unavailable);
     final running = _checking;
     if (running != null) {
-      return force ? running.then((_) => check(force: true)) : running;
+      return force ? running.then((_) => _schedule(true)) : running;
     }
     return _checking = _check(force).whenComplete(() => _checking = null);
   }
 
-  Future<void> _check(bool force) async {
+  Future<SafetyCopyResult?> _check(bool force) async {
     await _ready;
-    if (!_dirty && !force && state.journalFingerprint != null) return;
+    final fingerprint = state.journalFingerprint;
+    // An unchanged fingerprint can still be waiting for the daily interval.
+    if (!_dirty &&
+        !force &&
+        fingerprint != null &&
+        !autoBackupNeeded(
+          entries: autoEntries,
+          fingerprint: fingerprint,
+          journalEmpty: state.journalEmpty,
+          now: _clock(),
+        )) {
+      return null;
+    }
     try {
       _dirty = false;
       final snapshot = await JournalSnapshot.take(backup);
       state = state.withJournal(snapshot.fingerprint, empty: snapshot.empty);
       await services!.state.save(state);
-      await services!.autoBackups.saveIfNeeded(
+      final copies = services!.autoBackups;
+      final saved = await copies.saveIfNeeded(
         snapshot,
         now: _clock(),
         force: force,
       );
-      autoEntries = await services!.autoBackups.list();
+      autoEntries = await copies.list();
       _notify();
+      if (!force) return null;
+      if (snapshot.empty) return SafetyCopyResult.empty;
+      final entry =
+          saved ??
+          autoEntries.firstWhere(
+            (copy) => copy.fingerprint == snapshot.fingerprint,
+          );
+      await copies.verify(entry, snapshot.fingerprint);
+      return saved == null
+          ? SafetyCopyResult.equivalent
+          : SafetyCopyResult.saved;
     } catch (error, stack) {
       reportError(error, stack);
       _dirty = true;
-      if (force) rethrow;
+      return SafetyCopyResult.failed;
     }
   }
-
-  /// Saves the journal as it is now before a restore replaces it, so the
-  /// restore can be undone from the automatic copies.
-  Future<void> beforeRestore() => check(force: true);
 
   // Monthly reminder, for journals without a chosen folder.
 
@@ -263,10 +290,14 @@ class BackupCoordinator {
     savingToFolder = true;
     _notify();
     try {
+      final previous = state.journalFingerprint;
       final (snapshot, pictures) = await JournalSnapshot.takeWithPhotos(
         backup,
         photos,
       );
+      if (state.journalFingerprint == previous) {
+        state = state.withJournal(snapshot.fingerprint, empty: snapshot.empty);
+      }
       final source = snapshot.source;
       final bytes = await Isolate.run(
         () => JournalBackup.encodeArchive(source, pictures),

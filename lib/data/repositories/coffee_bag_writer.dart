@@ -28,6 +28,25 @@ mixin _CoffeeBagWriter {
     );
   }
 
+  Future<void> _checkCuppingReference(String key, String id) async {
+    final session = await database
+        .customSelect(
+          '''
+      SELECT s.name, s.created_at_ms FROM cupping_sessions AS s, json_tree(s.draft_json) AS j
+      WHERE s.completed_at_ms IS NULL AND j.key = ? AND j.value = ?
+      ORDER BY s.created_at_ms DESC LIMIT 1
+    ''',
+          variables: [Variable.withString(key), Variable.withString(id)],
+        )
+        .getSingleOrNull();
+    if (session != null) {
+      throw OpenCuppingException(
+        session.read<String>('name'),
+        session.read<int>('created_at_ms'),
+      );
+    }
+  }
+
   /// An accidental additional purchase may be removed until it has dependants.
   Future<void> deleteUnusedBag(CoffeeLot expected) =>
       database.transaction(() async {
@@ -38,16 +57,15 @@ mixin _CoffeeBagWriter {
             (await _records.coffee(current.coffeeId))?.archivedAtMs != null) {
           throw StateError('Bag has changed');
         }
+        await _checkCuppingReference('lotId', current.id);
         final used = await database.customSelect(
-          """
+          '''
       SELECT 1 FROM brews WHERE lot_id = ?
       UNION ALL SELECT 1 FROM stock_adjustments WHERE lot_id = ? OR blend_lot_id = ?
       UNION ALL SELECT 1 FROM frozen_portions WHERE lot_id = ?
-      UNION ALL SELECT 1 FROM cupping_sessions AS s, json_tree(s.draft_json) AS j
-        WHERE j.key = 'lotId' AND j.value = ?
       LIMIT 1
-    """,
-          variables: List.filled(5, Variable.withString(current.id)),
+    ''',
+          variables: List.filled(4, Variable.withString(current.id)),
         ).getSingleOrNull();
         if (used != null) throw StateError('Bag has dependent entries');
         await (database.delete(
@@ -90,6 +108,32 @@ mixin _CoffeeBagWriter {
         owner.mixedAtMs != null) {
       throw StateError('Coffee is unavailable for purchases');
     }
+    // Compare the original request before any reactivation or stock change.
+    // Later edits and thaws cannot reconstruct the initial freezing decision.
+    String? requestHash;
+    if (previous == null) {
+      final request = jsonEncode([
+        coffeeId,
+        roastDate,
+        purchaseDate,
+        grams,
+        priceCents,
+        freezeReminder == true,
+        reactivate,
+        freezeGrams,
+        frozenDate,
+      ]);
+      requestHash = sha256.convert(utf8.encode(request)).toString();
+      final already = await _records.coffeeLot(requestId);
+      if (already != null) {
+        if (already.coffeeId == coffeeId &&
+            already.separatePurchase == true &&
+            already.purchaseRequestHash == requestHash) {
+          return already.id;
+        }
+        throw StateError('Conflicting purchase');
+      }
+    }
     if (owner.archivedAtMs != null) {
       // Earlier brews remain individually archived when a new purchase
       // starts a fresh period of activity for this coffee.
@@ -104,24 +148,12 @@ mixin _CoffeeBagWriter {
     }
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
     if (previous == null) {
-      final already = await _records.coffeeLot(requestId);
-      if (already != null) {
-        if (already.coffeeId == coffeeId &&
-            already.separatePurchase == true &&
-            already.initialGrams == grams &&
-            already.purchasePriceCents == priceCents &&
-            (already.freezeReminder == true) == (freezeReminder == true) &&
-            already.purchaseDate == purchaseDate &&
-            already.roastDate == roastDate) {
-          return already.id;
-        }
-        throw StateError('Conflicting purchase');
-      }
       await database
           .into(database.coffeeLots)
           .insert(
             CoffeeLot(
               id: requestId,
+              purchaseRequestHash: requestHash,
               coffeeId: coffeeId,
               separatePurchase: true,
               freezeReminder: freezeReminder,

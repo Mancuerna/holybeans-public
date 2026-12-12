@@ -15,10 +15,11 @@ class DrivePayloadFixture {
   final JournalBackup backup;
   final PhotoStore photos;
   final DriveSyncPayloadStore payloads;
-  Future<DriveSyncPayload> capture() async => DriveSyncPayload.prepare(
-    await backup.exportJson(),
-    await backup.referencedPhotos(photos),
-  );
+  Future<DriveSyncPayload> capture() async {
+    final (source, files) = await backup.captureWithPhotos(photos);
+    return DriveSyncPayload.prepare(source, files);
+  }
+
   Future<String> currentHash() async => (await capture()).hash;
   Future<String> stage(String id) async {
     final payload = await capture();
