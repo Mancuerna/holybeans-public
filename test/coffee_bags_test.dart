@@ -43,6 +43,40 @@ void main() {
         priceCents: cents,
       );
 
+  test(
+    'purchase retries check the original freeze even after thaw and restore',
+    () async {
+      Future<String> save(double? grams, [String date = '2026-01-01']) =>
+          repo.coffees.saveBag(
+            coffee,
+            requestId: 'retry',
+            roastDate: null,
+            purchaseDate: null,
+            grams: 250,
+            priceCents: 1000,
+            freezeGrams: grams,
+            frozenDate: grams == null ? null : date,
+          );
+      final lot = await save(50);
+      expect(await save(50), lot);
+      await expectLater(save(125), throwsStateError);
+      await expectLater(save(null), throwsStateError);
+      await expectLater(save(50, '2026-01-02'), throwsStateError);
+      expect((await repo.frozenPortionsForLot(lot)).single.remainingGrams, 50);
+      expect((await repo.coffeeLot(lot))!.remainingGrams, 200);
+      await repo.thawCoffee(
+        (await repo.frozenPortionsForLot(lot)).single.id,
+        20,
+      );
+      final backup = JournalBackup(db);
+      await backup.restoreJson(await backup.exportJson());
+      expect(await save(50), lot);
+      await expectLater(save(30), throwsStateError);
+      expect((await repo.frozenPortionsForLot(lot)).single.remainingGrams, 30);
+      expect((await repo.coffeeLot(lot))!.remainingGrams, 220);
+    },
+  );
+
   test('repurchase leaves old brews independently archived and returns doses to their original bag', () async {
     final brew = await repo.createBrew(
       coffeeId: coffee,
@@ -227,7 +261,7 @@ void main() {
     final session = await repo.createCuppingSession(draft);
     await expectLater(
       repo.coffees.deleteUnusedBag((await repo.coffeeLot(b))!),
-      throwsStateError,
+      throwsA(isA<OpenCuppingException>()),
     );
     final ids = await repo.finishCupping(session, draft);
     expect(await repo.finishCupping(session, draft), ids);

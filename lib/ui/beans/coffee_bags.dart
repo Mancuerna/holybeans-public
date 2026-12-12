@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/data/repositories/journal_inputs.dart';
 import 'package:holybeans/data/repositories/stock.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/beans/freeze_reminder_field.dart';
 import 'package:holybeans/ui/beans/freezer_widgets.dart';
+import 'package:holybeans/ui/beans/open_cupping_message.dart';
 import 'package:holybeans/ui/beans/share_bean_sheet.dart';
 import 'package:holybeans/ui/beans/stock_adjustment_form.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
@@ -144,6 +146,12 @@ class CoffeeBags extends StatelessWidget {
                               try {
                                 await actions.commands.mutations
                                     .deleteUnusedBag(lot);
+                              } on OpenCuppingException catch (error) {
+                                if (context.mounted) {
+                                  actions.navigation.message(
+                                    openCuppingMessage(context, error),
+                                  );
+                                }
                               } catch (e) {
                                 if (context.mounted) {
                                   showOperationError(context, e, s.bagInUse);

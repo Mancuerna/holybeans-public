@@ -19,6 +19,12 @@ class BrewCoffeeArchivedException implements Exception {
   const BrewCoffeeArchivedException();
 }
 
+class OpenCuppingException implements Exception {
+  const OpenCuppingException(this.name, this.createdAtMs);
+  final String name;
+  final int createdAtMs;
+}
+
 class CoffeeHasBrewsException implements Exception {
   const CoffeeHasBrewsException();
 }

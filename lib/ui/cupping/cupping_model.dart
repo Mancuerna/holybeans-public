@@ -56,18 +56,30 @@ class CuppingModel extends ChangeNotifier {
   bool get scoresLocked => completed || (draft.blind && draft.revealed);
   bool get clockPaused => draft.pausedAtMs != null;
   bool get canFinish => draft.ready && assignmentsValid;
-  bool get assignmentsValid => draft.cups.every(
-    (c) =>
-        coffees.any(
-          (coffee) => coffee.id == c.coffeeId && coffee.archivedAtMs == null,
-        ) &&
-        (lots
-                .where(
-                  (l) => l.coffeeId == c.coffeeId && l.archivedAtMs == null,
-                )
-                .isEmpty ||
-            c.lotId != null),
-  );
+  bool repairingAssignments = false;
+
+  bool get assignmentsValid => draft.cups.every((cup) {
+    if (!coffees.any((c) => c.id == cup.coffeeId && c.archivedAtMs == null)) {
+      return false;
+    }
+    final active = lots.where(
+      (lot) => lot.coffeeId == cup.coffeeId && lot.archivedAtMs == null,
+    );
+    if (cup.lotId == null) return active.isEmpty && cup.frozenPortionId == null;
+    return active.any((lot) => lot.id == cup.lotId) &&
+        (cup.frozenPortionId == null ||
+            portions.any(
+              (p) =>
+                  p.id == cup.frozenPortionId &&
+                  p.lotId == cup.lotId &&
+                  p.remainingGrams > 0,
+            ));
+  });
+
+  void resumeScoring() {
+    repairingAssignments = false;
+    _notify();
+  }
 
   void setBlind(bool value) {
     if (draft.phase != CuppingPhase.setup) return;
@@ -116,6 +128,11 @@ class CuppingModel extends ChangeNotifier {
     coffees = catalog.coffees..sort((a, b) => a.name.compareTo(b.name));
     lots = catalog.lots;
     portions = catalog.portions;
+    repairingAssignments =
+        !completed &&
+        !draft.blind &&
+        draft.startedAtMs != null &&
+        !assignmentsValid;
     grinders = catalog.grinders..sort((a, b) => a.name.compareTo(b.name));
     waters = catalog.waters..sort((a, b) => a.name.compareTo(b.name));
     if (completed) {

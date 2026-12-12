@@ -2311,6 +2311,15 @@
   "cuppingBlind": "Cata a ciegas",
   "cuppingBlindHint": "Valora las tazas A–F sin elegir cafés. Los identificarás al terminar la cata.",
   "cuppingBlindCup": "Taza {letter}",
+  "openCuppingDependency": "Termina o descarta la cata «{session}» antes de borrar este café o bolsa.",
+  "cuppingRepairHint": "Hay cafés o existencias que ya no están disponibles. Elige otros para continuar con tus notas y puntuaciones.",
+  "@openCuppingDependency": {
+    "placeholders": {
+      "session": {
+        "type": "String"
+      }
+    }
+  },
   "cuppingIdentify": "Identificar cafés",
   "cuppingRevealHint": "Confirma tus valoraciones antes de elegir los cafés. Las puntuaciones y notas quedan bloqueadas mientras asignas un café a cada taza. Podrás editar las puntuaciones después de guardar la cata.",
   "cuppingIdentifyHint": "Asigna un café de tu diario y sus existencias a cada letra. Puedes repetir café. Las valoraciones de la cata a ciegas están fijadas; el café se descuenta al finalizar.",

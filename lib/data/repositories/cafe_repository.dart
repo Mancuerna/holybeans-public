@@ -164,6 +164,10 @@ class CafeRepository {
     await (database.delete(
       database.cafeDrinks,
     )..where((r) => r.id.equals(id))).go();
+    await (database.delete(database.importRecords)..where(
+          (row) => row.localEntity.equals('cafeDrink') & row.localId.equals(id),
+        ))
+        .go();
     return photoRecords.unreferencedPhotos(files);
   });
 }

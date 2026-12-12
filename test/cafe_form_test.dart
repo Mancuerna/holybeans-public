@@ -8,11 +8,77 @@ import 'package:holybeans/domain/cafe_journal.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/cafes/cafe_drink_form.dart';
 import 'package:holybeans/ui/cafes/cafe_picker.dart';
+import 'package:holybeans/ui/core/form_exit_guard.dart';
 
 import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
 
 void main() {
+  testWidgets(
+    'moving a comma-separated region between fields counts as an edit',
+    (tester) async {
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CafeDrinkForm(
+            repository: CafeRepository(db),
+            data: const CafeJournalData(
+              [
+                Cafe(
+                  id: 'c',
+                  name: 'Cafe',
+                  city: 'Granada, Andalucía',
+                  country: 'España',
+                  createdAtMs: 0,
+                  updatedAtMs: 0,
+                ),
+              ],
+              [],
+              [],
+              [],
+            ),
+            existing: const CafeDrink(
+              id: 'd',
+              cafeId: 'c',
+              drinkType: 'V60',
+              currency: 'EUR',
+              drankAtMs: 1000,
+              createdAtMs: 0,
+              updatedAtMs: 0,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      bool changed() =>
+          tester.widget<FormExitGuard>(find.byType(FormExitGuard)).hasChanges();
+      expect(changed(), isFalse);
+      await tester.enterText(
+        find.byKey(const ValueKey('cafe-city')),
+        'Granada',
+      );
+      expect(changed(), isTrue);
+      await tester.enterText(
+        find.byKey(const ValueKey('cafe-country')),
+        'Andalucía, España',
+      );
+      expect(changed(), isTrue);
+      await tester.enterText(
+        find.byKey(const ValueKey('cafe-city')),
+        'Granada, Andalucía',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('cafe-country')),
+        'España',
+      );
+      expect(changed(), isFalse);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   for (final (region, language, displayed, input) in [
     (const Locale('en', 'GB'), const Locale('en'), '23/10/2026', '23/10/2026'),
     (const Locale('en', 'US'), const Locale('es'), '10/23/2026', '10/23/2026'),

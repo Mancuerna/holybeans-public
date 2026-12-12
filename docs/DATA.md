@@ -1,8 +1,8 @@
 # Data and compatibility
 
 HolyBeans stores its journal in SQLite through Drift. Photos are stored as files
-and included in exported ZIP backups. The current database schema is **43** and
-the current backup format is **41**. Historical database migrations from schema
+and included in exported ZIP backups. The current database schema is **44** and
+the current backup format is **42**. Historical database migrations from schema
 19 and backup readers from version 5 must remain compatible.
 
 `lib/data/database/` defines tables and migrations. `drift_schemas/` contains
@@ -29,7 +29,13 @@ lot inherits its coffee's exact price. Multiple historical lots retain the
 shared amount on the coffee and use their combined purchased weight for
 estimates. Adding a bag excludes its weight from the historical price
 calculation. Existing lot IDs, signed balances, frozen portions and adjustments
-survive upgrades and restores.
+survive upgrades and restores. New purchases store a hash of the original
+request, including the initial frozen weight and date. A retry must match
+that request. Historical purchases have no hash, so their identifiers cannot
+be reused to submit purchases.
+
+Open cuppings protect their coffees and bags from deletion. When an older
+draft refers to missing stock, the user can reassign cups and keep the scores.
 
 Buying another bag of an archived coffee reactivates the coffee. Previously
 archived brews retain their archive dates and can be restored individually.

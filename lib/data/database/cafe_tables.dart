@@ -67,3 +67,21 @@ class CafeDrinkPhotos extends Table {
   @override
   Set<Column> get primaryKey => {drinkId, position};
 }
+
+extension CafeImportRepair on AppDatabase {
+  /// Older releases deleted visits without removing the import mapping.
+  Future<void> removeOrphanCafeImports() async {
+    const orphanIds = '''
+      SELECT id FROM import_records
+      WHERE local_entity = 'cafeDrink' AND local_id IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM cafe_drinks WHERE id = import_records.local_id)
+    ''';
+    // Foreign key cascades are disabled during schema upgrades.
+    await customStatement(
+      'DELETE FROM legacy_payloads WHERE import_record_id IN ($orphanIds)',
+    );
+    await customStatement(
+      'DELETE FROM import_records WHERE id IN ($orphanIds)',
+    );
+  }
+}

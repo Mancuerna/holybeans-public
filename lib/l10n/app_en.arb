@@ -1521,6 +1521,8 @@
   "cuppingBlind": "Blind cupping",
   "cuppingBlindHint": "Rate cups A–F without choosing coffees. Identify them after tasting.",
   "cuppingBlindCup": "Cup {letter}",
+  "openCuppingDependency": "Finish or discard the cupping session “{session}” before deleting this coffee or bag.",
+  "cuppingRepairHint": "Some coffees or stock are no longer available. Choose replacements to continue with your notes and scores.",
   "cuppingIdentify": "Identify coffees",
   "cuppingRevealHint": "Confirm your ratings before choosing coffees. Scores and notes are locked while you match each cup to a coffee. You can edit the scores after saving the session.",
   "cuppingIdentifyHint": "Assign a coffee from your journal and its stock to each letter. You can repeat coffees. Blind tasting scores are fixed; coffee is deducted when you finish.",

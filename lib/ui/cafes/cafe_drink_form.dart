@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
@@ -41,8 +43,12 @@ class _CafeDrinkFormState extends State<CafeDrinkForm> {
   bool saving = false;
   TextEditingController field(String key) => fields[key]!;
   String text(String key) => field(key).text.trim();
-  String snapshot() =>
-      '${fields.values.map((c) => c.text).toList()}|${date.toIso8601String()}|${venue?.id}|${venue?.sourceKey}';
+  String snapshot() => jsonEncode([
+    for (final controller in fields.values) controller.text,
+    date.toIso8601String(),
+    venue?.id,
+    venue?.sourceKey,
+  ]);
   @override
   void initState() {
     super.initState();

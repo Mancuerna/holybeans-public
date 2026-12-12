@@ -38,6 +38,32 @@ void main() {
         ..tastingAtMs = 721000
         ..phase = CuppingPhase.tasting;
 
+  test('an open session protects its coffee and bag until discarded', () async {
+    final d = draft()..name = 'Morning';
+    final id = await r.createCuppingSession(d);
+    final blocked = throwsA(
+      isA<OpenCuppingException>().having((e) => e.name, 'session', 'Morning'),
+    );
+    await expectLater(r.deleteUnusedCoffee(coffee), blocked);
+    await r.cupping.validateCuppingSetup(d);
+    final extra = await r.coffees.saveBag(
+      coffee,
+      requestId: 'extra',
+      roastDate: null,
+      purchaseDate: null,
+      grams: 250,
+      priceCents: 500,
+    );
+    d.cups.first.lotId = extra;
+    await r.saveCuppingDraft(id, d);
+    final bag = (await r.coffeeLot(extra))!;
+    await expectLater(r.coffees.deleteUnusedBag(bag), blocked);
+    await r.discardCuppingDraft(id);
+    await r.coffees.deleteUnusedBag(bag);
+    await r.deleteUnusedCoffee(coffee);
+    expect(await r.coffee(coffee), isNull);
+  });
+
   test(
     'drafts persist without creating methods, brews or consuming stock',
     () async {

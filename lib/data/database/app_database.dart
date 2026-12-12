@@ -80,6 +80,8 @@ class CoffeeComponents extends Table {
 }
 
 class CoffeeLots extends Table {
+  /// Immutable identity of the original purchase, independent of later stock edits.
+  TextColumn get purchaseRequestHash => text().nullable()();
   BoolColumn get freezeReminder => boolean().nullable()();
 
   /// New purchases carry their own price, including an unknown price.
@@ -560,7 +562,7 @@ class AppDatabase extends _$AppDatabase {
   late final $BrewsTable displayBrews = _BrewDisplayRows(this);
 
   /// The schema this version of the app writes.
-  static const currentSchema = 43;
+  static const currentSchema = 44;
 
   /// Where the journal lives.
   static Future<File> file() async {
@@ -647,6 +649,13 @@ class AppDatabase extends _$AppDatabase {
                 schema.waterProfiles,
                 schema.waterProfiles.recipeJson,
               );
+            },
+            from43To44: (m, schema) async {
+              await m.addColumn(
+                schema.coffeeLots,
+                schema.coffeeLots.purchaseRequestHash,
+              );
+              await removeOrphanCafeImports();
             },
             from42To43: (m, schema) => m.addColumn(
               schema.coffeeLots,
@@ -777,16 +786,4 @@ class AppDatabase extends _$AppDatabase {
       await installJournalIndexes(this);
     },
   );
-
-  /// Only a single historical lot can inherit the exact purchase amount.
-  /// The original coffee value remains the basis for unattributed older brews.
-  Future<void> backfillBagPrices() => customStatement('''
-    UPDATE coffee_lots SET purchase_price_cents = (
-      SELECT paid_price_cents FROM coffees WHERE coffees.id = coffee_lots.coffee_id
-    ) WHERE coffee_id IN (
-      SELECT coffee_id FROM coffee_lots GROUP BY coffee_id HAVING COUNT(*) = 1
-    ) AND EXISTS (
-      SELECT 1 FROM coffees WHERE coffees.id = coffee_lots.coffee_id AND paid_price_cents >= 0
-    )
-  ''');
 }

@@ -745,6 +745,7 @@ class _RestoredJournal {
       batch.insertAll(database.appPreferences, preferences);
     });
     await cafeData.write(database);
+    await database.removeOrphanCafeImports();
     await pistonData.write(database);
     // Both endpoints now exist even when a redirect sorts before its target.
     await database.batch((batch) {
