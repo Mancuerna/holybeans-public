@@ -69,7 +69,7 @@ void main() {
       final card = find.byKey(ValueKey('bean-card-$other'));
       final weight = find.descendant(
         of: card,
-        matching: find.byIcon(Icons.inventory_2_outlined),
+        matching: find.text('50 / 50 g'),
       );
       final roast = find.descendant(
         of: card,

@@ -65,7 +65,7 @@ class EquipmentPage extends StatefulWidget {
   /// Starts a new brew with a method preselected.
   final ValueChanged<BrewMethod>? onBrewWithMethod;
   final ValueChanged<PresetDetails>? onBrewWithPreset;
-  final Widget? addAction;
+  final (String, VoidCallback)? addAction;
 
   @override
   State<EquipmentPage> createState() => _EquipmentPageState();
@@ -193,9 +193,25 @@ class _EquipmentPageState extends State<EquipmentPage> {
                   ),
                 ),
               ),
-              if (widget.addAction case final action?) ...[
+              if (widget.addAction case (final label, final addEquipment)) ...[
                 const SizedBox(width: 10),
-                action,
+                MediaQuery.sizeOf(context).width <
+                        MediaQuery.textScalerOf(context).scale(300)
+                    ? IconButton.filled(
+                        key: const ValueKey('equipment-add'),
+                        tooltip: label,
+                        onPressed: addEquipment,
+                        icon: const Icon(Icons.add_rounded),
+                      )
+                    : Tooltip(
+                        message: label,
+                        child: FilledButton.icon(
+                          key: const ValueKey('equipment-add'),
+                          onPressed: addEquipment,
+                          icon: const Icon(Icons.add_rounded),
+                          label: Text(s.addEquipment),
+                        ),
+                      ),
               ],
             ],
           ),

@@ -610,9 +610,6 @@ class _JournalShellState extends State<JournalShell>
       openRoasters(context, journal, actions.navigation, roaster: roaster);
 
   Widget _tabs(JournalData data) {
-    final (label, addEquipment) = _equipmentAction(
-      AppLocalizations.of(context),
-    );
     final children = [
       HomeTab(
         data: data,
@@ -646,24 +643,7 @@ class _JournalShellState extends State<JournalShell>
         onOptionsChanged: journal.changeListOptions,
       ),
       EquipmentPage(
-        addAction:
-            MediaQuery.sizeOf(context).width <
-                MediaQuery.textScalerOf(context).scale(300)
-            ? IconButton.filled(
-                key: const ValueKey('equipment-add'),
-                tooltip: label,
-                onPressed: addEquipment,
-                icon: const Icon(Icons.add_rounded),
-              )
-            : Tooltip(
-                message: label,
-                child: FilledButton.icon(
-                  key: const ValueKey('equipment-add'),
-                  onPressed: addEquipment,
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(AppLocalizations.of(context).addEquipment),
-                ),
-              ),
+        addAction: _equipmentAction(AppLocalizations.of(context)),
         repository: repository,
         section: equipmentSection,
         onSectionChanged: (section) =>

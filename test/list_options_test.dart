@@ -6,6 +6,7 @@ import 'package:holybeans/data/preferences/list_options_settings.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/domain/list_options.dart';
 import 'package:holybeans/main.dart';
+import 'package:holybeans/ui/beans/bean_card.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 
 import 'helpers/test_database.dart';
@@ -178,11 +179,7 @@ Future<void> _openTab(WidgetTester tester, int index) async {
   await tester.pumpAndSettle();
 }
 
-List<String> _beanNames(WidgetTester tester) =>
-    tester.widgetList<Card>(find.byType(Card)).map((card) {
-      final title = find.descendant(
-        of: find.byWidget(card),
-        matching: find.byType(Text),
-      );
-      return tester.widget<Text>(title.first).data!;
-    }).toList();
+List<String> _beanNames(WidgetTester tester) => tester
+    .widgetList<BeanCard>(find.byType(BeanCard))
+    .map((card) => card.coffee.name)
+    .toList();
