@@ -61,7 +61,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: zetaCard, matching: find.text('2 brews, 33 g')),
+        find.descendant(of: zetaCard, matching: find.text('2 brews · 33 g')),
         findsOneWidget,
       );
       expect(

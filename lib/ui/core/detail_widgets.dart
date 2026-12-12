@@ -351,15 +351,20 @@ class FlavorNotes extends StatelessWidget {
     return Semantics(
       label: notes.map((note) => flavorNoteLabel(note, s)).join(', '),
       excludeSemantics: true,
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          for (final note in shown)
-            FlavorNoteChip(note: note, compact: maxNotes != null),
-          if (hidden > 0) FlavorNoteChip(note: '+$hidden', compact: true),
-        ],
-      ),
+      child: maxNotes == null
+          ? Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [for (final note in shown) FlavorNoteChip(note: note)],
+            )
+          : Row(
+              spacing: 6,
+              children: [
+                for (final note in shown)
+                  Flexible(child: FlavorNoteChip(note: note, compact: true)),
+                if (hidden > 0) FlavorNoteChip(note: '+$hidden', compact: true),
+              ],
+            ),
     );
   }
 }

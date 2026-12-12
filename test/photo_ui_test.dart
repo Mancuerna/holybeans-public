@@ -76,9 +76,12 @@ void main() {
     expect(find.byKey(const ValueKey('add-photo')), findsOneWidget);
     await tester.runAsync(() async {
       await tester.tap(find.text('Save').last);
-      for (var i = 0; i < 20; i++) {
+      // Saving the edit and removing the file involve real asynchronous I/O.
+      final elapsed = Stopwatch()..start();
+      while (find.byType(CoffeeForm).evaluate().isNotEmpty &&
+          elapsed.elapsed < const Duration(seconds: 10)) {
         await Future<void>.delayed(const Duration(milliseconds: 20));
-        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
       }
     });
     await tester.pumpAndSettle();
