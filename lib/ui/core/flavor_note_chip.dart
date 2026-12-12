@@ -59,7 +59,12 @@ class FlavorNoteChip extends StatelessWidget {
       decoration: ShapeDecoration(color: background, shape: shape),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8, vertical: 4),
-        child: Text(label, style: style),
+        child: Text(
+          label,
+          style: style,
+          maxLines: compact ? 1 : null,
+          overflow: compact ? TextOverflow.ellipsis : null,
+        ),
       ),
     );
   }

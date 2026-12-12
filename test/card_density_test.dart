@@ -153,7 +153,7 @@ void main() {
     expect(
       find.descendant(
         of: beanCard,
-        matching: find.textContaining('Light, Roasted'),
+        matching: find.textContaining(RegExp(r'Light · \d+ d')),
       ),
       findsOneWidget,
     );
@@ -174,17 +174,12 @@ void main() {
       find.descendant(of: beanCard, matching: find.text('232 g')),
       findsOneWidget,
     );
-    final subtitle = tester
-        .widget<Text>(
-          find.descendant(
-            of: beanCard,
-            matching: find.textContaining('North Star Roasters'),
-          ),
-        )
-        .textSpan!;
     expect(
-      subtitle.toPlainText(includeSemanticsLabels: false),
-      contains('🇪🇹 North Star Roasters, '),
+      find.descendant(
+        of: beanCard,
+        matching: find.text('🇪🇹 North Star Roasters'),
+      ),
+      findsOneWidget,
     );
     final roastIcon = tester.widget<Icon>(
       find.descendant(
@@ -197,10 +192,19 @@ void main() {
       Theme.of(tester.element(beanCard)).colorScheme.onSurfaceVariant,
     );
     expect(
-      subtitle.toPlainText(includeSemanticsLabels: false),
-      matches(RegExp(r'\d+ d')),
+      find.descendant(
+        of: beanCard,
+        matching: find.textContaining(RegExp(r'^\d+ d$')),
+      ),
+      findsOneWidget,
     );
-    expect(subtitle.toPlainText(), contains('Roasted'));
+    expect(
+      find.descendant(
+        of: beanCard,
+        matching: find.bySemanticsLabel(RegExp('Roasted')),
+      ),
+      findsOneWidget,
+    );
     await tester.ensureVisible(find.text('Ethiopia Guji Natural'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ethiopia Guji Natural').last);
