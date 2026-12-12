@@ -11,6 +11,8 @@ import 'package:holybeans/ui/stats/stats_page.dart';
 class LiveStatsPage extends StatefulWidget {
   const LiveStatsPage({
     super.key,
+    required this.initialCount,
+    required this.onCountChanged,
     required this.actions,
     required this.coffees,
     required this.brews,
@@ -18,6 +20,8 @@ class LiveStatsPage extends StatefulWidget {
     required this.components,
   });
 
+  final StatsCount initialCount;
+  final ValueChanged<StatsCount> onCountChanged;
   final JournalRead actions;
   final List<Coffee> coffees;
   final List<Brew> brews;
@@ -72,6 +76,8 @@ class _LiveStatsPageState extends State<LiveStatsPage> {
           final coffees = coffeeSnapshot.data ?? widget.coffees;
           final lots = lotSnapshot.data ?? widget.lots;
           return StatsPage(
+            initialCount: widget.initialCount,
+            onCountChanged: widget.onCountChanged,
             photos: widget.actions.photos,
             photoOf: (brew) async =>
                 (await widget.actions.queries.brewPhotos(brew.id))

@@ -50,7 +50,11 @@ class StatsBrewsTab extends StatelessWidget {
         if (stats.methods.isNotEmpty)
           StatsSection(
             title: s.statsTopMethods,
-            child: RankedBars(keyPrefix: 'methods', items: stats.methods),
+            child: RankedBars(
+              title: s.statsTopMethods,
+              keyPrefix: 'methods',
+              items: stats.methods,
+            ),
           ),
         if (stats.ratingByStyle.isNotEmpty)
           StatsSection(

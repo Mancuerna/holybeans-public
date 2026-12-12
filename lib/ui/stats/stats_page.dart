@@ -22,6 +22,8 @@ class StatsPage extends StatefulWidget {
     required this.frozenGrams,
     this.lots = const [],
     this.pricePerKg = const {},
+    this.initialCount = StatsCount.brews,
+    this.onCountChanged,
     this.now,
     this.photos,
     this.photoOf,
@@ -42,6 +44,9 @@ class StatsPage extends StatefulWidget {
   /// Price per kilo by coffee ID, for the cost of the coffee used.
   final Map<String, double> pricePerKg;
 
+  final StatsCount initialCount;
+  final ValueChanged<StatsCount>? onCountChanged;
+
   /// Fixed clock for tests.
   final DateTime? now;
   final PhotoStore? photos;
@@ -52,6 +57,7 @@ class StatsPage extends StatefulWidget {
 }
 
 class _StatsPageState extends State<StatsPage> {
+  late StatsCount count = widget.initialCount;
   StatsRange range = StatsRange.all;
   final model = StatsViewModel();
   @override
@@ -101,11 +107,18 @@ class _StatsPageState extends State<StatsPage> {
     final theme = Theme.of(context);
     final now = widget.now ?? DateTime.now();
     final data = model.value;
+    final segmentWidth =
+        (MediaQuery.sizeOf(context).width - 40) / StatsRange.values.length;
+    final scaler = MediaQuery.textScalerOf(context);
     final rangeLabels = {
       StatsRange.week: (s.statsRangeWeekShort, s.statsRangeWeek),
       StatsRange.month: (s.statsRangeMonthShort, s.statsRangeMonth),
       StatsRange.quarter: (s.statsRangeQuarterShort, s.statsRangeQuarter),
       StatsRange.year: (s.statsRangeYearShort, s.statsRangeYear),
+      StatsRange.thisYear: (
+        segmentWidth >= scaler.scale(76) ? s.statsRangeThisYear : '${now.year}',
+        s.statsRangeThisYear,
+      ),
       StatsRange.all: (s.statsRangeAllShort, s.statsRangeAll),
     };
     return DefaultTabController(
@@ -156,8 +169,8 @@ class _StatsPageState extends State<StatsPage> {
                 children: [
                   // One row for every tab: short labels, the full name as
                   // tooltip and for screen readers. Large text gets chips
-                  // that wrap, as five segments would not fit.
-                  if (MediaQuery.textScalerOf(context).scale(10) > 13)
+                  // that wrap when six segments would not fit.
+                  if (segmentWidth < scaler.scale(48))
                     Wrap(
                       spacing: 8,
                       runSpacing: 4,
@@ -165,7 +178,9 @@ class _StatsPageState extends State<StatsPage> {
                         for (final option in StatsRange.values)
                           ChoiceChip(
                             key: ValueKey('stats-range-${option.name}'),
-                            label: Text(rangeLabels[option]!.$2),
+                            tooltip: rangeLabels[option]!.$2,
+                            label: Text(rangeLabels[option]!.$1),
+                            showCheckmark: false,
                             selected: range == option,
                             onSelected: (_) => _setRange(option),
                           ),
@@ -179,6 +194,7 @@ class _StatsPageState extends State<StatsPage> {
                         showSelectedIcon: false,
                         style: const ButtonStyle(
                           visualDensity: VisualDensity.compact,
+                          padding: WidgetStatePropertyAll(EdgeInsets.zero),
                         ),
                         segments: [
                           for (final option in StatsRange.values)
@@ -244,7 +260,14 @@ class _StatsPageState extends State<StatsPage> {
                   : TabBarView(
                       children: [
                         StatsOverviewTab(data: data),
-                        StatsBeansTab(data: data),
+                        StatsBeansTab(
+                          data: data,
+                          count: count,
+                          onCountChanged: (value) {
+                            setState(() => count = value);
+                            widget.onCountChanged?.call(value);
+                          },
+                        ),
                         StatsBrewsTab(data: data),
                         StatsCostsTab(data: data),
                       ],

@@ -11,11 +11,18 @@ enum StatsRange {
   month(30),
   quarter(90),
   year(365),
+  thisYear(null),
   all(null);
 
   const StatsRange(this.days);
 
   final int? days;
+
+  DateTime? start(DateTime now) => switch (this) {
+    StatsRange.all => null,
+    StatsRange.thisYear => DateTime.utc(now.year),
+    _ => statsDay(now).subtract(Duration(days: days! - 1)),
+  };
 }
 
 /// Local calendar day of [time], as a UTC midnight so days compare exactly.
@@ -132,7 +139,16 @@ int longestStreak(Map<DateTime, int> counts) {
   return longest;
 }
 
-/// A label with how many brews it covers and, when rated, their average.
+enum StatsCount { brews, bags, coffees }
+
+typedef CoffeeRankings = ({
+  List<RankedItem> origins,
+  List<RankedItem> roasters,
+  List<RankedItem> processes,
+  List<RankedItem> varieties,
+});
+
+/// A count and the average of the rated brews behind it.
 class RankedItem {
   const RankedItem(this.label, this.count, {this.averageRating, this.flag});
 
@@ -160,10 +176,7 @@ class BrewStats {
     required this.averageRating,
     required this.compass,
     required this.methods,
-    required this.origins,
-    required this.roasters,
-    required this.processes,
-    required this.varieties,
+    required this.rankings,
     required this.beansTried,
     required this.roastersTried,
     required this.originsTried,
@@ -185,17 +198,14 @@ class BrewStats {
     Map<String, double> pricePerKg = const {},
   }) {
     final today = statsDay(now);
-    final rangeDays = range.days;
-    final start = rangeDays == null
-        ? null
-        : today.subtract(Duration(days: rangeDays - 1));
-    final inRange = [
-      for (final brew in brews)
-        if (start == null ||
-            !statsDay(DateTime.fromMillisecondsSinceEpoch(brew.brewedAtMs))
-                .isBefore(start))
-          brew,
-    ];
+    final start = range.start(now);
+    final inRange = brews.where((brew) {
+      if (start == null) return true;
+      final day = statsDay(
+        DateTime.fromMillisecondsSinceEpoch(brew.brewedAtMs),
+      );
+      return !day.isBefore(start) && !day.isAfter(today);
+    }).toList();
     final firstDay = brews.isEmpty
         ? null
         : brews
@@ -253,11 +263,11 @@ class BrewStats {
     }
 
     final methodCounts = <String, _Tally>{};
-    final originCounts = <String, _Tally>{};
-    final roasterCounts = <String, _Tally>{};
+    final originCounts = <String, _CoffeeTally>{};
+    final roasterCounts = <String, _CoffeeTally>{};
     final beanCounts = <String, _Tally>{};
-    final processCounts = <String, _Tally>{};
-    final varietyCounts = <String, _Tally>{};
+    final processCounts = <String, _CoffeeTally>{};
+    final varietyCounts = <String, _CoffeeTally>{};
     final styleCounts = <BrewStyle, _Tally>{};
     for (final brew in inRange) {
       methodCounts
@@ -268,8 +278,8 @@ class BrewStats {
         final roaster = coffee.roaster.trim();
         if (roaster.isNotEmpty) {
           roasterCounts
-              .putIfAbsent(roaster.toLowerCase(), () => _Tally(roaster))
-              .add(brew.rating);
+              .putIfAbsent(roaster.toLowerCase(), () => _CoffeeTally(roaster))
+              .record(brew);
         }
         beanCounts
             .putIfAbsent(coffee.id, () => _Tally(coffee.name))
@@ -278,8 +288,8 @@ class BrewStats {
       for (final MapEntry(:key, value: (name, flag))
           in (countriesByCoffee[brew.coffeeId] ?? const {}).entries) {
         originCounts
-            .putIfAbsent(key, () => _Tally(name, flag: flag))
-            .add(brew.rating);
+            .putIfAbsent(key, () => _CoffeeTally(name, flag: flag))
+            .record(brew);
       }
       for (final (byCoffee, counts) in [
         (processesByCoffee, processCounts),
@@ -287,7 +297,7 @@ class BrewStats {
       ]) {
         for (final MapEntry(:key, value: name)
             in (byCoffee[brew.coffeeId] ?? const {}).entries) {
-          counts.putIfAbsent(key, () => _Tally(name)).add(brew.rating);
+          counts.putIfAbsent(key, () => _CoffeeTally(name)).record(brew);
         }
       }
       if (brew.rating != null) {
@@ -295,19 +305,8 @@ class BrewStats {
       }
     }
 
-    List<RankedItem> top(Map<String, _Tally> tallies) {
-      final items = tallies.values.toList()
-        ..sort((a, b) {
-          final byCount = b.count.compareTo(a.count);
-          return byCount != 0
-              ? byCount
-              : a.label.toLowerCase().compareTo(b.label.toLowerCase());
-        });
-      return [for (final tally in items.take(5)) tally.item];
-    }
-
     final topRated =
-        beanCounts.values.where((tally) => tally.ratings.length >= 2).toList()
+        beanCounts.values.where((tally) => tally.ratedCount >= 2).toList()
           ..sort((a, b) {
             final byRating = b.average!.compareTo(a.average!);
             return byRating != 0 ? byRating : b.count.compareTo(a.count);
@@ -333,15 +332,20 @@ class BrewStats {
         for (final MapEntry(:key, :value) in compassBrews.entries)
           key: CompassCellStats(value.length, meanRating(value)),
       },
-      methods: top(methodCounts),
-      origins: top(originCounts),
-      roasters: top(roasterCounts),
-      processes: top(processCounts),
-      varieties: top(varietyCounts),
+      methods: _rank(methodCounts.values.map((tally) => tally.item)),
+      rankings: {
+        for (final mode in StatsCount.values)
+          mode: (
+            origins: _coffeeRanking(originCounts, mode),
+            roasters: _coffeeRanking(roasterCounts, mode),
+            processes: _coffeeRanking(processCounts, mode),
+            varieties: _coffeeRanking(varietyCounts, mode),
+          ),
+      },
       beansTried: beanCounts.length,
       roastersTried: roasterCounts.length,
       originsTried: originCounts.length,
-      topRatedBeans: [for (final tally in topRated.take(5)) tally.item],
+      topRatedBeans: [for (final tally in topRated) tally.item],
       ratingByStyle: {
         for (final MapEntry(:key, :value) in styleCounts.entries)
           key: value.item,
@@ -362,10 +366,7 @@ class BrewStats {
   /// Extraction compass cells keyed by (balance, strength).
   final Map<(int, int), CompassCellStats> compass;
   final List<RankedItem> methods;
-  final List<RankedItem> origins;
-  final List<RankedItem> roasters;
-  final List<RankedItem> processes;
-  final List<RankedItem> varieties;
+  final Map<StatsCount, CoffeeRankings> rankings;
 
   /// Different coffees, roasters and origin countries brewed in the range.
   final int beansTried;
@@ -399,15 +400,63 @@ class _Tally {
   final String label;
   final String? flag;
   int count = 0;
-  final ratings = <double>[];
+  int ratedCount = 0;
+  double ratingSum = 0;
 
   void add(double? rating) {
     count++;
-    if (rating != null) ratings.add(rating);
+    if (rating != null) {
+      ratedCount++;
+      ratingSum += rating;
+    }
   }
 
-  double? get average => meanRating(ratings);
+  double? get average => ratedCount == 0 ? null : ratingSum / ratedCount;
 
   RankedItem get item =>
       RankedItem(label, count, averageRating: average, flag: flag);
 }
+
+/// Count identities within each category. Repeated blend components have
+/// already been collapsed per coffee before a brew reaches this tally.
+class _CoffeeTally extends _Tally {
+  _CoffeeTally(super.label, {super.flag});
+
+  final _coffees = <String>{};
+  final _bags = <String>{};
+  final _linked = _Tally('');
+
+  void record(StatsBrew brew) {
+    add(brew.rating);
+    _coffees.add(brew.coffeeId);
+    final bag = brew.lotId;
+    if (bag != null && bag.isNotEmpty) {
+      _bags.add(bag);
+      _linked.add(brew.rating);
+    }
+  }
+
+  RankedItem forMode(StatsCount mode) => RankedItem(
+    label,
+    switch (mode) {
+      StatsCount.brews => count,
+      StatsCount.bags => _bags.length,
+      StatsCount.coffees => _coffees.length,
+    },
+    averageRating: mode == StatsCount.bags ? _linked.average : average,
+    flag: flag,
+  );
+}
+
+List<RankedItem> _coffeeRanking(
+  Map<String, _CoffeeTally> counts,
+  StatsCount mode,
+) => _rank(counts.values.map((tally) => tally.forMode(mode)));
+
+List<RankedItem> _rank(Iterable<RankedItem> items) =>
+    items.where((item) => item.count > 0).toList()..sort((a, b) {
+      final byCount = b.count.compareTo(a.count);
+      return byCount != 0
+          ? byCount
+          : a.label.toLowerCase().compareTo(b.label.toLowerCase());
+    });

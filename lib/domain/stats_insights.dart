@@ -11,7 +11,7 @@ enum StatsPeriod { day, week, month }
 StatsPeriod periodFor(StatsRange range) => switch (range) {
   StatsRange.week => StatsPeriod.day,
   StatsRange.month || StatsRange.quarter => StatsPeriod.week,
-  StatsRange.year || StatsRange.all => StatsPeriod.month,
+  StatsRange.year || StatsRange.thisYear || StatsRange.all => StatsPeriod.month,
 };
 
 /// The start of the [period] that holds [day] (weeks start on Monday).
@@ -62,12 +62,6 @@ List<PeriodTotal> totalsPerPeriod(
       PeriodTotal(start, sums[start] ?? 0),
   ];
 }
-
-/// The first day of [range] ending on [now], or null for all time.
-DateTime? rangeStart(StatsRange range, DateTime now) => switch (range.days) {
-  final days? => statsDay(now).subtract(Duration(days: days - 1)),
-  null => null,
-};
 
 /// How many values fall in each bucket of [width], from the lowest bucket
 /// with one to the highest; empty buckets in between are kept.

@@ -108,11 +108,12 @@ void main() {
         ('Espresso', 1),
       ]);
       // Kenia and Kenya are one country, named in the app language.
-      expect(week.origins.map((item) => (item.label, item.count, item.flag)), [
-        ('Kenia', 4, '🇰🇪'),
-        ('Brasil', 1, '💀'),
-      ]);
-      expect(week.roasters.map((item) => (item.label, item.count)), [
+      final rankings = week.rankings[StatsCount.brews]!;
+      expect(
+        rankings.origins.map((item) => (item.label, item.count, item.flag)),
+        [('Kenia', 4, '🇰🇪'), ('Brasil', 1, '💀')],
+      );
+      expect(rankings.roasters.map((item) => (item.label, item.count)), [
         ('North', 3),
         ('south', 1),
       ]);

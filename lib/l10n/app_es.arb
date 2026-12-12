@@ -709,6 +709,17 @@
   "statsRangeMonth": "30 días",
   "statsRangeQuarter": "90 días",
   "statsRangeYear": "1 año",
+  "statsRangeThisYear": "Este año",
+  "statsCountBy": "Contar por",
+  "statsBagsHint": "Solo se cuentan las bolsas vinculadas a preparaciones de este periodo.",
+  "statsCoffees": "{count, plural, one {1 café} other {{count} cafés}}",
+  "statsChangeVsLastYear": "{change} frente al mismo periodo del año pasado",
+  "@statsCoffees": {
+    "description": "Número de cafés distintos en una clasificación.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
   "statsRangeAll": "Todo",
   "statsIncludesArchived": "Las métricas históricas incluyen granos y preparaciones archivados.",
   "statsCurrentInventoryNote": "El inventario actual excluye los granos archivados y no depende del periodo; incluye los congelados.",
