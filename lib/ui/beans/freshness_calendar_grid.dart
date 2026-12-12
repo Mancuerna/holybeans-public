@@ -25,6 +25,7 @@ class FreshnessCalendarGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
+    // Headings follow the app language. Week start and full dates follow the device.
     final symbols = DateFormat.yMd(s.localeName).dateSymbols;
     final first =
         (DateFormat.yMd(regionalLocale.toString()).dateSymbols.FIRSTDAYOFWEEK +
@@ -69,7 +70,7 @@ class FreshnessCalendarGrid extends StatelessWidget {
             };
             final total = counts.values.fold(0, (sum, count) => sum + count);
             final label = [
-              DateFormat.yMMMMEEEEd(s.localeName).format(date),
+              DateFormat.yMMMMEEEEd(regionalLocale.toString()).format(date),
               if (enabled) s.freshnessCalendarLotCount(total),
               for (final count in counts.entries)
                 '${freshnessPhaseLabel(s, count.key)}: ${count.value}',

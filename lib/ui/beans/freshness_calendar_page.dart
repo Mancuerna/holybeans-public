@@ -166,7 +166,7 @@ class _FreshnessCalendarPageState extends State<FreshnessCalendarPage>
           ),
           const SizedBox(height: 20),
           Text(
-            DateFormat.yMMMMEEEEd(s.localeName).format(selected),
+            DateFormat.yMMMMEEEEd(regionalLocale.toString()).format(selected),
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),

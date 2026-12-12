@@ -150,6 +150,7 @@ void main() {
       tester.platformDispatcher.localeTestValue = region;
       addTearDown(tester.platformDispatcher.clearLocaleTestValue);
       final day = DateTime(2026, 11);
+      final language = Locale(sundayFirst ? 'es' : 'en');
       await tester.pumpWidget(
         _app(
           Scaffold(
@@ -161,8 +162,25 @@ void main() {
               onSelected: (_) {},
             ),
           ),
-          Locale(sundayFirst ? 'es' : 'en'),
+          language,
         ),
+      );
+      final header = find
+          .descendant(
+            of: find.byType(FreshnessCalendarGrid),
+            matching: find.byType(Row),
+          )
+          .first;
+      final names = DateFormat.yMd(language.toString())
+          .dateSymbols
+          .NARROWWEEKDAYS;
+      expect(
+        tester
+            .widgetList<Text>(
+              find.descendant(of: header, matching: find.byType(Text)),
+            )
+            .map((text) => text.data),
+        sundayFirst ? names : [...names.skip(1), names.first],
       );
       final first = find.byKey(const ValueKey('calendar-day-2026-11-01'));
       final second = find.byKey(const ValueKey('calendar-day-2026-11-02'));
