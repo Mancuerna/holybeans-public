@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.33.0](https://github.com/Mancuerna/holybeans-public/compare/v1.32.0...v1.33.0) (2026-12-12)
+
+
+### Features
+
+* **stats:** add bag and coffee rankings and year-to-date stats ([#246](https://github.com/Mancuerna/holybeans-public/issues/246)) ([a8b0f6b](https://github.com/Mancuerna/holybeans-public/commit/a8b0f6b40114996261dd6f0b64031dcc1d3f1ab4))
+* **ui:** refresh journal menus, history filters and settings ([#248](https://github.com/Mancuerna/holybeans-public/issues/248)) ([2897ca8](https://github.com/Mancuerna/holybeans-public/commit/2897ca8a3bf3ea092634b41b9bbcef7f1348f2c4))
+* **ui:** refresh journal screens and keep actions clear of content ([#247](https://github.com/Mancuerna/holybeans-public/issues/247)) ([d18754b](https://github.com/Mancuerna/holybeans-public/commit/d18754bac5a9436ae4cc7ea41e21f5e7b590e1eb))
+
+
+### Bug Fixes
+
+* **journal:** preserve shared photos and detect unsaved brew readings ([#241](https://github.com/Mancuerna/holybeans-public/issues/241)) ([56c4f65](https://github.com/Mancuerna/holybeans-public/commit/56c4f6530fdc5951cbbe7e784ed936c67755d9c7))
+* **journal:** protect recovery copies and inventory integrity ([#244](https://github.com/Mancuerna/holybeans-public/issues/244)) ([d365936](https://github.com/Mancuerna/holybeans-public/commit/d365936dd8570233ac46a1d05d43ec69ec5b0602))
+* **journal:** serialize incoming links and protect brew and import state ([#243](https://github.com/Mancuerna/holybeans-public/issues/243)) ([36e3769](https://github.com/Mancuerna/holybeans-public/commit/36e376998359d33dcb8656f3f3b48cc6888956f0))
+* **water:** avoid repeating manually entered salt doses ([#245](https://github.com/Mancuerna/holybeans-public/issues/245)) ([adbdff8](https://github.com/Mancuerna/holybeans-public/commit/adbdff8c71a12bb99b3ff92c65c77edd1d9febbe))
+
 ## [1.32.0](https://github.com/Mancuerna/holybeans-public/compare/v1.31.0...v1.32.0) (2026-12-11)
 
 
