@@ -401,14 +401,32 @@ void main() {
 
       await tester.pumpWidget(
         _harness(
-          Scaffold(
-            body: ListView(children: [WaterCalculatorResult(recipe: recipe)]),
-          ),
+          WaterCalculatorPage(repository: repo, seed: recipe),
           locale: const Locale('es'),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('0,059 g'), findsOneWidget);
+      final scroll = find.byType(Scrollable).first;
+      final sodium = find.byKey(
+        const ValueKey('water-amount-sodiumBicarbonate'),
+      );
+      await tester.scrollUntilVisible(sodium, 180, scrollable: scroll);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextFormField>(sodium).controller!.text, '0,059');
+      expect(
+        find.descendant(of: sodium, matching: find.text('NaHCO₃')),
+        findsOneWidget,
+      );
+      await tester.scrollUntilVisible(
+        find.byType(WaterCalculatorResult),
+        180,
+        scrollable: scroll,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sales que añadir'), findsNothing);
+      expect(find.text('0,059 g'), findsNothing);
+      expect(find.text('Composición final calculada'), findsOneWidget);
+      expect(find.byType(WaterChart), findsOneWidget);
       expect(
         tester
             .widget<Text>(find.byKey(const ValueKey('water-potassium-added')))

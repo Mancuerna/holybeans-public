@@ -41,29 +41,34 @@ class WaterCalculatorResult extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(s.waterDirectDose, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
-        Text(s.waterDirectHint, style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 8),
-        for (final salt in WaterSalt.values.where(
-          (salt) => recipe.grams[salt]! > 1e-8,
-        ))
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(saltLabel(s, salt)),
-            subtitle: Text(_formula(salt, recipe.calcium)),
-            trailing: Text(
-              '${formatDoseGrams(recipe.grams[salt]!)} g',
-              key: ValueKey('water-dose-${salt.name}'),
-              style: Theme.of(context).textTheme.titleMedium,
+        if (recipe.mode != WaterCalculationMode.quantities) ...[
+          Text(
+            s.waterDirectDose,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 8),
+          Text(s.waterDirectHint, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 8),
+          for (final salt in WaterSalt.values.where(
+            (salt) => recipe.grams[salt]! > 1e-8,
+          ))
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(saltLabel(s, salt)),
+              subtitle: Text(saltFormula(salt, recipe.calcium)),
+              trailing: Text(
+                '${formatDoseGrams(recipe.grams[salt]!)} g',
+                key: ValueKey('water-dose-${salt.name}'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
-          ),
-        if (recipe.grams.values.every((g) => g < 1e-8))
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text(s.waterNoDose),
-          ),
-        const Divider(),
+          if (recipe.grams.values.every((g) => g < 1e-8))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(s.waterNoDose),
+            ),
+          const Divider(),
+        ],
         WaterCompositionComparison(recipe: recipe, showDerived: showDerived),
         if (addedPotassium > 0)
           Padding(
@@ -136,16 +141,3 @@ class WaterCalculatorResult extends StatelessWidget {
     );
   }
 }
-
-String _formula(WaterSalt salt, CalciumForm calcium) => switch (salt) {
-  WaterSalt.calciumCarbonate => 'CaCO₃ + CO₂',
-  WaterSalt.gypsum => 'CaSO₄·2H₂O',
-  WaterSalt.sodiumChloride => 'NaCl',
-  WaterSalt.potassiumChloride => 'KCl',
-  WaterSalt.epsom => 'MgSO₄·7H₂O',
-  WaterSalt.magnesiumChloride => 'MgCl₂·6H₂O',
-  WaterSalt.calciumChloride =>
-    calcium == CalciumForm.anhydrous ? 'CaCl₂' : 'CaCl₂·2H₂O',
-  WaterSalt.sodiumBicarbonate => 'NaHCO₃',
-  WaterSalt.potassiumBicarbonate => 'KHCO₃',
-};
