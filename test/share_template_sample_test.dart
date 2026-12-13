@@ -22,6 +22,27 @@ void main() {
   const espressoOnly = {'preinfusion', 'first_drip', 'pressure', 'profile'};
 
   for (final locale in ['es', 'en']) {
+    test(
+      'the $locale espresso warning distinguishes water from its profile',
+      () {
+        final s = lookupAppLocalizations(Locale(locale));
+        final values = sampleShareTemplateValues(
+          s,
+          ShareTemplateStyle.espresso,
+        );
+        final missing = TemplateEngine.missingTags('<water>', values);
+        expect(missing, {'water'});
+        expect(missingTemplateMessage(s, missing), contains('<water_profile>'));
+        expect(
+          missingTemplateMessage(s, {'tds'}),
+          isNot(contains('<water_profile>')),
+        );
+        expect(
+          TemplateEngine.render('<water_profile>', values),
+          s.shareTemplateSampleWater,
+        );
+      },
+    );
     for (final style in ShareTemplateStyle.values) {
       test('the $locale ${style.name} sample fills every tag of its style', () {
         final values = sampleShareTemplateValues(

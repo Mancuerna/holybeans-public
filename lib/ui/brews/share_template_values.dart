@@ -6,6 +6,20 @@ import 'package:holybeans/domain/share_template.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/brew_share_text.dart';
 
+String missingTemplateMessage(
+  AppLocalizations s,
+  Set<String> missing, {
+  bool sample = false,
+}) {
+  final tags = missing.map((t) => '<$t>').join(', ');
+  final message = sample
+      ? s.shareTemplateSampleMissing(tags)
+      : s.shareTemplateMissing(tags);
+  return missing.contains('water')
+      ? '$message ${s.shareTemplateWaterHint}'
+      : message;
+}
+
 Map<String, String> shareTemplateValues({
   required AppLocalizations strings,
   required Coffee coffee,
