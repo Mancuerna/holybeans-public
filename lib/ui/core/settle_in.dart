@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// The app's one kind of motion: something just saved settles into place
+/// Something just saved settles into place
 /// the way a scale reading does. Its card opens up and its figures run up
 /// to their values, slowing as they arrive: a brew's water and time, a new
 /// coffee's bag.

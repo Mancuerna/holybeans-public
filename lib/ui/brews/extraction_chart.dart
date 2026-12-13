@@ -6,6 +6,7 @@ import 'package:holybeans/domain/axis_ticks.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/curve_legend_button.dart';
+import 'package:holybeans/ui/brews/curve_reveal.dart';
 import 'package:holybeans/ui/brews/curve_view_model.dart';
 import 'package:holybeans/ui/brews/extraction_readout.dart';
 import 'package:holybeans/ui/brews/weight_targets.dart';
@@ -51,6 +52,7 @@ class ExtractionChart extends StatefulWidget {
     this.live = false,
     this.action,
     this.replayable = true,
+    this.revealOnOpen = false,
     this.showReadout = true,
     this.firstDripMs,
     this.showFlowStatistics = true,
@@ -78,6 +80,9 @@ class ExtractionChart extends StatefulWidget {
   /// has its own timer button there, leaves it out to avoid two players.
   final bool replayable;
 
+  /// Trace saved lines once in brew details, independently of replay.
+  final bool revealOnOpen;
+
   /// The live filter form has its own progress below the plot.
   final bool showReadout;
 
@@ -96,6 +101,7 @@ class _ExtractionChartState extends State<ExtractionChart>
   late final visible = {...widget.curve.series};
 
   final model = CurveViewModel();
+  bool _interacted = false;
 
   @override
   void initState() {
@@ -157,6 +163,7 @@ class _ExtractionChartState extends State<ExtractionChart>
   /// Plays from the cursor, or from the start when there is none, and
   /// pauses where it is when already playing.
   void _togglePlay() {
+    _interacted = true;
     if (replay.isAnimating) {
       setState(replay.stop);
       return;
@@ -171,6 +178,7 @@ class _ExtractionChartState extends State<ExtractionChart>
   }
 
   void _seek(Offset position, Rect plot) {
+    _interacted = true;
     if (replay.isAnimating) replay.stop();
     final fraction = ((position.dx - plot.left) / plot.width).clamp(0.0, 1.0);
     setState(() => cursorMs = (fraction * widget.curve.durationMs).round());
@@ -213,6 +221,7 @@ class _ExtractionChartState extends State<ExtractionChart>
             color: curveSeriesColor(context, series),
             selected: visible.contains(series),
             onPressed: () => setState(() {
+              _interacted = true;
               visible.contains(series)
                   ? visible.remove(series)
                   : visible.add(series);
@@ -269,33 +278,41 @@ class _ExtractionChartState extends State<ExtractionChart>
         ? {...curve.series}
         : visible.intersection(curve.series.toSet());
     final height = widget.height ?? (widget.compact ? 72 : 220);
-    final painter = _ChartPainter(
-      curve: shown,
-      display: prepared.display,
-      peaks: prepared.peaks,
-      recorded: curve,
-      visible: drawn,
-      tickFormat: NumberFormat('0.#', regionalLocale.toString()),
-      colors: {
-        for (final series in CurveSeries.values)
-          series: curveSeriesColor(context, series),
-      },
-      gridColor: theme.colorScheme.outlineVariant,
-      labelStyle: theme.textTheme.labelSmall!.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
+    Widget paintChart(Animation<double>? reveal) => RepaintBoundary(
+      child: CustomPaint(
+        painter: _ChartPainter(
+          reveal: reveal,
+          curve: shown,
+          display: prepared.display,
+          peaks: prepared.peaks,
+          recorded: curve,
+          visible: drawn,
+          tickFormat: NumberFormat('0.#', regionalLocale.toString()),
+          colors: {
+            for (final series in CurveSeries.values)
+              series: curveSeriesColor(context, series),
+          },
+          gridColor: theme.colorScheme.outlineVariant,
+          labelStyle: theme.textTheme.labelSmall!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          cursorMs: widget.compact ? null : cursorMs,
+          compact: widget.compact,
+          flowUnit: widget.flowUnit,
+          targetWeightGrams: widget.targetWeightGrams,
+          weightTargets: widget.weightTargets,
+          targetAccent: theme.colorScheme.primary,
+          background: theme.colorScheme.surface,
+        ),
       ),
-      cursorMs: widget.compact ? null : cursorMs,
-      compact: widget.compact,
-      flowUnit: widget.flowUnit,
-      targetWeightGrams: widget.targetWeightGrams,
-      weightTargets: widget.weightTargets,
-      targetAccent: theme.colorScheme.primary,
-      background: theme.colorScheme.surface,
     );
     final chart = SizedBox(
       height: height,
       width: double.infinity,
-      child: RepaintBoundary(child: CustomPaint(painter: painter)),
+      child:
+          widget.revealOnOpen && !_interacted && !widget.live && !widget.compact
+          ? CurveReveal(builder: paintChart)
+          : paintChart(null),
     );
     final duration = number.format(curve.durationMs / 1000);
     // The peak: a filter brew's last weight drops when the brewer is lifted.
@@ -362,6 +379,7 @@ class _ExtractionChartState extends State<ExtractionChart>
 
 class _ChartPainter extends CustomPainter {
   _ChartPainter({
+    required this.reveal,
     required this.curve,
     required this.display,
     required this.peaks,
@@ -381,7 +399,10 @@ class _ChartPainter extends CustomPainter {
   }) : _targetValues = [
          for (final target in weightTargets)
            (target.grams, target.label, target.active),
-       ];
+       ],
+       super(repaint: reveal);
+
+  final Animation<double>? reveal;
 
   final double? targetWeightGrams;
   final List<WeightTarget> weightTargets;
@@ -528,12 +549,19 @@ class _ChartPainter extends CustomPainter {
         drawLabels: false,
       );
     }
+    final progress = Curves.easeOut.transform(reveal?.value ?? 1);
+    final endMs = (curve.durationMs * progress).round();
     for (final series in CurveSeries.values) {
       if (!visible.contains(series)) continue;
       final values = display.values(series);
       final path = Path()
         ..moveTo(x(display.timesMs.first), y(series, values.first));
       for (var i = 1; i < values.length; i++) {
+        if (display.timesMs[i] > endMs) {
+          final end = pointOnLine(series, endMs);
+          path.lineTo(end.dx, end.dy);
+          break;
+        }
         path.lineTo(x(display.timesMs[i]), y(series, values[i]));
       }
       canvas.drawPath(
@@ -552,24 +580,29 @@ class _ChartPainter extends CustomPainter {
         recorded.pressure.isNotEmpty) {
       final peak = recorded.maxOf(CurveSeries.pressure);
       final index = recorded.pressure.indexOf(peak);
-      final point = pointOnLine(CurveSeries.pressure, recorded.timesMs[index]);
-      final color = colors[CurveSeries.pressure]!;
-      canvas.drawCircle(point, 3.5, Paint()..color = color);
-      final label = _label('${tickFormat.format(peak)} bar', color);
-      label.paint(
-        canvas,
-        Offset(
-          (point.dx + 7).clamp(
-            plot.left,
-            math.max(plot.left, plot.right - label.width),
+      if (recorded.timesMs[index] <= endMs) {
+        final point = pointOnLine(
+          CurveSeries.pressure,
+          recorded.timesMs[index],
+        );
+        final color = colors[CurveSeries.pressure]!;
+        canvas.drawCircle(point, 3.5, Paint()..color = color);
+        final label = _label('${tickFormat.format(peak)} bar', color);
+        label.paint(
+          canvas,
+          Offset(
+            (point.dx + 7).clamp(
+              plot.left,
+              math.max(plot.left, plot.right - label.width),
+            ),
+            (point.dy - label.height - 4).clamp(
+              plot.top + 2,
+              plot.bottom - label.height,
+            ),
           ),
-          (point.dy - label.height - 4).clamp(
-            plot.top + 2,
-            plot.bottom - label.height,
-          ),
-        ),
-      );
-      label.dispose();
+        );
+        label.dispose();
+      }
     }
 
     if (cursorMs case final ms?) {
@@ -724,6 +757,7 @@ class _ChartPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ChartPainter old) =>
+      old.reveal != reveal ||
       old.targetWeightGrams != targetWeightGrams ||
       !listEquals(old._targetValues, _targetValues) ||
       old.targetAccent != targetAccent ||

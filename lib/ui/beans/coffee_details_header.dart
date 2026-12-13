@@ -3,6 +3,7 @@ import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
+import 'package:holybeans/ui/core/favorite_icon.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
 import 'package:holybeans/ui/sync/journal_write_feedback.dart';
 
@@ -82,8 +83,7 @@ class _CoffeeDetailsHeaderState extends State<CoffeeDetailsHeader> {
           key: const ValueKey('bean-detail-favorite'),
           tooltip: favorite ? s.removeFavorite : s.addFavorite,
           isSelected: favorite,
-          icon: const Icon(Icons.favorite_border_rounded),
-          selectedIcon: const Icon(Icons.favorite_rounded),
+          icon: FavoriteIcon(selected: favorite),
           onPressed: _toggleFavorite,
         ),
         IconButton(

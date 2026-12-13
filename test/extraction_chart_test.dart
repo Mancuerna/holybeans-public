@@ -84,6 +84,91 @@ void main() {
     return canvas;
   }
 
+  Future<void> showReveal(
+    WidgetTester tester, {
+    bool reduced = false,
+    double spacer = 0,
+  }) async {
+    await tester.pumpWidget(
+      localizedApp(
+        home: Scaffold(
+          body: MediaQuery(
+            data: MediaQueryData(disableAnimations: reduced),
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  SizedBox(height: spacer),
+                  ExtractionChart(curve: curve, revealOnOpen: true),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
+  double traceWidth(WidgetTester tester) =>
+      paintChart(tester).paths.values.first.getBounds().width;
+
+  testWidgets('saved lines wait for the viewport and leave readouts intact', (
+    tester,
+  ) async {
+    await showReveal(tester, spacer: 900);
+    await tester.pump(const Duration(seconds: 1));
+    expect(traceWidth(tester), 0);
+    expect(paintChart(tester).markers, isEmpty);
+    await tester.ensureVisible(plotFinder());
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 180));
+    final width = tester.getSize(plotFinder()).width - 64;
+    expect(traceWidth(tester), inExclusiveRange(0, width));
+    expect(value(tester, 'curve-pressure-value'), contains('7.2 bar'));
+    expect(find.byKey(const ValueKey('curve-duration')), findsNothing);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(traceWidth(tester), width);
+    expect(paintChart(tester).markers, hasLength(1));
+    await tester.tap(find.byKey(const ValueKey('curve-series-flow')));
+    await tester.pump();
+    expect(traceWidth(tester), width);
+  });
+
+  testWidgets(
+    'touching a partially drawn curve shows the full trace immediately',
+    (tester) async {
+      await showReveal(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+      final rect = tester.getRect(plotFinder());
+      expect(traceWidth(tester), lessThan(rect.width - 64));
+      await tester.tapAt(rect.center);
+      await tester.pump();
+      expect(traceWidth(tester), rect.width - 64);
+      expect(paintChart(tester).markers, hasLength(4));
+    },
+  );
+
+  testWidgets('replay takes over without waiting for the trace to finish', (
+    tester,
+  ) async {
+    await showReveal(tester);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byKey(const ValueKey('curve-replay')));
+    await tester.pump();
+    expect(traceWidth(tester), tester.getSize(plotFinder()).width - 64);
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    expect(find.byKey(const ValueKey('curve-duration')), findsOneWidget);
+  });
+
+  testWidgets('reduced motion shows complete saved lines from the start', (
+    tester,
+  ) async {
+    await showReveal(tester, reduced: true);
+    expect(traceWidth(tester), tester.getSize(plotFinder()).width - 64);
+    expect(paintChart(tester).markers, hasLength(1));
+  });
+
   testWidgets('shared peak marker sits on the curve and retains recorded max', (
     tester,
   ) async {
