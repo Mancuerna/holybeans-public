@@ -17,8 +17,9 @@ import 'package:holybeans/ui/shell/journal_actions.dart';
 Future<void> showCoffeeLabelPage(
   BuildContext context,
   JournalActions actions,
-  Coffee coffee,
-) async {
+  Coffee coffee, {
+  String? initialPortionId,
+}) async {
   final printers = <LabelPrinter>[];
   final s = AppLocalizations.of(context);
   try {
@@ -29,7 +30,7 @@ Future<void> showCoffeeLabelPage(
     final configuration = await settings.load();
     final outputPreferences = await LabelOutputPreferences.open();
     final lotIds = lots.map((l) => l.id).toSet();
-    final portions = actions.read.portions
+    final portions = (await repository.watchFrozenPortions().first)
         .where(
           (p) =>
               lotIds.contains(p.lotId) &&
@@ -37,6 +38,13 @@ Future<void> showCoffeeLabelPage(
               p.remainingGrams > 0,
         )
         .toList();
+    final initialPortion = portions
+        .where((p) => p.id == initialPortionId)
+        .firstOrNull;
+    if (initialPortionId != null && initialPortion == null) {
+      actions.navigation.message(s.labelOpenFailed);
+      return;
+    }
     for (final model in LabelPrinterModel.values) {
       if (model.narrowGap) {
         final printer = GapLabelPrinter(
@@ -80,6 +88,7 @@ Future<void> showCoffeeLabelPage(
           components: components,
           lots: lots,
           portions: portions,
+          initialPortion: initialPortion,
           templates: configuration.labelTemplates,
           defaults: configuration.labelDefaults,
           settings: settings,

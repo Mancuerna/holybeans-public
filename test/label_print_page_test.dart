@@ -52,6 +52,8 @@ void main() {
     WidgetTester tester, {
     bool multiple = false,
     List<FrozenPortion> portions = const [],
+    FrozenPortion? initialPortion,
+    Map<LabelKind, String> defaults = const {},
     String locale = 'en',
     List<FakeLabelPrinter> others = const [],
     List<LabelTemplate> templates = const [],
@@ -75,6 +77,8 @@ void main() {
               ),
           ],
           portions: portions,
+          initialPortion: initialPortion,
+          defaults: defaults,
           templates: templates,
           settings: ShareTemplateSettings(db),
           printer: printer,
@@ -94,6 +98,49 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('portion shortcut previews the selected bag and frozen default', (
+    tester,
+  ) async {
+    const portion = FrozenPortion(
+      id: 'target',
+      lotId: 'l2',
+      label: 'AZ94T',
+      frozenDate: '2026-10-25',
+      initialGrams: 45,
+      remainingGrams: 30,
+      createdAtMs: 0,
+      updatedAtMs: 0,
+    );
+    await mount(
+      tester,
+      multiple: true,
+      portions: [
+        portion.copyWith(id: 'other', lotId: 'l', label: 'OTHER'),
+        portion,
+      ],
+      initialPortion: portion,
+      templates: const [
+        LabelTemplate(
+          id: 'frozen',
+          name: 'Frozen default',
+          kind: LabelKind.frozen,
+          body: '<bag_code> <portion_label> <portion_weight>',
+        ),
+      ],
+      defaults: const {LabelKind.frozen: 'frozen'},
+    );
+    final selector = find.byKey(const ValueKey('label-portion'));
+    expect(
+      tester.widget<DropdownButtonFormField<String>>(selector).initialValue,
+      portion.id,
+    );
+    expect(
+      tester.widget<LabelPreview>(find.byType(LabelPreview)).layout.markdown,
+      'l2 AZ94T 45 g',
+    );
+    expect(printer.jobs, 0);
+  });
 
   testWidgets('PM240 transfer can be stopped while the editor is busy', (
     tester,
