@@ -86,6 +86,68 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
   });
 
+  testWidgets('history pins the local month and year in both directions', (
+    tester,
+  ) async {
+    final database = memoryDatabase();
+    addTearDown(database.close);
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repository = JournalRepository(database);
+    final coffeeId = await repository.createCoffee(
+      name: 'Test',
+      roaster: 'Test',
+    );
+    final year = DateTime.now().year;
+    late String oldest;
+    for (final month in [1, 0]) {
+      for (var i = 1; i <= 12; i++) {
+        final id = await repository.createBrew(
+          coffeeId: coffeeId,
+          methodName: 'V60',
+          brewedAt: DateTime(year, month, i, 12),
+        );
+        if (month == 0 && i == 1) oldest = id;
+      }
+    }
+    await tester.pumpWidget(
+      HolyBeansApp(
+        services: AppServices(database: database),
+        initialLocale: const Locale('en'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapBottomDestination(tester, 2);
+    final scroll = verticalScrollable(find.byType(HistoryTab));
+    final top = tester.getTopLeft(scroll).dy;
+    final position = tester.state<ScrollableState>(scroll).position;
+    Finder heading(String label) => find.ancestor(
+      of: find.text(label),
+      matching: find.byType(JournalHeading),
+    );
+    final january = heading('January $year');
+    final december = heading('December ${year - 1}');
+    expect(tester.getTopLeft(january).dy, greaterThan(top));
+    for (final offset in [250.0, 550.0]) {
+      position.jumpTo(offset);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(january).dy, closeTo(top, 0.1));
+    }
+    final lastCard = find.byKey(ValueKey('brew-card-$oldest'));
+    for (var i = 0; i < 20 && lastCard.hitTestable().evaluate().isEmpty; i++) {
+      await tester.drag(scroll, const Offset(0, -350));
+      await tester.pumpAndSettle();
+    }
+    expect(lastCard.hitTestable(), findsOneWidget);
+    expect(tester.getTopLeft(december).dy, closeTo(top, 0.1));
+    position.jumpTo(300);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(january).dy, closeTo(top, 0.1));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('archived beans mount distant cards only when scrolled', (
     tester,
   ) async {
