@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.34.0](https://github.com/Mancuerna/holybeans-public/compare/v1.33.0...v1.34.0) (2026-12-13)
+
+
+### Features
+
+* **beans:** align compact and detailed coffee cards ([#249](https://github.com/Mancuerna/holybeans-public/issues/249)) ([169ae2b](https://github.com/Mancuerna/holybeans-public/commit/169ae2b3035fbc45ff812a1dfd789a67dcf2cffc))
+* **beans:** choose a saved coffee photo when sharing an image ([#251](https://github.com/Mancuerna/holybeans-public/issues/251)) ([bf1f67b](https://github.com/Mancuerna/holybeans-public/commit/bf1f67bba439b1b7b58e227e6f6665ab2d6ab4cc))
+* **ui:** add subtle motion to Beans, favorites and saved extraction curves ([#252](https://github.com/Mancuerna/holybeans-public/issues/252)) ([c79971a](https://github.com/Mancuerna/holybeans-public/commit/c79971ad66731b8317a6a1fa1c210aa4d2b2c068))
+
 ## [1.33.0](https://github.com/Mancuerna/holybeans-public/compare/v1.32.0...v1.33.0) (2026-12-12)
 
 
