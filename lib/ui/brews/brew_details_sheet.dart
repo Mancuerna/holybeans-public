@@ -20,6 +20,7 @@ import 'package:holybeans/ui/brews/sensory_map_page.dart';
 import 'package:holybeans/ui/brews/stock_review_card.dart';
 import 'package:holybeans/ui/brews/tasting_widgets.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
+import 'package:holybeans/ui/core/favorite_icon.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/photo_widgets.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
@@ -231,8 +232,7 @@ class _BrewDetailsSheetState extends State<BrewDetailsSheet> {
         key: const ValueKey('brew-detail-favorite'),
         tooltip: favorite ? s.unmarkFavoriteRecipe : s.markFavoriteRecipe,
         isSelected: favorite,
-        icon: const Icon(Icons.favorite_border_rounded),
-        selectedIcon: const Icon(Icons.favorite_rounded),
+        icon: FavoriteIcon(selected: favorite),
         onPressed: _toggleFavorite,
       ),
     IconButton(

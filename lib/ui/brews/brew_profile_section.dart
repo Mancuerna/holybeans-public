@@ -54,6 +54,7 @@ class BrewCurveSection extends StatelessWidget {
                 if (!curve.isEmpty)
                   ExtractionChart(
                     curve: curve,
+                    revealOnOpen: true,
                     firstDripMs: firstDripMs,
                     showFlowStatistics: espresso,
                     // Scales, and BeanConqueror, weigh the flow.
