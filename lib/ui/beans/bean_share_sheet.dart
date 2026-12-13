@@ -17,9 +17,9 @@ class BeanShareResult {
 }
 
 class BeanShareSheet extends StatefulWidget {
-  const BeanShareSheet({super.key, required this.rows, this.initialPhoto});
+  const BeanShareSheet({super.key, required this.rows, this.loadPhotos});
   final List<BeanShareRow> rows;
-  final Uint8List? initialPhoto;
+  final Future<List<Uint8List>> Function()? loadPhotos;
 
   @override
   State<BeanShareSheet> createState() => _BeanShareSheetState();
@@ -30,7 +30,8 @@ class _BeanShareSheetState extends State<BeanShareSheet> {
     for (final row in widget.rows)
       if (!row.personal) row.id,
   };
-  late Uint8List? photo = widget.initialPhoto;
+  List<Uint8List>? savedPhotos;
+  Uint8List? photo;
   final cardKey = GlobalKey();
   bool asImage = false;
   bool transparent = false;
@@ -43,6 +44,31 @@ class _BeanShareSheetState extends State<BeanShareSheet> {
     if (mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<void> _setFormat(bool image) async {
+    if (busy) return;
+    final load = widget.loadPhotos;
+    if (!image || savedPhotos != null || load == null) {
+      setState(() => asImage = image);
+      return;
+    }
+    final s = AppLocalizations.of(context);
+    setState(() {
+      asImage = true;
+      busy = true;
+    });
+    try {
+      final photos = await load();
+      if (!mounted) return;
+      savedPhotos = photos;
+      photo = photos.firstOrNull;
+    } catch (error, stack) {
+      savedPhotos = const [];
+      _failure(error, stack, s.photoFailed);
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
 
@@ -106,7 +132,7 @@ class _BeanShareSheetState extends State<BeanShareSheet> {
               selected: {asImage},
               onSelectionChanged: busy
                   ? null
-                  : (value) => setState(() => asImage = value.single),
+                  : (value) => _setFormat(value.single),
             ),
             const SizedBox(height: 12),
             Flexible(
@@ -135,6 +161,18 @@ class _BeanShareSheetState extends State<BeanShareSheet> {
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Text(s.sharePhotoCaptionHint),
                       ),
+                      if (busy &&
+                          savedPhotos == null &&
+                          widget.loadPhotos != null)
+                        const LinearProgressIndicator(),
+                      if (savedPhotos case final photos? when photos.length > 1)
+                        _SavedPhotos(
+                          photos: photos,
+                          selected: photo,
+                          onSelected: busy
+                              ? null
+                              : (value) => setState(() => photo = value),
+                        ),
                       Wrap(
                         spacing: 8,
                         children: [
@@ -238,6 +276,84 @@ class _BeanShareSheetState extends State<BeanShareSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SavedPhotos extends StatelessWidget {
+  const _SavedPhotos({
+    required this.photos,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<Uint8List> photos;
+  final Uint8List? selected;
+  final ValueChanged<Uint8List>? onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
+    const size = 64.0;
+    final cacheWidth = (size * MediaQuery.devicePixelRatioOf(context)).round();
+    return SingleChildScrollView(
+      key: const PageStorageKey('bean-share-photos'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        spacing: 8,
+        children: [
+          for (final (index, bytes) in photos.indexed)
+            Semantics(
+              selected: selected == bytes,
+              label: s.photoCount(s.bagPhoto, index + 1, photos.length),
+              child: IconButton(
+                key: ValueKey('bean-share-photo-$index'),
+                onPressed: onSelected == null ? null : () => onSelected!(bytes),
+                style: IconButton.styleFrom(
+                  padding: const EdgeInsets.all(3),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  side: BorderSide(
+                    color: selected == bytes
+                        ? colors.primary
+                        : Colors.transparent,
+                    width: 2,
+                  ),
+                ),
+                icon: Stack(
+                  alignment: AlignmentDirectional.bottomEnd,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.memory(
+                        bytes,
+                        width: size,
+                        height: size,
+                        cacheWidth: cacheWidth,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, _, _) => const SizedBox.square(
+                          dimension: size,
+                          child: Icon(Icons.broken_image_outlined),
+                        ),
+                      ),
+                    ),
+                    if (selected == bytes)
+                      CircleAvatar(
+                        radius: 11,
+                        backgroundColor: colors.primary,
+                        foregroundColor: colors.onPrimary,
+                        child: const Icon(Icons.check, size: 16),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
