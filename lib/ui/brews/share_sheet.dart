@@ -407,9 +407,7 @@ class _ShareBrewSheetState extends State<ShareBrewSheet> {
       if (missing.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: Text(
-            s.shareTemplateMissing(missing.map((t) => '<$t>').join(', ')),
-          ),
+          child: Text(missingTemplateMessage(s, missing)),
         ),
     ];
     return SafeArea(

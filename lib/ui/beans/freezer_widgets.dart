@@ -479,6 +479,7 @@ class FrozenPortionCard extends StatelessWidget {
     required this.onThaw,
     required this.onThawAndBrew,
     required this.onEdit,
+    required this.onPrint,
     required this.onDelete,
     this.roastDate,
   });
@@ -487,6 +488,7 @@ class FrozenPortionCard extends StatelessWidget {
   final VoidCallback? onThaw;
   final VoidCallback? onThawAndBrew;
   final VoidCallback onEdit;
+  final VoidCallback onPrint;
   final VoidCallback onDelete;
 
   /// Roast date of the portion's lot, used to show how old the coffee was
@@ -571,9 +573,19 @@ class FrozenPortionCard extends StatelessWidget {
                 ),
                 PopupMenuButton<String>(
                   tooltip: s.actions,
-                  onSelected: (value) =>
-                      value == 'edit' ? onEdit() : onDelete(),
+                  onSelected: (value) {
+                    switch (value) {
+                      case 'print':
+                        onPrint();
+                      case 'edit':
+                        onEdit();
+                      case 'delete':
+                        onDelete();
+                    }
+                  },
                   itemBuilder: (context) => [
+                    if (!thawed && portion.thawedAtMs == null)
+                      PopupMenuItem(value: 'print', child: Text(s.labelPrint)),
                     PopupMenuItem(
                       value: 'edit',
                       child: Text(s.editFrozenPortion),

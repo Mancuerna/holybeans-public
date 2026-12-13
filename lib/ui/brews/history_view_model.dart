@@ -28,6 +28,34 @@ class HistoryViewModel extends ChangeNotifier {
   List<BrewToolSelection>? _toolSelections;
   bool _large = false;
 
+  // Keep the month boundaries even when the paged model evicts old cards.
+  final _months = <({DateTime month, int start})>[];
+
+  Iterable<({DateTime month, int start, int count})> get months sync* {
+    for (final (i, section) in _months.indexed) {
+      final end = i + 1 < _months.length ? _months[i + 1].start : length;
+      yield (
+        month: section.month,
+        start: section.start,
+        count: end - section.start,
+      );
+    }
+  }
+
+  @protected
+  void indexMonths(List<Brew> rows, {int start = 0}) {
+    if (start == 0) _months.clear();
+    for (final (i, brew) in rows.indexed) {
+      final date = DateTime.fromMillisecondsSinceEpoch(brew.brewedAtMs);
+      final previous = _months.lastOrNull?.month;
+      if (previous == null ||
+          date.year != previous.year ||
+          date.month != previous.month) {
+        _months.add((month: DateTime(date.year, date.month), start: start + i));
+      }
+    }
+  }
+
   int get length => visible.length;
   Brew? brewAt(int index) =>
       index < 0 || index >= visible.length ? null : visible[index];
@@ -77,10 +105,12 @@ class HistoryViewModel extends ChangeNotifier {
       _pending = null;
       busy = false;
       visible = [for (final i in selectHistory(request)) data.brews[i]];
+      indexMonths(visible);
       notifyListeners();
     } else {
       busy = true;
       visible = const [];
+      indexMonths(visible);
       _pending = request;
       notifyListeners();
       if (!_running) unawaited(_drain());
@@ -97,6 +127,7 @@ class HistoryViewModel extends ChangeNotifier {
           final indices = await _search(request);
           if (_disposed || _request != request) continue;
           visible = [for (final i in indices) request.brews[i]];
+          indexMonths(visible);
           busy = false;
           notifyListeners();
         } catch (failure, stack) {

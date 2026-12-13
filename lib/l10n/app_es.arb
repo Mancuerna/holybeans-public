@@ -2541,6 +2541,7 @@
       }
     }
   },
+  "shareTemplateWaterHint": "<water> muestra los gramos de agua. Para mostrar el nombre del perfil de agua, usa <water_profile>.",
   "shareTemplateMissing": "Sin datos en esta preparación: {tags}. Se mostrará —.",
   "@shareTemplateMissing": {
     "placeholders": {

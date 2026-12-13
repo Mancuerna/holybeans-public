@@ -20,6 +20,7 @@ import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/page_layout.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
+import 'package:holybeans/ui/labels/label_print_flow.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
 import 'package:holybeans/ui/sync/journal_write_feedback.dart';
 
@@ -535,6 +536,12 @@ class _FreezerSectionState extends State<_FreezerSection> {
               }
             },
             onThawAndBrew: active ? () => _thawAndBrew(portion) : null,
+            onPrint: () => showCoffeeLabelPage(
+              context,
+              actions,
+              widget.coffee,
+              initialPortionId: portion.id,
+            ),
             onEdit: () => _edit(portion),
             onDelete: () => _delete(portion),
           ),

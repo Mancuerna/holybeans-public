@@ -1731,6 +1731,7 @@
     }
   },
   "shareTemplateSampleMissing": "The sample has no {tags}: a brew without them will show —.",
+  "shareTemplateWaterHint": "<water> shows the water weight in grams. Use <water_profile> for the water profile name.",
   "shareTemplateMissing": "No data in this brew: {tags}. Shown as —.",
   "@shareTemplateMissing": {
     "placeholders": {

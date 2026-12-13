@@ -18,6 +18,7 @@ void main() {
     tester,
   ) async {
     var edited = false;
+    var printed = false;
     await tester.pumpWidget(
       _app(
         Scaffold(
@@ -35,6 +36,7 @@ void main() {
             roastDate: DateTime(2026),
             onThaw: () {},
             onThawAndBrew: () {},
+            onPrint: () => printed = true,
             onEdit: () => edited = true,
             onDelete: () {},
           ),
@@ -46,6 +48,12 @@ void main() {
     expect(find.text('A1'), findsOneWidget);
     expect(find.text('15 / 20 g'), findsOneWidget);
     expect(find.byKey(const ValueKey('frozen-age-portion')), findsNothing);
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Print label'));
+    await tester.pumpAndSettle();
+    expect(printed, isTrue);
+    expect(edited, isFalse);
     await tester.tap(find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();
     await tester.tap(

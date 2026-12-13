@@ -44,7 +44,7 @@ void main() {
               id: 'b$i',
               coffeeId: id,
               methodName: 'V60',
-              brewedAtMs: i,
+              brewedAtMs: DateTime(2026, 1, i + 1, 12).millisecondsSinceEpoch,
               createdAtMs: i,
               updatedAtMs: i,
               notes: Value('Long ${'x' * 2048} $i'),
@@ -74,7 +74,11 @@ void main() {
         model.brewAt(index + 49);
         await until(() => model.length > index + 51);
       }
+      final months = model.months.toList();
+      expect(months.last, (month: DateTime(2026), start: 819, count: 31));
+      expect(months.map((m) => m.month).toSet(), hasLength(months.length));
       await until(() => model.brewAt(0) != null);
+      expect(model.months, months);
       expect(model.brewAt(0)!.id, 'b849');
       expect(model.cachedRows, lessThanOrEqualTo(300));
       await (db.delete(db.brews)..where((row) => row.id.equals('b849'))).go();

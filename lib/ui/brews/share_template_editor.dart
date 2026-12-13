@@ -185,10 +185,10 @@ class _ShareTemplateEditorState extends State<ShareTemplateEditor> {
                     if (missing.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text(
-                        (widget.values == null
-                            ? s.shareTemplateSampleMissing
-                            : s.shareTemplateMissing)(
-                          missing.map((t) => '<$t>').join(', '),
+                        missingTemplateMessage(
+                          s,
+                          missing,
+                          sample: widget.values == null,
                         ),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,

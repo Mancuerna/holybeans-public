@@ -91,6 +91,7 @@ class PagedHistoryViewModel extends HistoryViewModel {
       ..clear()
       ..add(null);
     _length = 0;
+    indexMonths(const []);
     _revision = null;
     _more = false;
     busy = true;
@@ -148,7 +149,8 @@ class PagedHistoryViewModel extends HistoryViewModel {
             _cache.remove(_cache.keys.first);
           }
           final end = page * HistoryPages.pageSize + result.rows.length;
-          if (end >= _length) {
+          if (end > _length) {
+            indexMonths(result.rows, start: _length);
             _length = end;
             _more = result.more;
             if (result.more && _cursors.length == page + 1) {

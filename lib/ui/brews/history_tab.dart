@@ -131,10 +131,11 @@ class _HistoryTabState extends State<HistoryTab> {
     final s = AppLocalizations.of(context);
     final query = _query.text;
     final activeFilterCount = filters.activeCount;
-    return JournalListPage(
-      header: Column(
+    final header = SliverToBoxAdapter(
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          const SizedBox(height: 10),
           JournalSearchToolbar(
             controller: search,
             actions: [
@@ -236,71 +237,91 @@ class _HistoryTabState extends State<HistoryTab> {
             ),
         ],
       ),
-      itemCount: model.length,
-      itemBuilder: (context, index) {
-        final brew = model.brewAt(index);
-        if (brew == null) {
-          return SizedBox(
-            height: 120,
-            child: Center(
-              child: model.error != null && model is PagedHistoryViewModel
-                  ? TextButton(
-                      onPressed: (model as PagedHistoryViewModel).retry,
-                      child: Text(s.dataError),
-                    )
-                  : const CircularProgressIndicator(),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: CustomScrollView(
+        semanticChildCount: model.length,
+        slivers: [
+          header,
+          for (final section in model.months)
+            SliverMainAxisGroup(
+              slivers: [
+                PinnedHeaderSliver(
+                  child: ColoredBox(
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                    child: JournalHeading(
+                      title: _monthHeader(context, section.month),
+                      action: section.start == 0 && widget.brewAction != null
+                          ? widget.brewAction!
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+                _monthBrews(section.start, section.count),
+              ],
             ),
-          );
-        }
-        final card = BrewCard(
-          brew: brew,
-          data: widget.data,
-          actions: widget.actions,
-          showDate: false,
-        );
-        final previous = model.brewAt(index - 1);
-        if (previous != null &&
-            _sameLocalDay(previous.brewedAtMs, brew.brewedAtMs)) {
-          return card;
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (previous == null ||
-                !_sameMonth(previous.brewedAtMs, brew.brewedAtMs))
-              JournalHeading(
-                title: _monthHeader(context, brew.brewedAtMs),
-                action: index == 0 && widget.brewAction != null
-                    ? widget.brewAction!
-                    : const SizedBox.shrink(),
-              ),
-            _dayHeader(context, brew.brewedAtMs),
-            card,
-          ],
-        );
-      },
+          const SliverToBoxAdapter(child: SizedBox(height: 20)),
+        ],
+      ),
     );
   }
 
-  static bool _sameMonth(int firstMs, int secondMs) {
-    final first = DateTime.fromMillisecondsSinceEpoch(firstMs);
-    final second = DateTime.fromMillisecondsSinceEpoch(secondMs);
-    return first.year == second.year && first.month == second.month;
+  Widget _monthBrews(int start, int count) => SliverList(
+    delegate: SliverChildBuilderDelegate(
+      (context, index) {
+        // Flutter lays out the first or last item of offscreen slivers to
+        // estimate their extent. Keep that from fetching evicted pages.
+        if (index == 0 || index == count + 1) return const SizedBox(height: 4);
+        return _brewRow(context, start + index - 1, index == 1);
+      },
+      childCount: count + 2,
+      semanticIndexOffset: start,
+      semanticIndexCallback: (_, index) =>
+          index == 0 || index == count + 1 ? null : index - 1,
+    ),
+  );
+
+  Widget _brewRow(BuildContext context, int index, bool firstOfMonth) {
+    final brew = model.brewAt(index);
+    if (brew == null) {
+      return SizedBox(
+        height: 120,
+        child: Center(
+          child: model.error != null && model is PagedHistoryViewModel
+              ? TextButton(
+                  onPressed: (model as PagedHistoryViewModel).retry,
+                  child: Text(AppLocalizations.of(context).dataError),
+                )
+              : const CircularProgressIndicator(),
+        ),
+      );
+    }
+    final card = BrewCard(
+      brew: brew,
+      data: widget.data,
+      actions: widget.actions,
+      showDate: false,
+    );
+    final previous = firstOfMonth ? null : model.brewAt(index - 1);
+    if (previous != null &&
+        _sameLocalDay(previous.brewedAtMs, brew.brewedAtMs)) {
+      return card;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [_dayHeader(context, brew.brewedAtMs), card],
+    );
   }
 
-  Widget _monthHeader(BuildContext context, int ms) {
-    final date = DateTime.fromMillisecondsSinceEpoch(ms);
+  Widget _monthHeader(BuildContext context, DateTime date) {
     final locale = AppLocalizations.of(context).localeName;
-    final month =
-        (date.year == DateTime.now().year
-                ? DateFormat.MMMM(locale)
-                : DateFormat.yMMMM(locale))
-            .format(date);
+    final month = DateFormat.yMMMM(locale).format(date);
     return Semantics(
       header: true,
       child: Text(
         toBeginningOfSentenceCase(month),
-        style: Theme.of(context).textTheme.titleLarge
+        style: Theme.of(context).textTheme.titleMedium
             ?.copyWith(fontWeight: FontWeight.w700),
       ),
     );

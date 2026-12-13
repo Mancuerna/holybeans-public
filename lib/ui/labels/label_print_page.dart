@@ -31,6 +31,7 @@ class LabelPrintPage extends StatefulWidget {
     required this.templates,
     required this.settings,
     required this.printer,
+    this.initialPortion,
     this.defaults = const {},
     this.otherPrinters = const [],
     this.outputPreferences,
@@ -39,6 +40,7 @@ class LabelPrintPage extends StatefulWidget {
   final List<CoffeeComponent> components;
   final List<CoffeeLot> lots;
   final List<FrozenPortion> portions;
+  final FrozenPortion? initialPortion;
   final List<LabelTemplate> templates;
   final Map<LabelKind, String> defaults;
   final ShareTemplateSettings settings;
@@ -92,12 +94,16 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_connectAutomatically(printer));
     });
-    final active = widget.lots.where((l) => l.archivedAtMs == null).toList();
-    lot = active.length == 1
-        ? active.single
-        : widget.lots.length == 1
-        ? widget.lots.single
-        : null;
+    if (widget.initialPortion != null) kind = LabelKind.frozen;
+    _selectSource(widget.initialPortion);
+  }
+
+  void _selectSource(FrozenPortion? selected) {
+    portion = selected;
+    lot = selected == null
+        ? widget.lots.where((l) => l.archivedAtMs == null).singleOrNull ??
+              widget.lots.singleOrNull
+        : widget.lots.firstWhere((l) => l.id == selected.lotId);
   }
 
   @override
@@ -293,15 +299,7 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
     setState(() {
       if (replace) {
         kind = value;
-        portion = null;
-        final active = widget.lots
-            .where((l) => l.archivedAtMs == null)
-            .toList();
-        lot = active.length == 1
-            ? active.single
-            : widget.lots.length == 1
-            ? widget.lots.single
-            : null;
+        _selectSource(null);
         _loadDefault();
         templateField.currentState?.didChange(selectedTemplate ?? '');
       }
@@ -691,8 +689,7 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
               ),
           ],
           onChanged: (id) => setState(() {
-            portion = widget.portions.firstWhere((p) => p.id == id);
-            lot = widget.lots.firstWhere((l) => l.id == portion!.lotId);
+            _selectSource(widget.portions.firstWhere((p) => p.id == id));
           }),
         ),
     ],
