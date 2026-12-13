@@ -7,6 +7,7 @@ import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/main.dart';
 import 'package:holybeans/ui/brews/brew_form.dart';
+import 'package:holybeans/ui/brews/history_tab.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/equipment/equipment_page.dart';
 
@@ -399,7 +400,10 @@ void main() {
       tester.widgetList<Card>(find.byType(Card)).map((card) => card.key),
     );
     collectCards();
-    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+    await tester.drag(
+      verticalScrollable(find.byType(HistoryTab)),
+      const Offset(0, -400),
+    );
     await tester.pumpAndSettle();
     collectCards();
     expect(seen, hasLength(4));
