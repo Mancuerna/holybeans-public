@@ -1,13 +1,20 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/repositories/stock.dart';
+import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/bean_share_card.dart';
 import 'package:holybeans/ui/beans/bean_share_sheet.dart';
 import 'package:holybeans/ui/beans/bean_share_text.dart';
+import 'package:holybeans/ui/beans/share_bean_flow.dart';
+import 'package:holybeans/ui/core/share_photo_card.dart';
+import 'package:image/image.dart' as img;
 
 import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
@@ -80,6 +87,84 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test(
+    'saved photos keep their order and skip missing or invalid files',
+    () async {
+      final directory = await Directory.systemTemp.createTemp('bean-share');
+      addTearDown(() => directory.delete(recursive: true));
+      final store = PhotoStore(directory);
+      final missing = await store.add(Uint8List(0));
+      await store.delete(missing);
+      final invalid = await store.add(Uint8List.fromList([1, 2, 3]));
+      final first = img.encodeJpg(img.Image(width: 32, height: 24));
+      final second = img.encodeJpg(img.Image(width: 24, height: 32));
+      final names = [
+        missing,
+        await store.add(first),
+        invalid,
+        await store.add(second),
+      ];
+      expect(await loadBeanSharePhotos(store, names), [first, second]);
+    },
+  );
+
+  testWidgets(
+    'saved photo selection survives format changes and removal allows reselection',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final photos = List.generate(
+        8,
+        (i) => img.encodeJpg(img.Image(width: 24 + i, height: 24)),
+      );
+      var loads = 0;
+      await tester.pumpWidget(
+        localizedApp(
+          locale: const Locale('es'),
+          home: Scaffold(
+            body: BeanShareSheet(
+              rows: const [BeanShareRow('name', 'Café', 'Geisha')],
+              loadPhotos: () async {
+                loads++;
+                return photos;
+              },
+            ),
+          ),
+        ),
+      );
+      expect(loads, 0);
+      await tester.tap(find.text('Imagen'));
+      await tester.pumpAndSettle();
+      Uint8List? preview() =>
+          tester.widget<BeanShareCard>(find.byType(BeanShareCard)).photo;
+      expect(preview(), same(photos.first));
+      final last = find.byKey(const ValueKey('bean-share-photo-7'));
+      expect(last.hitTestable(), findsNothing);
+      await tester.ensureVisible(last);
+      await tester.tap(last);
+      await tester.pumpAndSettle();
+      expect(preview(), same(photos.last));
+      await tester.tap(find.text('Texto'));
+      await tester.pumpAndSettle();
+      expect(last, findsNothing);
+      await tester.tap(find.text('Imagen'));
+      await tester.pumpAndSettle();
+      expect(loads, 1);
+      expect(preview(), same(photos.last));
+      expect(last.hitTestable(), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('bean-share-remove-photo')));
+      await tester.pumpAndSettle();
+      expect(preview(), isNull);
+      final first = find.byKey(const ValueKey('bean-share-photo-0'));
+      await tester.ensureVisible(first);
+      await tester.tap(first);
+      await tester.pumpAndSettle();
+      expect(preview(), same(photos.first));
+    },
+  );
+
   testWidgets('photo action changes its label after adding and removing', (
     tester,
   ) async {
@@ -89,9 +174,11 @@ void main() {
         locale: const Locale('en'),
         home: Scaffold(
           body: BeanShareSheet(
-            initialPhoto: base64Decode(
-              'iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAAJElEQVR4nGNYkGJEU8QwasGoBaMWjFowasGoBaMWjFowNCwAAOLyoi6oYjKmAAAAAElFTkSuQmCC',
-            ),
+            loadPhotos: () async => [
+              base64Decode(
+                'iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAAJElEQVR4nGNYkGJEU8QwasGoBaMWjFowasGoBaMWjFowNCwAAOLyoi6oYjKmAAAAAElFTkSuQmCC',
+              ),
+            ],
             rows: const [BeanShareRow('name', 'Name', 'Geisha')],
           ),
         ),
@@ -100,6 +187,7 @@ void main() {
     await tester.tap(find.text(s.shareFormatImage));
     await tester.pumpAndSettle();
     final choose = find.byKey(const ValueKey('bean-share-choose-photo'));
+    expect(find.byKey(const ValueKey('bean-share-photo-0')), findsNothing);
     expect(
       find.descendant(of: choose, matching: find.text(s.changePhoto)),
       findsOne,
@@ -141,7 +229,12 @@ void main() {
                       context: context,
                       isScrollControlled: true,
                       builder: (_) => BeanShareSheet(
-                        initialPhoto: mode == 'photo' ? photo : null,
+                        loadPhotos: mode == 'photo'
+                            ? () async => [
+                                img.encodeJpg(img.Image(width: 32, height: 24)),
+                                photo,
+                              ]
+                            : null,
                         rows: [
                           BeanShareRow('name', s.beanName, 'Geisha'),
                           BeanShareRow('roaster', s.roaster, 'Roaster'),
@@ -184,6 +277,12 @@ void main() {
               find.byKey(const ValueKey('bean-share-photo-caption')),
             );
             await tester.pumpAndSettle();
+            await tester.tap(find.byKey(const ValueKey('bean-share-photo-1')));
+            await tester.pumpAndSettle();
+            expect(
+              tester.widget<SharePhotoCard>(find.byType(SharePhotoCard)).photo,
+              same(photo),
+            );
           }
           final card = find.byKey(
             ValueKey(
@@ -232,6 +331,11 @@ void main() {
             final frame = await codec.getNextFrame();
             expect(frame.image.width, greaterThan(500));
             expect(frame.image.height, greaterThan(50));
+            if (mode == 'photo') {
+              final png = img.decodePng(result!.image!)!;
+              final center = png.getPixel(png.width ~/ 2, png.height ~/ 2);
+              expect(center.r, img.decodePng(photo)!.getPixel(0, 0).r);
+            }
             frame.image.dispose();
             codec.dispose();
           });
