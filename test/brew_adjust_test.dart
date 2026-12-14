@@ -118,7 +118,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ValueKey('home-adjust-$coffee')));
+    final adjust = find.byKey(ValueKey('home-adjust-$coffee'));
+    await tester.ensureVisible(adjust);
+    await tester.pumpAndSettle();
+    await tester.tap(adjust);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('adjust-water-field')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('brew-full-form')));

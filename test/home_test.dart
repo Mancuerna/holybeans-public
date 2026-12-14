@@ -70,6 +70,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // The seasonal year review can push the summary below the viewport.
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('home-summary')),
+        200,
+        scrollable: vertical(),
+      );
+      await tester.pumpAndSettle();
       expect(find.text('1 brew'), findsOneWidget);
       expect(find.text('oldest 2 weeks'), findsOneWidget);
       // No roast date, but nothing else takes the room: it can be repeated.
