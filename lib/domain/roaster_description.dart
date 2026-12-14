@@ -35,7 +35,7 @@ String? _explicitNotes(String description) {
     // Generic “notas de” can also introduce shipping or preparation instructions.
     if ({'notas de', 'sabor:'}.contains(match[1]!.toLowerCase()) &&
         !_splitNotes(value)
-            .any((note) => flavorNoteTone(note) != null || _knownNote(note))) {
+            .any((note) => flavorNoteGroup(note) != null || _knownNote(note))) {
       continue;
     }
     if (!_embeddedLabel.hasMatch(value)) return value;
@@ -43,24 +43,9 @@ String? _explicitNotes(String description) {
   return null;
 }
 
-const _otherNotes = {
-  'melon',
-  'melón',
-  'red fruits',
-  'red apple',
-  'frutos rojos',
-  'panela',
-  'frutas tropicales',
-  'cranberry',
-  'cranberries',
-  'syrup',
-};
-
 bool _knownNote(String value) {
   final note = value.toLowerCase();
-  if (recognizeFlavorNote(note) != null || _otherNotes.contains(note)) {
-    return true;
-  }
+  if (recognizeFlavorNote(note) != null) return true;
   return note.endsWith('s') &&
       recognizeFlavorNote(note.substring(0, note.length - 1)) != null;
 }

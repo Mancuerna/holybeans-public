@@ -68,6 +68,7 @@ void main() {
           name: 'Fixture $i',
           roaster: 'Test',
           initialGrams: 250,
+          flavorProfile: i == 0 ? 'Peach, y Frutas del bosque' : null,
           components: [
             CoffeeComponentInput(country: i == 0 ? 'México' : 'ETHIOPIA'),
           ],
@@ -130,6 +131,18 @@ void main() {
         search.text = prefix;
         await tester.pumpAndSettle();
         expect(names(), ['Fixture 1', 'Fixture 2']);
+      }
+      for (final term in [
+        'peach',
+        'MELOCOTÓN',
+        'melocoton',
+        'durazno',
+        'forest fruits',
+        'frutos del bosque',
+      ]) {
+        search.text = term;
+        await tester.pumpAndSettle();
+        expect(names(), ['Fixture 0'], reason: term);
       }
       search.text = 'mexico';
       await tester.pumpAndSettle();

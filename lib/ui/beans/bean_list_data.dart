@@ -2,6 +2,7 @@ import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/journal_data.dart';
 import 'package:holybeans/data/repositories/stock.dart';
 import 'package:holybeans/domain/coffee_countries.dart';
+import 'package:holybeans/domain/flavor_descriptors.dart';
 import 'package:holybeans/domain/text_suggestions.dart';
 
 /// Date-independent list inputs, reused until the journal or freezer changes.
@@ -68,7 +69,8 @@ Map<String, String> _searchText(JournalData data) {
     for (final coffee in data.coffees)
       coffee.id: foldSuggestion(
         '${coffee.name} ${coffee.roaster} '
-        '${origins[coffee.id]?.join(' ') ?? ''} ${coffee.flavorProfile ?? ''}',
+        '${origins[coffee.id]?.join(' ') ?? ''} ${coffee.flavorProfile ?? ''} '
+        '${flavorSearchAliases(coffee.flavorProfile)}',
       ),
   };
 }

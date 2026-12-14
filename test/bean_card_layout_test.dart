@@ -85,8 +85,8 @@ void main() {
             );
           } else {
             expect(
-              tester.getCenter(inside(find.text('fresh fir'))).dy,
-              tester.getCenter(inside(find.text('+1'))).dy,
+              tester.getCenter(inside(find.text('very long tasting note'))).dy,
+              tester.getCenter(inside(find.text('+2'))).dy,
             );
           }
         }

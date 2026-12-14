@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/domain/flavor_descriptors.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/flavor_note_chip.dart';
 import 'package:holybeans/ui/core/flavor_note_labels.dart';
@@ -38,6 +39,105 @@ Future<void> showEditor(
 
 void main() {
   final input = find.byKey(const ValueKey('coffee-flavor-profile'));
+
+  test('every group has readable text against its tint in both themes', () {
+    for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+      final colors = theme.colorScheme;
+      final accents = <Color>{};
+      for (final group in FlavorGroup.values) {
+        expect(accents.add(group.accent(colors.brightness)), isTrue);
+        final palette = group.colors(colors);
+        final ink = palette.ink.computeLuminance() + .05;
+        final background = palette.background.computeLuminance() + .05;
+        expect(
+          ink > background ? ink / background : background / ink,
+          greaterThanOrEqualTo(4.5),
+          reason: '${colors.brightness} $group',
+        );
+      }
+    }
+  });
+
+  testWidgets(
+    'normalization covers imports, paste, pending input and removal',
+    (tester) async {
+      const raw = 'Y Melocotón, TARTA DE LA ABUELA';
+      final controller = TextEditingController(text: raw);
+      addTearDown(controller.dispose);
+      await showEditor(tester, controller);
+      expect(find.text('melocotón'), findsOneWidget);
+      expect(find.text('tarta de la abuela'), findsOneWidget);
+      expect(controller.text, raw);
+      await tester.enterText(
+        input,
+        'Peach, Y FRUTOS ROJOS, And Chocolate y naranja',
+      );
+      await tester.pumpAndSettle();
+      expect(controller.text, '$raw, frutos rojos, chocolate y naranja');
+      await tester.tap(find.byTooltip('Quitar melocotón'));
+      await tester.pumpAndSettle();
+      expect(
+        controller.text,
+        'TARTA DE LA ABUELA, frutos rojos, chocolate y naranja',
+      );
+    },
+  );
+
+  testWidgets('visible prefixes outrank secondary aliases before truncation', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await showEditor(tester, controller);
+    await tester.enterText(input, 'y ca');
+    await tester.pumpAndSettle();
+    final choices = tester.widgetList<ActionChip>(find.byType(ActionChip));
+    expect(choices, hasLength(5));
+    for (final choice in choices) {
+      expect((choice.label as Text).data, startsWith('ca'));
+    }
+    final suggestion = find.widgetWithText(ActionChip, 'cacao');
+    final background = tester.widget<ActionChip>(suggestion).backgroundColor;
+    await tester.tap(suggestion);
+    await tester.pumpAndSettle();
+    expect(controller.text, 'cacao');
+    expect(
+      tester.widget<InputChip>(find.byType(InputChip)).backgroundColor,
+      background,
+    );
+  });
+
+  testWidgets('cards fit more labels with space and announce all when narrow', (
+    tester,
+  ) async {
+    Future<void> show(double width) async {
+      await tester.pumpWidget(
+        localizedApp(
+          locale: const Locale('es'),
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: SizedBox(
+              width: width,
+              child: const FlavorNotes(
+                profile: 'Cocoa, miel, y Lime, Ron',
+                compact: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.bySemanticsLabel('cacao, miel, lima, ron'), findsOneWidget);
+    }
+
+    await show(500);
+    expect(find.byType(FlavorNoteChip), findsNWidgets(4));
+    expect(find.text('ron'), findsOneWidget);
+    await show(165);
+    expect(find.text('+3'), findsOneWidget);
+    expect(find.text('ron'), findsNothing);
+  });
 
   testWidgets('comma, paste and Enter create chips; pending note is included', (
     tester,
@@ -181,13 +281,13 @@ void main() {
               home: Scaffold(
                 body: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: FlavorNotes(profile: controller.text, maxNotes: 2),
+                  child: FlavorNotes(profile: controller.text, compact: true),
                 ),
               ),
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.text('+2'), findsOneWidget);
+          expect(find.text('+3'), findsOneWidget);
           expect(tester.takeException(), isNull);
         },
       );
