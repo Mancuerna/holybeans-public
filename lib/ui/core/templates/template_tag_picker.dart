@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:holybeans/domain/text_suggestions.dart';
-import 'package:holybeans/l10n/app_localizations.dart';
 
 typedef TemplateFields = ({
+  String insertLabel,
+  String searchHint,
+  String emptyHint,
   Map<String, String> names,
   Map<String, List<String>> groups,
   Map<String, String> values,
@@ -46,7 +48,6 @@ class _TemplateTagPickerState extends State<TemplateTagPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final query = foldSuggestion(search.text);
     final tags = _matches(query);
@@ -59,7 +60,7 @@ class _TemplateTagPickerState extends State<TemplateTagPicker> {
           onChanged: (_) => setState(() {}),
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
-            hintText: s.shareTemplateTagSearch,
+            hintText: widget.fields.searchHint,
             prefixIcon: const Icon(Icons.search),
             isDense: true,
             filled: true,
@@ -105,7 +106,7 @@ class _TemplateTagPickerState extends State<TemplateTagPicker> {
           ),
         Expanded(
           child: tags.isEmpty
-              ? Center(child: Text(s.shareTemplateTagEmpty))
+              ? Center(child: Text(widget.fields.emptyHint))
               : ListView.separated(
                   key: ValueKey((group, query)),
                   primary: false,

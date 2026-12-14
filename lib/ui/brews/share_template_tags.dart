@@ -15,6 +15,9 @@ TemplateFields brewTemplateFields(
   ShareTemplateStyle style,
   Map<String, String> values,
 ) => (
+  insertLabel: s.shareTemplateTags,
+  searchHint: s.shareTemplateTagSearch,
+  emptyHint: s.shareTemplateTagEmpty,
   names: {for (final key in shareTemplateTags.keys) key: _tagLabel(s, key)},
   values: values,
   groups: {

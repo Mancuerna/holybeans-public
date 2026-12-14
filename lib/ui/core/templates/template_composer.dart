@@ -65,6 +65,7 @@ class _TemplateComposerState extends State<TemplateComposer> {
       builder: (context, _) {
         final tags =
             widget.showTags && (!widget.keyboardOpen || searchFocus.hasFocus);
+        final keyboardCompact = tags && widget.keyboardOpen;
         return widget.builder(
           TextField(
             key: widget.fieldKey,
@@ -80,6 +81,7 @@ class _TemplateComposerState extends State<TemplateComposer> {
             textAlignVertical: TextAlignVertical.top,
             decoration: InputDecoration(
               labelText: widget.label,
+              isDense: keyboardCompact,
               alignLabelWithHint: true,
               counterText: '',
             ),
@@ -167,21 +169,39 @@ class _TemplateComposerState extends State<TemplateComposer> {
     return Row(
       children: [
         Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const ValueKey('template-tags'),
-              icon: Icon(tags ? Icons.keyboard_arrow_down : Icons.add),
-              label: Text(
-                s.shareTemplateTags,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              onPressed: () {
+          child: LayoutBuilder(
+            builder: (context, box) {
+              void toggle() {
                 FocusScope.of(context).unfocus();
                 widget.onToggleTags(!tags);
-              },
-            ),
+              }
+
+              if (box.maxWidth < MediaQuery.textScalerOf(context).scale(86)) {
+                return Align(
+                  alignment: Alignment.centerLeft,
+                  child: IconButton(
+                    key: const ValueKey('template-tags'),
+                    tooltip: widget.fields.insertLabel,
+                    isSelected: tags,
+                    icon: const Icon(Icons.sell_outlined),
+                    onPressed: toggle,
+                  ),
+                );
+              }
+              return Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const ValueKey('template-tags'),
+                  icon: Icon(tags ? Icons.keyboard_arrow_down : Icons.add),
+                  label: Text(
+                    widget.fields.insertLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onPressed: toggle,
+                ),
+              );
+            },
           ),
         ),
         ?widget.extraAction,
