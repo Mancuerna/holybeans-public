@@ -398,8 +398,7 @@ class FlavorNotes extends StatelessWidget {
     double measure(String label) {
       painter.text = TextSpan(style: style, text: label);
       painter.layout();
-      return painter.width.ceilToDouble() +
-          FlavorNoteChip.compactInsets(flavorNoteGroup(label));
+      return painter.width.ceilToDouble() + FlavorNoteChip.compactInsets(label);
     }
 
     var used = 0.0;

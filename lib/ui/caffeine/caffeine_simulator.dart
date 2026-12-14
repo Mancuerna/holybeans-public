@@ -6,6 +6,7 @@ import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/caffeine/caffeine_view.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
+import 'package:holybeans/ui/core/monochrome_emoji.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 
 class CaffeineScenario {
@@ -206,13 +207,13 @@ class _RecipeListState extends State<_RecipeList> {
                         alignment: WrapAlignment.spaceBetween,
                         children: [
                           _Reading(
-                            Icons.local_cafe_outlined,
+                            '☕',
                             s.caffeineCup,
                             caffeineMg(scenario.mg),
                             colors.onSurfaceVariant,
                           ),
                           _Reading(
-                            Icons.bedtime_outlined,
+                            '🌙',
                             s.caffeineBed,
                             forecast,
                             colors.tertiary,
@@ -233,8 +234,8 @@ class _RecipeListState extends State<_RecipeList> {
 }
 
 class _Reading extends StatelessWidget {
-  const _Reading(this.icon, this.label, this.value, this.color);
-  final IconData icon;
+  const _Reading(this.symbol, this.label, this.value, this.color);
+  final String symbol;
   final String label;
   final String value;
   final Color color;
@@ -242,7 +243,7 @@ class _Reading extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 16, color: color, semanticLabel: label),
+      MonochromeEmoji(symbol, size: 19, semanticLabel: label),
       const SizedBox(width: 6),
       Flexible(
         child: Text(

@@ -10,6 +10,7 @@ import 'package:holybeans/ui/caffeine/caffeine_history.dart';
 import 'package:holybeans/ui/caffeine/caffeine_simulator.dart';
 import 'package:holybeans/ui/caffeine/caffeine_view.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
+import 'package:holybeans/ui/core/monochrome_emoji.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 
 class CaffeinePage extends StatefulWidget {
@@ -202,7 +203,7 @@ class _CaffeinePageState extends State<CaffeinePage> {
                   _Metrics(
                     children: [
                       _Metric(
-                        icon: Icons.local_cafe_outlined,
+                        symbol: '☕',
                         label: s.today,
                         value: dailyMg(today),
                         color: colors.primaryContainer,
@@ -211,14 +212,14 @@ class _CaffeinePageState extends State<CaffeinePage> {
                             : s.caffeineIntake,
                       ),
                       _Metric(
-                        icon: Icons.schedule,
+                        symbol: '⚡',
                         label: s.caffeineNow,
                         value: remainingMg(timeline, log.now),
                         detail: s.caffeineInSystem,
                       ),
                       _Metric(
                         key: const ValueKey('caffeine-bedtime'),
-                        icon: Icons.bedtime_outlined,
+                        symbol: '🌙',
                         label: s.caffeineBed,
                         value: remainingMg(timeline, bed),
                         detail: bedLabel,
@@ -231,7 +232,7 @@ class _CaffeinePageState extends State<CaffeinePage> {
                           final goal = snapshot.data;
                           return _Metric(
                             key: const ValueKey('caffeine-goal'),
-                            icon: Icons.flag_outlined,
+                            symbol: '🎯',
                             label: s.caffeineGoalShort,
                             value: goal == null ? s.caffeineSet : '$goal mg',
                             onTap: () => _editGoal(goal),
@@ -271,7 +272,11 @@ class _CaffeinePageState extends State<CaffeinePage> {
                       child: FilledButton.icon(
                         key: const ValueKey('caffeine-simulate'),
                         onPressed: () => _simulate(timeline),
-                        icon: const Icon(Icons.add_circle_outline),
+                        icon: const MonochromeEmoji(
+                          '🔮',
+                          size: 20,
+                          onPrimary: true,
+                        ),
                         label: Text(
                           s.caffeineWhatIf,
                           textAlign: TextAlign.center,
@@ -346,7 +351,7 @@ class _Metrics extends StatelessWidget {
 class _Metric extends StatelessWidget {
   const _Metric({
     super.key,
-    required this.icon,
+    required this.symbol,
     required this.label,
     required this.value,
     this.detail,
@@ -354,7 +359,7 @@ class _Metric extends StatelessWidget {
     this.progress,
     this.onTap,
   });
-  final IconData icon;
+  final String symbol;
   final String label;
   final String value;
   final String? detail;
@@ -377,7 +382,7 @@ class _Metric extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(icon, size: 17, color: theme.colorScheme.primary),
+                  MonochromeEmoji(symbol, size: 20),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(label, style: theme.textTheme.labelLarge),
