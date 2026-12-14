@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.35.0](https://github.com/Mancuerna/holybeans-public/compare/v1.34.0...v1.35.0) (2026-12-14)
+
+
+### Features
+
+* **journal:** pin brew months, open frozen labels and clarify water tags ([#253](https://github.com/Mancuerna/holybeans-public/issues/253)) ([3c7c1ae](https://github.com/Mancuerna/holybeans-public/commit/3c7c1ae8ac18222c24f34f0436436aad56f1e392))
+* **labels:** keep the print preview visible while editing templates ([#256](https://github.com/Mancuerna/holybeans-public/issues/256)) ([96ec005](https://github.com/Mancuerna/holybeans-public/commit/96ec005f9643d71d753c5842da1fd2c818879bac))
+* **share:** keep the template editor and live preview visible while inserting tags ([#255](https://github.com/Mancuerna/holybeans-public/issues/255)) ([7d0c19f](https://github.com/Mancuerna/holybeans-public/commit/7d0c19fbbb9fb06ce17937bc71f9b27d26586d97))
+
 ## [1.34.0](https://github.com/Mancuerna/holybeans-public/compare/v1.33.0...v1.34.0) (2026-12-13)
 
 
