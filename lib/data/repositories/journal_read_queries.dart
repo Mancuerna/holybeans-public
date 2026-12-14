@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/brew_overview.dart';
 import 'package:holybeans/domain/caffeine.dart';
+import 'package:holybeans/domain/caffeine_timeline.dart';
 
 /// Exclude unbounded detail text before SQLite transfers a row to the UI.
 String brewPreviewColumns(
@@ -271,16 +272,68 @@ class JournalReadQueries {
         : (values[middle - 1] + values[middle]) / 2;
   }
 
+  static const _caffeineSelect = '''
+    SELECT b.brewed_at_ms, b.consumed_percent, b.is_favorite, b.dose_grams, b.beverage_grams,
+           coalesce(m.name, b.method_name) AS method, m.category,
+           c.name, c.is_decaf, c.robusta_percent, c.decaf_percent
+    FROM brews b JOIN coffees c ON c.id = b.coffee_id
+    LEFT JOIN brew_methods m ON m.id = b.method_id
+    ''';
+
+  static Caffeine? _estimate(QueryRow row, int percent) => Caffeine.estimate(
+    dose: row.readNullable<double>('dose_grams'),
+    method: row.read<String>('method'),
+    category: row.readNullable<String>('category'),
+    beverage: row.readNullable<double>('beverage_grams'),
+    consumedPercent: percent,
+    decafPercent: row.read<bool>('is_decaf')
+        ? 100
+        : row.readNullable<int>('decaf_percent') ?? 0,
+    robustaPercent: row.readNullable<int>('robusta_percent') ?? 0,
+  );
+
+  /// Fetch only when the simulator opens. Include older favourites even
+  /// when they are outside the recent window or were originally shared.
+  Future<List<CaffeineRecipe>> caffeineRecipes(DateTime now) async {
+    final rows = await database
+        .customSelect(
+          '''
+      $_caffeineSelect
+      WHERE b.id IN (
+        SELECT id FROM (
+          SELECT id FROM brews WHERE archived_at_ms IS NULL AND dose_grams > 0
+            AND brewed_at_ms <= ?1
+          ORDER BY brewed_at_ms DESC, created_at_ms DESC, id LIMIT 30
+        )
+        UNION
+        SELECT id FROM brews WHERE is_favorite = 1 AND archived_at_ms IS NULL
+          AND dose_grams > 0 AND brewed_at_ms <= ?1
+      )
+      ORDER BY b.is_favorite DESC, b.brewed_at_ms DESC, b.created_at_ms DESC, b.id
+    ''',
+          variables: [Variable(now.millisecondsSinceEpoch)],
+        )
+        .get();
+    return [
+      for (final row in rows)
+        if (_estimate(row, 100) case final amount?)
+          CaffeineRecipe(
+            coffee: row.read<String>('name'),
+            method: row.read<String>('method'),
+            dose: row.read<double>('dose_grams'),
+            beverage: row.readNullable<double>('beverage_grams'),
+            favorite: row.read<bool>('is_favorite'),
+            amount: amount,
+          ),
+    ];
+  }
+
   /// Home only reads a recent window. Archived beans and brews still
   /// count, just as in the journal statistics.
   Stream<List<CaffeineDrink>> watchCaffeine({DateTime? since}) => database
       .customSelect(
         '''
-    SELECT b.brewed_at_ms, b.consumed_percent, b.dose_grams, b.beverage_grams,
-           coalesce(m.name, b.method_name) AS method, m.category,
-           c.name, c.is_decaf, c.robusta_percent, c.decaf_percent
-    FROM brews b JOIN coffees c ON c.id = b.coffee_id
-    LEFT JOIN brew_methods m ON m.id = b.method_id
+    $_caffeineSelect
     ${since == null ? '' : 'WHERE b.brewed_at_ms >= ?'}
     ORDER BY b.brewed_at_ms DESC, b.created_at_ms DESC, b.id ASC
     ''',
@@ -302,17 +355,7 @@ class JournalReadQueries {
                 method: method,
                 dose: dose,
                 percent: percent,
-                amount: Caffeine.estimate(
-                  dose: dose,
-                  method: method,
-                  category: row.readNullable<String>('category'),
-                  beverage: row.readNullable<double>('beverage_grams'),
-                  consumedPercent: percent,
-                  decafPercent: row.read<bool>('is_decaf')
-                      ? 100
-                      : row.readNullable<int>('decaf_percent') ?? 0,
-                  robustaPercent: row.readNullable<int>('robusta_percent') ?? 0,
-                ),
+                amount: _estimate(row, percent),
               );
             })
             .toList(growable: false),

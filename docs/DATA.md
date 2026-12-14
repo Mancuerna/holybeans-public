@@ -38,6 +38,12 @@ Archived entries remain in the history. Estimates use the current bean
 composition and method, so corrections apply retrospectively. A missing
 dose makes the total partial. Café visits and cuppings are excluded.
 The daily total resets at local midnight. The projection carries over.
+Bedtime defaults to 23:00 and is saved as local clock minutes on the device,
+outside journal backups. The simulator previews one additional drink now
+until you clear it or leave the page. It reads favourite recipes and the
+30 most recent non-archived brews with a dose. The chosen share applies
+to a full recipe, independent of how much you drank originally. Simulating
+a drink does not write a brew, consume stock or affect the daily goal.
 
 Each physical bag is a coffee lot. Additional purchases have a separate price
 in cents, including zero for a gift or null for unknown. A single historical

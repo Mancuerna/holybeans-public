@@ -120,7 +120,7 @@ class CaffeineLog {
       final date = _day(drink.at);
       (days[date] ??= CaffeineDay(date))._add(drink);
       final elapsed = now.difference(drink.at);
-      if (elapsed < const Duration(hours: 48)) {
+      if (elapsed < window) {
         remaining += residual(drink.amount?.mg ?? 0, elapsed);
         if (drink.amount == null) missingRecent++;
       }
@@ -131,6 +131,8 @@ class CaffeineLog {
   final days = <DateTime, CaffeineDay>{};
   double remaining = 0;
   int missingRecent = 0;
+
+  static const window = Duration(hours: 48);
 
   static double residual(double mg, Duration elapsed) =>
       mg *

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:holybeans/data/repositories/journal_queries.dart';
 import 'package:holybeans/domain/caffeine.dart';
+import 'package:holybeans/domain/caffeine_timeline.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 
 /// Refresh even if the app crosses midnight with no database changes.
@@ -33,7 +34,7 @@ class _CaffeineViewState extends State<CaffeineView>
   void _subscribe() {
     start = DateUtils.dateOnly(now);
     stream = widget.queries.watchCaffeine(
-      since: widget.history ? null : start.subtract(const Duration(hours: 48)),
+      since: widget.history ? null : start.subtract(CaffeineLog.window),
     );
   }
 
@@ -86,6 +87,11 @@ class _CaffeineViewState extends State<CaffeineView>
 
 String caffeineMg(double mg) =>
     mg > 0 && mg < 0.5 ? '<1 mg' : '≈ ${mg.round()} mg';
+
+String remainingMg(CaffeineTimeline timeline, DateTime at) {
+  final mg = timeline.at(at);
+  return timeline.log.missingRecent > 0 && mg == 0 ? '—' : caffeineMg(mg);
+}
 
 String dailyMg(CaffeineDay day) =>
     day.missing > 0 && day.total.mg == 0 ? '—' : caffeineMg(day.total.mg);

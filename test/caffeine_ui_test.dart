@@ -117,7 +117,11 @@ void main() {
       await tester.pump();
       expect(find.textContaining('180 mg'), findsOneWidget);
       final history = find.text('Historial de cafeína');
-      await tester.ensureVisible(history);
+      await tester.scrollUntilVisible(
+        history,
+        160,
+        scrollable: verticalScrollable(find.byType(ListView).last),
+      );
       await tester.tap(history);
       await tester.pumpAndSettle();
       expect(find.text('Medias diarias'), findsOneWidget);
