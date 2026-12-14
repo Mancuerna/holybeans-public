@@ -104,7 +104,7 @@ class _FlavorNotesFieldState extends State<FlavorNotesField> {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     final suggestions = _focus.hasFocus
-        ? suggestFlavorNotes(_input.text, _notes)
+        ? suggestFlavorNotes(_input.text, _notes, label: (d) => d.label(s))
         : const <FlavorDescriptor>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -169,14 +169,9 @@ class _FlavorNotesFieldState extends State<FlavorNotesField> {
                   spacing: 6,
                   children: [
                     for (final descriptor in suggestions)
-                      ActionChip(
-                        avatar: Icon(
-                          Icons.add,
-                          size: 16,
-                          color: flavorNoteColor(descriptor.tone),
-                        ),
-                        label: Text(descriptor.label(s)),
-                        onPressed: () => _commit(descriptor.label(s)),
+                      FlavorNoteChip(
+                        note: descriptor.label(s),
+                        onAdded: () => _commit(descriptor.label(s)),
                       ),
                   ],
                 ),

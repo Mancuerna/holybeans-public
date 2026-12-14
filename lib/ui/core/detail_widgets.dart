@@ -333,38 +333,71 @@ String formatGrams(double grams, String localeName) =>
 
 /// Tasting notes from a comma-separated flavour profile, as small chips.
 class FlavorNotes extends StatelessWidget {
-  const FlavorNotes({super.key, required this.profile, this.maxNotes});
+  const FlavorNotes({super.key, required this.profile, this.compact = false});
 
   final String profile;
-
-  /// Shows at most this many notes followed by "+N", when set.
-  final int? maxNotes;
-
-  static List<String> split(String profile) => splitFlavorNotes(profile);
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final notes = split(profile);
-    final shown = maxNotes == null ? notes : notes.take(maxNotes!).toList();
-    final hidden = notes.length - shown.length;
     final s = AppLocalizations.of(context);
+    final notes = splitFlavorNotes(profile);
+    if (notes.isEmpty) return const SizedBox.shrink();
+    final labels = [for (final note in notes) flavorNoteLabel(note, s)];
     return Semantics(
-      label: notes.map((note) => flavorNoteLabel(note, s)).join(', '),
+      label: labels.join(', '),
       excludeSemantics: true,
-      child: maxNotes == null
-          ? Wrap(
+      child: compact
+          ? LayoutBuilder(
+              builder: (context, constraints) =>
+                  _compactRow(context, labels, constraints.maxWidth),
+            )
+          : Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: [for (final note in shown) FlavorNoteChip(note: note)],
-            )
-          : Row(
-              spacing: 6,
-              children: [
-                for (final note in shown)
-                  Flexible(child: FlavorNoteChip(note: note, compact: true)),
-                if (hidden > 0) FlavorNoteChip(note: '+$hidden', compact: true),
-              ],
+              children: [for (final note in notes) FlavorNoteChip(note: note)],
             ),
+    );
+  }
+
+  /// Keep one line, reserving room for the count only when notes are hidden.
+  Widget _compactRow(BuildContext context, List<String> labels, double width) {
+    const gap = 6.0;
+    final style = FlavorNoteChip.compactStyle(context);
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    );
+    double measure(String label) {
+      painter.text = TextSpan(style: style, text: label);
+      painter.layout();
+      return painter.width.ceilToDouble() +
+          FlavorNoteChip.compactInsets(flavorNoteGroup(label));
+    }
+
+    var used = 0.0;
+    var visible = 1;
+    for (var i = 0; i < labels.length; i++) {
+      used += (i == 0 ? 0 : gap) + measure(labels[i]);
+      if (used > width) break;
+      final hidden = labels.length - i - 1;
+      if (hidden == 0 || used + gap + measure('+$hidden') <= width) {
+        visible = i + 1;
+      }
+    }
+    painter.dispose();
+    final hidden = labels.length - visible;
+    return Row(
+      spacing: gap,
+      children: [
+        for (final label in labels.take(visible - 1))
+          FlavorNoteChip(note: label, compact: true),
+        Flexible(
+          child: FlavorNoteChip(note: labels[visible - 1], compact: true),
+        ),
+        if (hidden > 0) FlavorNoteChip(note: '+$hidden', compact: true),
+      ],
     );
   }
 }

@@ -57,21 +57,59 @@ void main() {
     );
   });
 
-  test('individual flowers and fruits have distinct visual families', () {
-    expect(FlavorDescriptor.peach.tone, FlavorDescriptor.apricot.tone);
-    expect(FlavorDescriptor.jasmine.tone, FlavorTone.cream);
-    expect(FlavorDescriptor.rose.tone, FlavorTone.pink);
-    expect(FlavorDescriptor.lavender.tone, FlavorTone.purple);
-    expect(FlavorDescriptor.blueberry.tone, FlavorTone.blue);
+  test('flavour groups specify sensory families independently of colour', () {
+    expect(FlavorDescriptor.peach.group, FlavorDescriptor.apricot.group);
+    expect(FlavorDescriptor.jasmine.group, FlavorGroup.blossom);
+    expect(FlavorDescriptor.rose.group, FlavorGroup.petals);
+    expect(FlavorDescriptor.lavender.group.family, FlavorFamily.floral);
+    expect(FlavorDescriptor.blueberry.group, FlavorGroup.darkFruit);
+    expect(FlavorDescriptor.cocoa.group, FlavorGroup.chocolate);
+    expect(FlavorDescriptor.hazelnut.group, FlavorGroup.nuts);
+    expect(FlavorDescriptor.cinnamon.group, FlavorGroup.spices);
+    expect(
+      FlavorDescriptor.values.map((d) => d.group).toSet(),
+      FlavorGroup.values.toSet(),
+    );
+  });
+
+  test('leading list connectors are cleaned without splitting a phrase', () {
+    expect(cleanFlavorNote(' Y   TARTA DE LA ABUELA '), 'tarta de la abuela');
+    expect(cleanFlavorNote('And Chocolate y naranja'), 'chocolate y naranja');
+    expect(cleanFlavorNote('Yuzu'), 'yuzu');
+    expect(recognizeFlavorNote('Earl Grey'), FlavorDescriptor.bergamotTea);
+    expect(recognizeFlavorNote('e HIGOS'), FlavorDescriptor.fig);
+    expect(recognizeFlavorNote('y Melocoton'), FlavorDescriptor.peach);
+    expect(appendFlavorNote(['Peach'], 'y Melocotón'), ['Peach']);
+    expect(appendFlavorNote(['Y MELocotón'], 'peach'), ['Y MELocotón']);
+    expect(appendFlavorNote([], 'And Toffee'), ['toffee']);
+  });
+
+  test('bilingual names cover general and specific tasting terms', () {
+    expect(
+      recognizeFlavorNote('frutos rojos'),
+      recognizeFlavorNote('red berries'),
+    );
+    expect(
+      recognizeFlavorNote('frutas del bosque'),
+      FlavorDescriptor.forestFruits,
+    );
+    expect(
+      recognizeFlavorNote('fruta tropical'),
+      FlavorDescriptor.tropicalFruit,
+    );
+    expect(recognizeFlavorNote('azucar de caña'), FlavorDescriptor.caneSugar);
+    expect(recognizeFlavorNote('CrAnBeRrIeS'), FlavorDescriptor.cranberry);
   });
 
   test('free-text notes take the colour of a descriptor they name', () {
-    expect(flavorNoteTone('peach'), FlavorTone.orange);
-    expect(flavorNoteTone('Cherry jam'), FlavorTone.red);
-    expect(flavorNoteTone('flowers'), FlavorDescriptor.floral.tone);
-    expect(flavorNoteTone('Stewed strawberries'), FlavorTone.red);
-    expect(flavorNoteTone('brown sugar notes'), FlavorTone.brown);
-    expect(flavorNoteTone('tea-like'), isNull);
+    expect(flavorNoteGroup('peach'), FlavorGroup.stoneFruit);
+    expect(flavorNoteGroup('Cherry jam'), FlavorGroup.redFruit);
+    expect(flavorNoteGroup('flowers'), FlavorGroup.blossom);
+    expect(flavorNoteGroup('Stewed strawberries'), FlavorGroup.redFruit);
+    expect(flavorNoteGroup('brown sugar notes'), FlavorGroup.sugar);
+    expect(flavorNoteGroup('cacao.'), FlavorGroup.chocolate);
+    expect(flavorNoteGroup('suave té de jazmín'), FlavorGroup.tea);
+    expect(flavorNoteGroup('tea-like'), isNull);
     // Identity stays exact: the colour does not make it a descriptor.
     expect(recognizeFlavorNote('Cherry jam'), isNull);
   });

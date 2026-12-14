@@ -4,6 +4,7 @@ import 'package:holybeans/data/services/loffee_api.dart';
 import 'package:holybeans/domain/loffee_bean.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/loffee_key_dialog.dart';
+import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class LoffeeSearchPage extends StatefulWidget {
@@ -263,7 +264,6 @@ class _BeanResult extends StatelessWidget {
         bean.roastDegree,
         bean.elevation,
       ].whereType<String>().join(', '),
-      bean.card.flavorNotes.join(', '),
     ].where((text) => text.isNotEmpty).join('\n');
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -278,6 +278,13 @@ class _BeanResult extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(details),
+            if (bean.card.flavorNotes.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              FlavorNotes(
+                profile: bean.card.flavorNotes.join(', '),
+                compact: true,
+              ),
+            ],
             if (bean.description case final description?)
               Padding(
                 padding: const EdgeInsets.only(top: 8),

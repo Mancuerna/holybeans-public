@@ -222,7 +222,7 @@ class _BeanTile extends StatelessWidget {
                     ),
                     if (!compact && flavor != null && flavor.isNotEmpty) ...[
                       const SizedBox(height: 9),
-                      FlavorNotes(profile: flavor, maxNotes: 2),
+                      FlavorNotes(profile: flavor, compact: true),
                     ],
                   ],
                 ),
