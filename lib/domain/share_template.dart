@@ -97,10 +97,10 @@ class ShareTemplate {
 }
 
 class TemplateEngine {
-  static final _tag = RegExp(r'<([a-zA-Z][a-zA-Z0-9_]*)>');
+  static final tagPattern = RegExp(r'<([a-zA-Z][a-zA-Z0-9_]*)>');
 
   static Set<String> tags(String body) => {
-    for (final match in _tag.allMatches(body)) match.group(1)!,
+    for (final match in tagPattern.allMatches(body)) match.group(1)!,
   };
 
   static Set<String> unknownTags(String body, {Set<String>? allowedTags}) =>
@@ -132,7 +132,7 @@ class TemplateEngine {
     String body,
     Map<String, String> values, {
     Set<String>? allowedTags,
-  }) => body.replaceAllMapped(_tag, (match) {
+  }) => body.replaceAllMapped(tagPattern, (match) {
     final tag = match.group(1)!;
     if (!(allowedTags ?? shareTemplateTags.keys.toSet()).contains(tag)) {
       return match.group(0)!;

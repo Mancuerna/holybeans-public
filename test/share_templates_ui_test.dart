@@ -85,7 +85,7 @@ void main() {
           find.byKey(const ValueKey('template-body')),
           'Changed <time>',
         );
-        await tester.tap(find.text(s.cancel));
+        await tester.tap(find.byTooltip(s.cancel));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('discard-changes')));
         await tester.pumpAndSettle();
@@ -119,13 +119,10 @@ void main() {
             home: Scaffold(
               body: Builder(
                 builder: (context) => TextButton(
-                  onPressed: () => showFormSheet<ShareTemplate>(
-                    context,
-                    ShareTemplateEditor(
-                      style: ShareTemplateStyle.espresso,
-                      onSave: (value) async => saved = value,
-                    ),
-                  ),
+                  onPressed: () => ShareTemplateEditor(
+                    style: ShareTemplateStyle.espresso,
+                    onSave: (value) async => saved = value,
+                  ).open(context),
                   child: const Text('Open'),
                 ),
               ),
@@ -148,53 +145,43 @@ void main() {
         expect(find.text(s.shareTemplateInvalid), findsWidgets);
         final body = find.byKey(const ValueKey('template-body'));
         await tester.ensureVisible(body);
-        await tester.enterText(body, '<country> ');
+        await tester.enterText(body, '<country>');
         final controller = tester.widget<TextFormField>(body).controller!;
-        FocusManager.instance.primaryFocus?.unfocus();
-        tester.testTextInput.hide();
+        controller.selection = const TextSelection.collapsed(offset: 0);
+        tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+        addTearDown(tester.view.resetViewInsets);
         await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.byKey(const ValueKey('template-tags')),
-          180,
-          scrollable: verticalScrollable(find.byType(ShareTemplateEditor)),
-        );
+        final preview = find.byKey(const ValueKey('template-preview'));
+        expect(tester.getRect(preview).bottom, lessThan(530));
+        final search = find.byKey(const ValueKey('template-tag-search'));
+        expect(search, findsNothing);
+        await tester.tap(find.byKey(const ValueKey('template-tags')));
+        tester.view.resetViewInsets();
         await tester.pumpAndSettle();
-        await Scrollable.ensureVisible(
-          tester.element(find.text(s.shareTemplateTags)),
-          alignment: 0.3,
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(s.shareTemplateTags));
+        await tester.enterText(search, language == 'es' ? 'bandera' : 'flag');
+        tester.view.viewInsets = const FakeViewPadding(bottom: 320);
         await tester.pumpAndSettle();
         final tag = find.byKey(const ValueKey('template-tag-country_flag'));
-        await tester.scrollUntilVisible(
-          tag,
-          180,
-          scrollable: verticalScrollable(find.byType(ShareTemplateEditor)),
-        );
-        await tester.ensureVisible(tag);
-        await tester.pumpAndSettle();
+        expect(tester.getRect(tag).bottom, lessThan(530));
         await tester.tap(tag);
+        tester.view.resetViewInsets();
         await tester.pumpAndSettle();
-        expect(controller.text, '<country> <country_flag>');
-        // The preview sits right under the text, above the tags.
-        await tester.scrollUntilVisible(
-          find.byKey(const ValueKey('template-preview')),
-          -180,
-          scrollable: verticalScrollable(find.byType(ShareTemplateEditor)),
+        expect(controller.text, '<country_flag> <country>');
+        expect(
+          tester.getRect(preview).bottom,
+          lessThan(tester.getRect(search).top),
         );
-        await tester.pumpAndSettle();
         expect(
           tester
               .widget<SelectableText>(
                 find.byKey(const ValueKey('template-preview')),
               )
               .data,
-          'Colombia 🇨🇴',
+          '🇨🇴 Colombia',
         );
         await tester.tap(find.text(s.save));
         await tester.pumpAndSettle();
-        expect(saved?.body, '<country> <country_flag>');
+        expect(saved?.body, '<country_flag> <country>');
         expect(tester.takeException(), isNull);
       },
     );

@@ -259,21 +259,18 @@ void main() {
             home: Scaffold(
               body: Builder(
                 builder: (context) => TextButton(
-                  onPressed: () => showFormSheet<void>(
-                    context,
-                    ShareTemplateEditor(
+                  onPressed: () => ShareTemplateEditor(
+                    style: ShareTemplateStyle.espresso,
+                    existing: const ShareTemplate(
+                      id: 'local',
+                      name: 'Local template',
                       style: ShareTemplateStyle.espresso,
-                      existing: const ShareTemplate(
-                        id: 'local',
-                        name: 'Local template',
-                        style: ShareTemplateStyle.espresso,
-                        body: 'My brew',
-                      ),
-                      onSave: (_) async {
-                        saves++;
-                      },
+                      body: 'My brew',
                     ),
-                  ),
+                    onSave: (_) async {
+                      saves++;
+                    },
+                  ).open(context),
                   child: const Text('Edit'),
                 ),
               ),

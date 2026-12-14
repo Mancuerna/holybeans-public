@@ -64,8 +64,7 @@ void main() {
   }
 
   testWidgets('the preview sits under the text and follows it', (tester) async {
-    // Tall enough for the whole form, help included, to be laid out.
-    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.physicalSize = const Size(384, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -84,7 +83,12 @@ void main() {
     final card = find.byKey(const ValueKey('template-preview-card'));
     final help = find.textContaining('Tap a tag to insert it');
     expect(tester.getRect(card).top, greaterThan(tester.getRect(body).bottom));
-    expect(tester.getRect(card).bottom, lessThan(tester.getRect(help).top));
+    expect(help, findsNothing);
+    await tester.tap(find.byIcon(Icons.help_outline));
+    await tester.pumpAndSettle();
+    expect(help, findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
 
     await tester.enterText(body, '<method> · <pour_details> · <preinfusion>');
     await tester.pump();
