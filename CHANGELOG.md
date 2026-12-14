@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.36.0](https://github.com/Mancuerna/holybeans-public/compare/v1.35.0...v1.36.0) (2026-12-14)
+
+
+### Features
+
+* **beans:** unify tasting notes across bilingual search, cards and editing ([#257](https://github.com/Mancuerna/holybeans-public/issues/257)) ([5dd92b5](https://github.com/Mancuerna/holybeans-public/commit/5dd92b58cc74b8408a13154da166be1678cbcdc7))
+* **caffeine:** estimate daily intake, remaining caffeine and consumption trends ([#259](https://github.com/Mancuerna/holybeans-public/issues/259)) ([524b48a](https://github.com/Mancuerna/holybeans-public/commit/524b48a6600418648c0b90349d9b3c274cfa7e44))
+
 ## [1.35.0](https://github.com/Mancuerna/holybeans-public/compare/v1.34.0...v1.35.0) (2026-12-14)
 
 
