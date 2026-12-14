@@ -1,0 +1,193 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:holybeans/data/preferences/caffeine_settings.dart';
+import 'package:holybeans/data/repositories/journal_queries.dart';
+import 'package:holybeans/data/repositories/journal_repository.dart';
+import 'package:holybeans/ui/caffeine/caffeine_chart.dart';
+import 'package:holybeans/ui/caffeine/caffeine_page.dart';
+import 'package:holybeans/ui/caffeine/caffeine_view.dart';
+import 'package:holybeans/ui/core/app_theme.dart';
+
+import 'helpers/test_database.dart';
+import 'helpers/ui_test_support.dart';
+
+class _Settings implements CaffeineSettings {
+  int minute = 0;
+  @override
+  Future<int> load() async => minute;
+  @override
+  Future<void> save(int value) async => minute = value;
+}
+
+void main() {
+  testWidgets(
+    'compare a favourite, change it and clear without writing a brew',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      final repo = JournalRepository(db);
+      final queries = JournalQueries(repo);
+      final settings = _Settings();
+      final now = DateTime(2026, 12, 14, 20);
+      final id = await repo.createCoffee(
+        name: 'Guji',
+        roaster: '',
+        initialGrams: 250,
+      );
+      final method = await repo.createMethod(name: 'V60', category: 'pourover');
+      final lot = (await repo.coffeeLots(id)).single;
+      final brew = await repo.createBrew(
+        coffeeId: id,
+        lotId: lot.id,
+        methodId: method,
+        doseGrams: 16,
+        methodName: 'V60',
+        brewedAt: now.subtract(const Duration(hours: 4)),
+      );
+      await repo.setBrewFavorite(brew, favorite: true);
+      await tester.pumpWidget(
+        localizedApp(
+          theme: AppTheme.light(),
+          locale: const Locale('en'),
+          home: CaffeinePage(
+            queries: queries,
+            saveGoal: (_) async {},
+            now: now,
+            openSettings: () async => settings,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Tomorrow'), findsOneWidget);
+      final graph = find.byKey(const ValueKey('caffeine-curve'));
+      await tester.drag(graph, const Offset(-75, 0));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Slider>(find.byKey(const ValueKey('caffeine-projection')))
+            .value,
+        lessThan(0),
+      );
+      await tester.tap(find.widgetWithText(TextButton, 'Now'));
+      await tester.pumpAndSettle();
+
+      Future<void> press(Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await press(find.byKey(const ValueKey('caffeine-simulate')));
+      expect(find.text('Favourite recipes'), findsOneWidget);
+      await press(find.text('50%'));
+      await tester.enterText(find.byType(TextField), 'guj');
+      await tester.pumpAndSettle();
+      await press(find.text('Guji'));
+      final comparison = find.byKey(const ValueKey('caffeine-comparison'));
+      expect(
+        tester.widget<Text>(comparison).data,
+        '${caffeineMg(36)} → ${caffeineMg(72)}',
+      );
+      expect(
+        tester
+            .widget<CaffeineChart>(find.byType(CaffeineChart))
+            .timeline
+            .log
+            .today
+            .total
+            .mg,
+        144,
+      );
+      await press(find.text('Change coffee'));
+      await press(find.text('100%'));
+      await tester.scrollUntilVisible(
+        find.text('Espresso'),
+        180,
+        scrollable: verticalScrollable(find.byType(BottomSheet)),
+      );
+      await press(find.text('Espresso'));
+      expect(
+        tester.widget<Text>(comparison).data,
+        '${caffeineMg(36)} → ${caffeineMg(108)}',
+      );
+      await press(find.byTooltip('Clear simulation'));
+      expect(comparison, findsNothing);
+      expect((await repo.coffeeLot(lot.id))!.remainingGrams, 234);
+      expect((await queries.watchCaffeine().first).single.amount!.mg, 144);
+      await press(find.byKey(const ValueKey('caffeine-bedtime')));
+      expect(find.byType(TimePickerDialog), findsOneWidget);
+      Navigator.of(tester.element(find.byType(TimePickerDialog)))
+          .pop(const TimeOfDay(hour: 22, minute: 15));
+      await tester.pumpAndSettle();
+      expect(settings.minute, 22 * 60 + 15);
+      expect(
+        tester
+            .widget<CaffeineChart>(find.byType(CaffeineChart))
+            .timeline
+            .bedtime,
+        DateTime(2026, 12, 14, 22, 15),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 10));
+    },
+  );
+
+  testWidgets(
+    'empty journal offers examples on a narrow phone with large text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      await tester.pumpWidget(
+        localizedApp(
+          locale: const Locale('es'),
+          theme: AppTheme.dark(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.7)),
+            child: child!,
+          ),
+          home: CaffeinePage(
+            queries: JournalQueries(JournalRepository(db)),
+            saveGoal: (_) async {},
+            now: DateTime(2026, 12, 14, 22, 59),
+            openSettings: () async => _Settings(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final button = find.byKey(const ValueKey('caffeine-simulate'));
+      await tester.scrollUntilVisible(
+        button,
+        180,
+        scrollable: verticalScrollable(find.byType(ListView)),
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      final example = find.text('Descafeinado');
+      await tester.scrollUntilVisible(
+        example,
+        200,
+        scrollable: verticalScrollable(find.byType(BottomSheet)),
+      );
+      await tester.tap(example);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('caffeine-comparison')),
+        -160,
+        scrollable: verticalScrollable(find.byType(ListView)),
+      );
+      expect(find.text('Simulación'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 10));
+    },
+  );
+}

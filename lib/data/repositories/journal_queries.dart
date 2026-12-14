@@ -3,6 +3,7 @@ import 'package:holybeans/data/preferences/preferences_row.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/repositories/tool_catalog.dart';
 import 'package:holybeans/domain/caffeine.dart';
+import 'package:holybeans/domain/caffeine_timeline.dart';
 import 'package:holybeans/domain/frozen_brew.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 
@@ -57,6 +58,9 @@ class JournalQueries {
       .watchPreferences()
       .map((row) => row?.caffeineGoalMg)
       .distinct();
+
+  Future<List<CaffeineRecipe>> caffeineRecipes(DateTime now) =>
+      _repository.reads.caffeineRecipes(now);
 
   Stream<List<CaffeineDrink>> watchCaffeine({DateTime? since}) =>
       _repository.reads.watchCaffeine(since: since);
