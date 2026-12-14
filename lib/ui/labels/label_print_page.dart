@@ -15,6 +15,7 @@ import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/core/templates/template_text_controller.dart';
 import 'package:holybeans/ui/labels/label_editor.dart';
 import 'package:holybeans/ui/labels/label_graphic_controller.dart';
+import 'package:holybeans/ui/labels/label_output_bars.dart';
 import 'package:holybeans/ui/labels/label_output_settings.dart';
 import 'package:holybeans/ui/labels/label_printer_controls.dart';
 import 'package:holybeans/ui/labels/label_renderer.dart';
@@ -586,50 +587,12 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
                   child: Column(
                     children: [
                       if (!keyboard)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Flexible(
-                              child: TextButton.icon(
-                                style: TextButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                  ),
-                                ),
-                                onPressed: () =>
-                                    _togglePanel(LabelPanel.source),
-                                icon: Icon(
-                                  kind == LabelKind.coffee
-                                      ? Icons.coffee_outlined
-                                      : Icons.ac_unit,
-                                ),
-                                label: Text(
-                                  kind == LabelKind.coffee
-                                      ? s.labelCoffee
-                                      : portion?.label ?? s.frozen,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ),
-                            Flexible(
-                              flex: 2,
-                              child: Tooltip(
-                                message: s.labelSetup,
-                                child: TextButton.icon(
-                                  key: const ValueKey('label-setup'),
-                                  icon: const Icon(Icons.tune),
-                                  onPressed: () =>
-                                      _togglePanel(LabelPanel.paper),
-                                  label: Text(
-                                    '${printer.model.label} · ${paper.label}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                        LabelSourceBar(
+                          kind: kind,
+                          portionLabel: portion?.label,
+                          paper: paper,
+                          onSource: () => _togglePanel(LabelPanel.source),
+                          onSetup: () => _togglePanel(LabelPanel.paper),
                         ),
                       Expanded(
                         key: const ValueKey('label-workspace'),
@@ -646,23 +609,21 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
                           controls: _controls(s),
                         ),
                       ),
-                      if (feedback case final message?)
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 64),
-                          child: SingleChildScrollView(
-                            child: Text(
-                              message,
-                              key: const ValueKey('label-feedback'),
-                              style: TextStyle(
-                                color: error
-                                    ? Theme.of(context).colorScheme.error
-                                    : null,
-                              ),
-                            ),
-                          ),
-                        ),
-                      if (locked) const LinearProgressIndicator(),
-                      if (!keyboard) _outputActions(s, layout, valid),
+                      LabelOutputBar(
+                        printer: printer,
+                        copies: copies,
+                        locked: locked,
+                        keyboardOpen: keyboard,
+                        feedback: feedback,
+                        error: error,
+                        onConnection: () => _togglePanel(LabelPanel.connection),
+                        onExport: valid
+                            ? () => _output(layout, print: false)
+                            : null,
+                        onPrint: valid
+                            ? () => _output(layout, print: true)
+                            : null,
+                      ),
                     ],
                   ),
                 ),
@@ -670,75 +631,6 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _outputActions(AppLocalizations s, LabelLayout layout, bool valid) =>
-      ListenableBuilder(
-        listenable: printer,
-        builder: (context, _) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: [
-              Tooltip(
-                message: s.labelExport,
-                child: OutlinedButton(
-                  key: const ValueKey('label-export'),
-                  onPressed: valid && !busy
-                      ? () => _output(layout, print: false)
-                      : null,
-                  child: const Icon(Icons.ios_share),
-                ),
-              ),
-              const SizedBox(width: 8),
-              _connectionButton(s),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton.icon(
-                  key: const ValueKey('label-print'),
-                  onPressed: valid && !busy && printer.connected
-                      ? () => _output(layout, print: true)
-                      : null,
-                  icon: const Icon(Icons.print_outlined),
-                  label: Text(
-                    busy && printer.printing
-                        ? s.labelPrinting
-                        : copies > 1
-                        ? '${s.labelPrintAction} ×$copies'
-                        : s.labelPrintAction,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-
-  Widget _connectionButton(AppLocalizations s) {
-    const key = ValueKey('label-connection');
-    final icon = Icon(
-      printer.connected ? Icons.bluetooth_connected : Icons.bluetooth,
-    );
-    void open() => _togglePanel(LabelPanel.connection);
-    if (MediaQuery.sizeOf(context).width <
-        MediaQuery.textScalerOf(context).scale(370)) {
-      return IconButton(
-        key: key,
-        tooltip: s.labelConnection,
-        icon: icon,
-        onPressed: open,
-      );
-    }
-    return Tooltip(
-      message: s.labelConnection,
-      child: TextButton.icon(
-        key: key,
-        icon: icon,
-        onPressed: open,
-        label: Text(s.labelPrinter),
       ),
     );
   }
@@ -761,27 +653,12 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
           feedback = null;
         }),
       ),
-      LabelPanel.connection => Column(
-        children: [
-          LabelPrinterControls(printer: printer),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: Text(s.labelRotate),
-            value: upsideDown,
-            onChanged: (value) => setState(() => upsideDown = value),
-          ),
-          DropdownButtonFormField<int>(
-            initialValue: copies,
-            decoration: InputDecoration(labelText: s.labelCopies),
-            items: [
-              for (var n = 1; n <= 10; n++)
-                DropdownMenuItem(value: n, child: Text('$n')),
-            ],
-            onChanged: (value) {
-              if (value != null) setState(() => copies = value);
-            },
-          ),
-        ],
+      LabelPanel.connection => LabelPrintSettings(
+        printer: printer,
+        upsideDown: upsideDown,
+        copies: copies,
+        onRotate: (value) => setState(() => upsideDown = value),
+        onCopies: (value) => setState(() => copies = value),
       ),
       LabelPanel.fields || null => null,
     };

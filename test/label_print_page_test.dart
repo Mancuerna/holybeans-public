@@ -9,275 +9,36 @@ import 'package:holybeans/data/preferences/share_template_settings.dart';
 import 'package:holybeans/data/services/label_printer.dart';
 import 'package:holybeans/domain/label_template.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
-import 'package:holybeans/ui/labels/label_editor.dart';
 import 'package:holybeans/ui/labels/label_print_page.dart';
 import 'package:holybeans/ui/labels/label_renderer.dart';
-import 'package:holybeans/ui/labels/label_values.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'helpers/fake_label_printer.dart';
-import 'helpers/test_database.dart';
-import 'helpers/ui_test_support.dart';
-
-const coffee = Coffee(
-  id: 'c',
-  name: 'Café Sidama',
-  roaster: 'Roaster',
-  isFavorite: false,
-  isDecaf: false,
-  createdAtMs: 0,
-  updatedAtMs: 0,
-);
-const lot = CoffeeLot(
-  id: 'l',
-  coffeeId: 'c',
-  roastDate: '2026-10-20',
-  createdAtMs: 0,
-  updatedAtMs: 0,
-);
+import 'helpers/label_page_fixture.dart';
 
 void main() {
   setUpAll(initializeDateFormatting);
-  late AppDatabase db;
-  late FakeLabelPrinter printer;
-  setUp(() {
-    db = memoryDatabase();
-    printer = FakeLabelPrinter();
-  });
-  tearDown(() async {
-    printer.dispose();
-    await db.close();
-  });
-
-  Future<void> mount(
-    WidgetTester tester, {
-    bool multiple = false,
-    List<FrozenPortion> portions = const [],
-    FrozenPortion? initialPortion,
-    Map<LabelKind, String> defaults = const {},
-    String locale = 'en',
-    List<FakeLabelPrinter> others = const [],
-    List<LabelTemplate> templates = const [],
-    LabelOutputPreferences? outputPreferences,
-  }) async {
-    await tester.pumpWidget(
-      localizedApp(
-        locale: Locale(locale),
-        home: LabelPrintPage(
-          coffee: coffee,
-          components: const [],
-          lots: [
-            lot,
-            if (multiple)
-              const CoffeeLot(
-                id: 'l2',
-                coffeeId: 'c',
-                roastDate: '2026-10-21',
-                createdAtMs: 0,
-                updatedAtMs: 0,
-              ),
-          ],
-          portions: portions,
-          initialPortion: initialPortion,
-          defaults: defaults,
-          templates: templates,
-          settings: ShareTemplateSettings(db),
-          printer: printer,
-          outputPreferences: outputPreferences,
-          otherPrinters: others,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> reveal(WidgetTester tester, String key) async {
-    await tester.ensureVisible(find.byKey(ValueKey(key)));
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> openPanel(WidgetTester tester, String key) async {
-    await tester.tap(find.byKey(ValueKey(key)));
-    await tester.pumpAndSettle();
-  }
-
-  test('each label picker covers exactly its supported fields', () async {
-    final s = await AppLocalizations.delegate.load(const Locale('es'));
-    for (final kind in LabelKind.values) {
-      final fields = labelTemplateFields(s, kind, const {});
-      final tags = kind == LabelKind.coffee ? coffeeLabelTags : frozenLabelTags;
-      expect(fields.names.keys.toSet(), tags);
-      expect(fields.groups.values.expand((group) => group).toSet(), tags);
-    }
-  });
-
-  testWidgets(
-    'search inserts at the caret, keeps the preview and allows undo',
-    (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(tester.view.resetViewInsets);
-      await mount(tester, locale: 'es');
-      final body = find.byKey(const ValueKey('label-body'));
-      await tester.enterText(body, '<roast_date>!');
-      final controller = tester.widget<TextField>(body).controller!;
-      controller.selection = const TextSelection.collapsed(offset: 12);
-      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(find.byKey(const ValueKey('label-print')), findsNothing);
-      await openPanel(tester, 'template-tags');
-      tester.view.resetViewInsets();
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const ValueKey('template-tag-search')),
-        'dias',
-      );
-      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      await tester.pumpAndSettle();
-      final result = find.byKey(const ValueKey('template-tag-days_from_roast'));
-      expect(tester.getBottomLeft(result).dy, lessThanOrEqualTo(544));
-      expect(
-        find.byKey(const ValueKey('label-expand')).hitTestable(),
-        findsOneWidget,
-      );
-      expect(body.hitTestable(), findsOneWidget);
-      await tester.tap(result);
-      tester.view.resetViewInsets();
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(controller.text, '<roast_date> <days_from_roast>!');
-      await tester.tap(find.byIcon(Icons.undo));
-      await tester.pumpAndSettle();
-      expect(controller.text, '<roast_date>!');
-      expect(printer.jobs, 0);
-    },
-  );
-
-  testWidgets('coffee autocomplete excludes portion and brew fields', (
-    tester,
-  ) async {
-    await mount(tester);
-    final body = find.byKey(const ValueKey('label-body'));
-    await tester.enterText(body, '<do');
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('complete-dose')), findsNothing);
-    await tester.enterText(body, '<por');
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('complete-portion_weight')), findsNothing);
-    await tester.enterText(body, '<roast_d');
-    await tester.pumpAndSettle();
-    await openPanel(tester, 'complete-roast_date');
-    expect(tester.widget<TextField>(body).controller!.text, '<roast_date>');
-  });
-
-  testWidgets(
-    'expanded paper shows the same raster and missing field warning',
-    (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await mount(tester, locale: 'es');
-      final body = find.byKey(const ValueKey('label-body'));
-      final s = AppLocalizations.of(tester.element(body));
-      await tester.enterText(body, '<region>');
-      await tester.pumpAndSettle();
-      final warning = find.text(s.labelMissingFields(s.region));
-      expect(
-        tester.getBottomLeft(warning).dy,
-        lessThan(tester.getTopLeft(body).dy),
-      );
-      final layout = tester
-          .widget<LabelPreview>(find.byType(LabelPreview))
-          .layout;
-      expect(layout.markdown, '—');
-      await openPanel(tester, 'label-expand');
-      final enlarged = find.descendant(
-        of: find.byType(InteractiveViewer),
-        matching: find.byType(LabelPreview),
-      );
-      expect(tester.widget<LabelPreview>(enlarged).layout, same(layout));
-      expect(warning.hitTestable(), findsOneWidget);
-      await tester.tap(find.byType(CloseButton));
-      await tester.pumpAndSettle();
-      expect(body.hitTestable(), findsOneWidget);
-    },
-  );
-
-  testWidgets('portion shortcut previews the selected bag and frozen default', (
-    tester,
-  ) async {
-    const portion = FrozenPortion(
-      id: 'target',
-      lotId: 'l2',
-      label: 'AZ94T',
-      frozenDate: '2026-10-25',
-      initialGrams: 45,
-      remainingGrams: 30,
-      createdAtMs: 0,
-      updatedAtMs: 0,
-    );
-    await mount(
-      tester,
-      multiple: true,
-      portions: [
-        portion.copyWith(id: 'other', lotId: 'l', label: 'OTHER'),
-        portion,
-      ],
-      initialPortion: portion,
-      templates: const [
-        LabelTemplate(
-          id: 'frozen',
-          name: 'Frozen default',
-          kind: LabelKind.frozen,
-          body: '<bag_code> <portion_label> <portion_weight>',
-        ),
-      ],
-      defaults: const {LabelKind.frozen: 'frozen'},
-    );
-    await openPanel(tester, 'label-source-panel');
-    final selector = find.byKey(const ValueKey('label-portion'));
-    expect(
-      tester.widget<DropdownButtonFormField<String>>(selector).initialValue,
-      portion.id,
-    );
-    expect(
-      tester.widget<LabelPreview>(find.byType(LabelPreview)).layout.markdown,
-      'l2 AZ94T 45 g',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('label-body')),
-      '<portion_w',
-    );
-    await tester.pumpAndSettle();
-    await openPanel(tester, 'complete-portion_weight');
-    expect(
-      tester.widget<LabelPreview>(find.byType(LabelPreview)).layout.markdown,
-      '45 g',
-    );
-    expect(printer.jobs, 0);
-  });
+  late LabelPageFixture fixture;
+  setUp(() => fixture = LabelPageFixture());
+  tearDown(() => fixture.dispose());
 
   testWidgets('PM240 transfer can be stopped while the editor is busy', (
     tester,
   ) async {
-    printer.dispose();
+    fixture.printer.dispose();
     final transfer = _TransferPrinter();
-    printer = transfer;
-    await printer.connect();
-    await mount(tester);
+    fixture.printer = transfer;
+    await fixture.printer.connect();
+    await fixture.mount(tester);
     await reveal(tester, 'label-print');
     await tester.tap(find.byKey(const ValueKey('label-print')));
-    for (var i = 0; i < 100 && !printer.printing; i++) {
+    for (var i = 0; i < 100 && !fixture.printer.printing; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
       await tester.pump();
     }
-    expect(printer.printing, isTrue);
+    expect(fixture.printer.printing, isTrue);
     final strings = AppLocalizations.of(
       tester.element(find.byType(LabelPrintPage)),
     );
@@ -286,9 +47,9 @@ void main() {
     expect(stop.hitTestable(), findsOneWidget);
     await tester.tap(stop);
     await tester.pumpAndSettle();
-    expect(printer.connected, isFalse);
-    expect(printer.printing, isFalse);
-    expect(printer.jobs, 1);
+    expect(fixture.printer.connected, isFalse);
+    expect(fixture.printer.printing, isFalse);
+    expect(fixture.printer.jobs, 1);
     expect(find.text(strings.labelPrintCancelled), findsOneWidget);
     expect(find.text(strings.labelSent), findsNothing);
     expect(stop, findsNothing);
@@ -301,94 +62,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('mobile preview sits immediately above the taller editor', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await mount(tester);
-    await reveal(tester, 'label-preview');
-    final preview = tester.getRect(find.byType(LabelPreview));
-    final editor = tester.getRect(find.byKey(const ValueKey('label-body')));
-    expect(editor.top - preview.bottom, inInclusiveRange(12, 36));
-    expect(editor.height, greaterThan(115));
-    expect(
-      find.byKey(const ValueKey('template-tag-search')).hitTestable(),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets(
-    'resizing keeps the draft, selection and focus beside its preview',
-    (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await mount(tester);
-      await reveal(tester, 'label-body');
-      final body = find.byKey(const ValueKey('label-body'));
-      await tester.enterText(body, 'My coffee');
-      final controller = tester.widget<TextField>(body).controller!;
-      controller.selection = const TextSelection.collapsed(offset: 3);
-      tester.view.physicalSize = const Size(1100, 844);
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byType(LabelEditor));
-      await tester.pumpAndSettle();
-      final preview = tester.getRect(find.byType(LabelPreview));
-      final editor = tester.getRect(body);
-      expect(preview.right, lessThan(editor.left));
-      expect(
-        preview.overlaps(Rect.fromLTRB(0, editor.top, 1100, editor.bottom)),
-        isTrue,
-      );
-      expect(controller.text, 'My coffee');
-      expect(controller.selection.baseOffset, 3);
-      expect(
-        tester
-            .widget<EditableText>(
-              find.descendant(of: body, matching: find.byType(EditableText)),
-            )
-            .focusNode
-            .hasFocus,
-        isTrue,
-      );
-      expect(
-        tester.widget<LabelPreview>(find.byType(LabelPreview)).layout.markdown,
-        'My coffee',
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'preview and text remain visible when the mobile keyboard opens',
-    (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(tester.view.resetViewInsets);
-      await mount(tester);
-      await reveal(tester, 'label-body');
-      await tester.enterText(
-        find.byKey(const ValueKey('label-body')),
-        'My coffee',
-      );
-      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-      await tester.pumpAndSettle();
-      final preview = tester.getRect(find.byType(LabelPreview));
-      final editable = tester.getRect(find.byType(EditableText));
-      expect(preview.top, greaterThanOrEqualTo(kToolbarHeight));
-      expect(preview.bottom, lessThan(editable.top));
-      expect(editable.bottom, lessThanOrEqualTo(544));
-      expect(tester.takeException(), isNull);
-    },
-  );
-
   for (final model in LabelPrinterModel.values.where(
     (m) => m != LabelPrinterModel.d110,
   )) {
@@ -397,8 +70,8 @@ void main() {
       (tester) async {
         final b1 = FakeLabelPrinter(model: model);
         addTearDown(b1.dispose);
-        await printer.connect();
-        await mount(tester, others: [b1]);
+        await fixture.printer.connect();
+        await fixture.mount(tester, others: [b1]);
         await openPanel(tester, 'label-setup');
         expect(
           tester
@@ -416,7 +89,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text(model.displayName).last);
         await tester.pumpAndSettle();
-        expect(printer.connected, isFalse);
+        expect(fixture.printer.connected, isFalse);
         final b1Paper = tester.widget<DropdownButtonFormField<LabelPaper>>(
           find.byKey(ValueKey('label-paper-${model.name}')),
         );
@@ -480,7 +153,7 @@ void main() {
           model.defaultPaper.printableWidth *
               model.defaultPaper.printableHeight,
         );
-        expect(printer.jobs, 0);
+        expect(fixture.printer.jobs, 0);
         final strings = lookupAppLocalizations(const Locale('en'));
         expect(
           find.text(
@@ -500,7 +173,7 @@ void main() {
     final preferences = _MemoryOutputPreferences();
     final b1 = FakeLabelPrinter(model: LabelPrinterModel.b1);
     addTearDown(b1.dispose);
-    await mount(tester, others: [b1], outputPreferences: preferences);
+    await fixture.mount(tester, others: [b1], outputPreferences: preferences);
     await openPanel(tester, 'label-setup');
     Future<void> chooseModel(LabelPrinterModel current, String next) async {
       await tester.tap(find.byKey(ValueKey(current)));
@@ -519,7 +192,7 @@ void main() {
     await chooseModel(LabelPrinterModel.d110, 'B1');
     expect(preferences.paperFor(LabelPrinterModel.b1), LabelPaper.mm40x40);
     await tester.pumpWidget(const SizedBox.shrink());
-    await mount(tester, others: [b1], outputPreferences: preferences);
+    await fixture.mount(tester, others: [b1], outputPreferences: preferences);
     await openPanel(tester, 'label-setup');
     expect(find.byKey(const ValueKey(LabelPrinterModel.b1)), findsOneWidget);
     expect(
@@ -552,7 +225,7 @@ void main() {
           final selected = FakeLabelPrinter(model: model);
           addTearDown(selected.dispose);
           final preferences = _MemoryOutputPreferences();
-          await mount(
+          await fixture.mount(
             tester,
             others: [selected],
             locale: locale,
@@ -618,7 +291,7 @@ void main() {
               model == LabelPrinterModel.typonosPm240 ? 384 * 224 : 320 * 96,
             ),
           );
-          expect(printer.jobs, 0);
+          expect(fixture.printer.jobs, 0);
           expect(
             find.text(
               model == LabelPrinterModel.typonosPm240
@@ -638,7 +311,7 @@ void main() {
   ) async {
     final preferences = _MemoryOutputPreferences();
     await preferences.remember(LabelPaper.mm40x40);
-    await mount(tester, outputPreferences: preferences);
+    await fixture.mount(tester, outputPreferences: preferences);
     await openPanel(tester, 'label-setup');
     expect(find.byKey(const ValueKey(LabelPrinterModel.d110)), findsOneWidget);
     expect(
@@ -660,7 +333,7 @@ void main() {
     ) async {
       tester.platformDispatcher.localeTestValue = region;
       addTearDown(tester.platformDispatcher.clearLocaleTestValue);
-      await mount(
+      await fixture.mount(
         tester,
         multiple: true,
         locale: 'es',
@@ -701,14 +374,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('F123 · $frozen'), findsWidgets);
       expect(find.textContaining('2026-10-25'), findsNothing);
-      expect(printer.jobs, 0);
+      expect(fixture.printer.jobs, 0);
     });
   }
 
   testWidgets('requires a lot when ambiguous and a connected printer', (
     tester,
   ) async {
-    await mount(tester, multiple: true);
+    await fixture.mount(tester, multiple: true);
     await reveal(tester, 'label-export');
     expect(
       tester
@@ -722,13 +395,13 @@ void main() {
           .onPressed,
       isNull,
     );
-    expect(printer.jobs, 0);
+    expect(fixture.printer.jobs, 0);
   });
 
   testWidgets('unknown fields and overflowing labels disable export', (
     tester,
   ) async {
-    await mount(tester);
+    await fixture.mount(tester);
     await reveal(tester, 'label-body');
     await tester.enterText(find.byKey(const ValueKey('label-body')), '<dose>');
     await tester.pumpAndSettle();
@@ -753,13 +426,13 @@ void main() {
           .onPressed,
       isNull,
     );
-    expect(printer.jobs, 0);
+    expect(fixture.printer.jobs, 0);
   });
 
   testWidgets('saving a custom template persists content without printing', (
     tester,
   ) async {
-    await mount(tester);
+    await fixture.mount(tester);
     await reveal(tester, 'label-body');
     await tester.enterText(
       find.byKey(const ValueKey('label-body')),
@@ -776,11 +449,11 @@ void main() {
     await tester.tap(find.text('Save').last);
     await tester.pumpAndSettle();
     final saved = (await ShareTemplateSettings(
-      db,
+      fixture.db,
     ).load()).labelTemplates.single;
     expect(saved.name, 'My bag');
     expect(saved.body, '**<coffee>**\n<roast_date>');
-    expect(printer.jobs, 0);
+    expect(fixture.printer.jobs, 0);
   });
 
   testWidgets('Spanish page scrolls at large text on a narrow screen', (
@@ -794,7 +467,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final pro = FakeLabelPrinter(model: LabelPrinterModel.b2Pro);
     addTearDown(pro.dispose);
-    await mount(tester, locale: 'es', others: [pro]);
+    await fixture.mount(tester, locale: 'es', others: [pro]);
     await openPanel(tester, 'label-setup');
     await tester.tap(find.byKey(const ValueKey(LabelPrinterModel.d110)));
     await tester.pumpAndSettle();

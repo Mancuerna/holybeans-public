@@ -181,3 +181,45 @@ class _LabelTemplateNameDialogState extends State<LabelTemplateNameDialog> {
     );
   }
 }
+
+class LabelPrintSettings extends StatelessWidget {
+  const LabelPrintSettings({
+    super.key,
+    required this.printer,
+    required this.upsideDown,
+    required this.copies,
+    required this.onRotate,
+    required this.onCopies,
+  });
+  final LabelPrinter printer;
+  final bool upsideDown;
+  final int copies;
+  final ValueChanged<bool> onRotate;
+  final ValueChanged<int> onCopies;
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    return Column(
+      children: [
+        LabelPrinterControls(printer: printer),
+        SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          title: Text(s.labelRotate),
+          value: upsideDown,
+          onChanged: onRotate,
+        ),
+        DropdownButtonFormField<int>(
+          initialValue: copies,
+          decoration: InputDecoration(labelText: s.labelCopies),
+          items: [
+            for (var n = 1; n <= 10; n++)
+              DropdownMenuItem(value: n, child: Text('$n')),
+          ],
+          onChanged: (value) {
+            if (value != null) onCopies(value);
+          },
+        ),
+      ],
+    );
+  }
+}
