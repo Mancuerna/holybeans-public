@@ -170,14 +170,6 @@ class StatsOverviewTab extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Text(s.statsIncludesArchived, style: muted),
         ),
-        if (onCaffeine != null)
-          ListTile(
-            key: const ValueKey('stats-caffeine'),
-            leading: const Icon(Icons.insights_outlined),
-            title: Text(s.caffeineHistory),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: onCaffeine,
-          ),
         Card(
           key: const ValueKey('stats-inventory-note'),
           margin: EdgeInsets.zero,
@@ -234,6 +226,14 @@ class StatsOverviewTab extends StatelessWidget {
               key: const ValueKey('stats-empty'),
               style: theme.textTheme.bodyLarge,
             ),
+          ),
+        if (onCaffeine != null)
+          ListTile(
+            key: const ValueKey('stats-caffeine'),
+            leading: const Icon(Icons.insights_outlined),
+            title: Text(s.caffeineHistory),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onCaffeine,
           ),
         if (hasBrews) StatsConsumption(data: data),
         StatsSection(

@@ -496,7 +496,6 @@ class _BrewFormState extends State<BrewForm> {
                     PercentageTile(
                       key: const ValueKey('brew-consumption'),
                       title: s.caffeineShare,
-                      personal: true,
                       percent: draft.consumedPercent,
                       onChanged: (value) =>
                           setState(() => draft.consumedPercent = value),

@@ -9,6 +9,31 @@ import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
 
 void main() {
+  testWidgets('composition saves both percentages together', (tester) async {
+    var values = (0, 0);
+    await tester.pumpWidget(
+      localizedApp(
+        home: Scaffold(
+          body: CoffeeCompositionTile(
+            robusta: 0,
+            decaf: 0,
+            onChanged: (r, d) => values = (r, d),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('coffee-composition')));
+    await tester.pumpAndSettle();
+    final sliders = tester.widgetList<Slider>(find.byType(Slider)).toList();
+    sliders.first.onChanged!(30);
+    sliders.last.onChanged!(50);
+    await tester.pump();
+    expect(values, (0, 0));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(values, (30, 50));
+  });
+
   testWidgets('personal consumption offers quick shares and a custom portion', (
     tester,
   ) async {
@@ -20,7 +45,6 @@ void main() {
             builder: (context, change) => PercentageTile(
               title: 'My share',
               percent: share,
-              personal: true,
               onChanged: (v) => change(() => share = v),
             ),
           ),

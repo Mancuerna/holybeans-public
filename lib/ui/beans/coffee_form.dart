@@ -460,25 +460,13 @@ class _CoffeeFormState extends State<CoffeeForm> {
       onChanged: (value) => setState(() => model.isDecaf = value),
     ),
     if (!model.isDecaf)
-      ExpansionTile(
-        tilePadding: EdgeInsets.zero,
-        title: Text(s.caffeineBlend),
-        children: [
-          Text(s.caffeineBlendHint),
-          PercentageTile(
-            key: const ValueKey('coffee-robusta'),
-            title: s.caffeineRobusta,
-            percent: model.robustaPercent,
-            onChanged: (v) => setState(() => model.robustaPercent = v),
-          ),
-          PercentageTile(
-            key: const ValueKey('coffee-partial-decaf'),
-            title: s.caffeineDecaf,
-            percent: model.decafPercent,
-            max: 99,
-            onChanged: (v) => setState(() => model.decafPercent = v),
-          ),
-        ],
+      CoffeeCompositionTile(
+        robusta: model.robustaPercent,
+        decaf: model.decafPercent,
+        onChanged: (robusta, decaf) => setState(() {
+          model.robustaPercent = robusta;
+          model.decafPercent = decaf;
+        }),
       ),
     TextFormField(
       key: const ValueKey('coffee-shop-url'),
