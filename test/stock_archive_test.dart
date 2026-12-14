@@ -428,7 +428,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       Future<void> saveDose(String dose) async {
-        await tester.tap(find.text('Brew'));
+        final brew = find.text('Brew');
+        await tester.ensureVisible(brew);
+        await tester.pumpAndSettle();
+        await tester.tap(brew);
         await tester.pumpAndSettle();
         final methodField = find.byWidgetPredicate(
           (widget) =>

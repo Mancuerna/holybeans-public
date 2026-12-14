@@ -77,6 +77,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.byType(NavigationBar), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(ValueKey('home-coffee-$coffeeId')),
+        200,
+        scrollable: verticalScrollable(find.byType(Scaffold).first),
+      );
+      await tester.pumpAndSettle();
       expect(
         find.text('Ethiopia Guji Uraga Natural Process Reserve'),
         findsWidgets,

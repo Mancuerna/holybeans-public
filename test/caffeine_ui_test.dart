@@ -122,6 +122,7 @@ void main() {
         160,
         scrollable: verticalScrollable(find.byType(ListView).last),
       );
+      await tester.pumpAndSettle();
       await tester.tap(history);
       await tester.pumpAndSettle();
       expect(find.text('Medias diarias'), findsOneWidget);
