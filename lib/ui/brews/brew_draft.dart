@@ -24,6 +24,7 @@ class BrewDraft {
     bool repeat = false,
     double? initialDoseGrams,
   }) {
+    consumedPercent = existing?.consumedPercent ?? 100;
     final repeated = repeat ? seed : null;
     pours = BrewPoursDraft(existing: existing, repeated: repeated);
     final preGround = existing?.isPreGround ?? seed?.isPreGround ?? false;
@@ -84,6 +85,7 @@ class BrewDraft {
     );
   }
 
+  late int consumedPercent;
   late final BrewPoursDraft pours;
   late final TextEditingController grindSetting;
   late final TextEditingController dose;

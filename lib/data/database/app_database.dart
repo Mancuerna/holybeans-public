@@ -20,12 +20,16 @@ part 'cafe_tables.dart';
 part 'cupping_tables.dart';
 part 'favorite_brews_migration.dart';
 part 'piston_tables.dart';
+part 'preference_table.dart';
 part 'recipient_migration.dart';
 part 'roaster_registry.dart';
 part 'roaster_migration.dart';
 part 'stock_tables.dart';
 
 class Coffees extends Table {
+  /// Robusta share of the regular beans. Decaf share of the entire bag.
+  IntColumn get robustaPercent => integer().nullable()();
+  IntColumn get decafPercent => integer().nullable()();
   IntColumn get mixedAtMs => integer().nullable()();
   TextColumn get id => text()();
   TextColumn get name => text().withLength(min: 1, max: 200)();
@@ -277,6 +281,8 @@ class EquipmentPresetTools extends Table {
 }
 
 class Brews extends Table {
+  /// Null on older entries means the whole drink.
+  IntColumn get consumedPercent => integer().nullable()();
   TextColumn get equipmentPresetId =>
       text().nullable().references(EquipmentPresets, #id)();
   TextColumn get extractionProfileJson => text().nullable()();
@@ -477,38 +483,6 @@ class ExtractionProfiles extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-class AppPreferences extends Table {
-  IntColumn get id => integer()();
-  TextColumn get shareFieldsJson => text()();
-
-  /// Optional brew form fields the user chose to hide, as a JSON name list.
-  TextColumn get hiddenBrewFieldsJson => text().nullable()();
-
-  /// Minutes after saving an unrated brew to remind the user to rate it;
-  /// null turns the reminder off.
-  IntColumn get rateReminderMinutes => integer().nullable()();
-
-  /// Language chosen in Settings (e.g. "es"); null follows the device.
-  TextColumn get localeCode => text().nullable()();
-
-  /// When the journal was last saved or shared as a backup.
-  IntColumn get lastBackupAtMs => integer().nullable()();
-
-  /// Bluetooth scale the app connects to: its device ID (the address on
-  /// Android) and advertised name.
-  TextColumn get scaleDeviceId => text().nullable()();
-  TextColumn get scaleName => text().nullable()();
-
-  /// Paired scales in most recently used order; null reads the legacy pair.
-  TextColumn get scalesJson => text().nullable()();
-
-  /// Sort and display options of the Beans and Brews lists, as JSON.
-  TextColumn get listOptionsJson => text().nullable()();
-
-  @override
-  Set<Column> get primaryKey => {id};
-}
-
 @DriftDatabase(
   tables: [
     PistonMachines,
@@ -562,7 +536,7 @@ class AppDatabase extends _$AppDatabase {
   late final $BrewsTable displayBrews = _BrewDisplayRows(this);
 
   /// The schema this version of the app writes.
-  static const currentSchema = 44;
+  static const currentSchema = 45;
 
   /// Where the journal lives.
   static Future<File> file() async {
@@ -648,6 +622,15 @@ class AppDatabase extends _$AppDatabase {
               await m.addColumn(
                 schema.waterProfiles,
                 schema.waterProfiles.recipeJson,
+              );
+            },
+            from44To45: (m, schema) async {
+              await m.addColumn(schema.brews, schema.brews.consumedPercent);
+              await m.addColumn(schema.coffees, schema.coffees.robustaPercent);
+              await m.addColumn(schema.coffees, schema.coffees.decafPercent);
+              await m.addColumn(
+                schema.appPreferences,
+                schema.appPreferences.caffeineGoalMg,
               );
             },
             from43To44: (m, schema) async {

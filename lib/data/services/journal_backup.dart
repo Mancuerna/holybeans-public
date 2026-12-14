@@ -41,7 +41,7 @@ class JournalBackup {
   /// Fires after any write to the journal, so automatic copies know when
   /// there is something new to save.
   Stream<void> watchChanges() => database.tableUpdates().map((_) {});
-  static const version = 42;
+  static const version = 43;
 
   /// Name of the journal inside a ZIP backup; photos go under `photos/`.
   static const archiveJournal = 'holybeans-backup.json';
@@ -92,6 +92,7 @@ class JournalBackup {
     40,
     41,
     42,
+    43,
   };
   static const _collections = {
     'equipmentPresets',

@@ -15,6 +15,7 @@ class StatItem {
     this.caption,
     this.key,
     this.frozen = false,
+    this.onTap,
   });
 
   final String label;
@@ -22,6 +23,7 @@ class StatItem {
   final String? caption;
   final Key? key;
   final bool frozen;
+  final VoidCallback? onTap;
 }
 
 /// Dense grid of labelled values used by detail sheets.
@@ -152,7 +154,9 @@ class _StatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return Semantics(
+    final tile = Semantics(
+      button: item.onTap != null,
+      onTap: item.onTap,
       container: true,
       label: [
         item.label,
@@ -172,12 +176,31 @@ class _StatTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              WordSafeText(
-                item.label,
-                style: theme.textTheme.labelMedium!.copyWith(
-                  color: colors.onSurfaceVariant,
+              if (item.onTap == null)
+                WordSafeText(
+                  item.label,
+                  style: theme.textTheme.labelMedium!.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                )
+              else
+                Row(
+                  children: [
+                    Flexible(
+                      child: WordSafeText(
+                        item.label,
+                        style: theme.textTheme.labelMedium!.copyWith(
+                          color: colors.primary,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: colors.primary,
+                    ),
+                  ],
                 ),
-              ),
               const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -202,6 +225,9 @@ class _StatTile extends StatelessWidget {
         ),
       ),
     );
+    return item.onTap == null
+        ? tile
+        : InkWell(excludeFromSemantics: true, onTap: item.onTap, child: tile);
   }
 }
 

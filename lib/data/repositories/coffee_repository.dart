@@ -159,6 +159,11 @@ class CoffeeRepository with _CoffeeBagWriter, CoffeeCommands {
         return (id: coffeeId, frozenLabel: frozenLabel);
       });
 
+  int? _percent(int? value, [int max = 100]) {
+    if (value != null) RangeError.checkValueInInterval(value, 0, max);
+    return value;
+  }
+
   Future<String> _createCoffee(CoffeeEntryInput input) async {
     final cleanName = input.name.trim();
     if (cleanName.isEmpty) throw ArgumentError.value(input.name, 'name');
@@ -187,6 +192,8 @@ class CoffeeRepository with _CoffeeBagWriter, CoffeeCommands {
             flavorProfile: normalizeFlavorNotes(input.flavorProfile),
             restDays: input.restDays,
             isFavorite: false,
+            robustaPercent: _percent(input.robustaPercent),
+            decafPercent: _percent(input.decafPercent, 99),
             isDecaf: false,
             createdAtMs: now,
             updatedAtMs: now,
@@ -283,6 +290,12 @@ class CoffeeRepository with _CoffeeBagWriter, CoffeeCommands {
             database.coffees,
           )..where((coffee) => coffee.id.equals(id))).write(
             CoffeesCompanion(
+              robustaPercent: Value.absentIfNull(
+                _percent(input.robustaPercent),
+              ),
+              decafPercent: Value.absentIfNull(
+                _percent(input.decafPercent, 99),
+              ),
               name: Value(input.name.trim()),
               roaster: Value(input.roaster.trim()),
               notes: Value(trimOrNull(input.notes)),

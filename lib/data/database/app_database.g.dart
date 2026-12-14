@@ -2772,6 +2772,28 @@ class $CoffeesTable extends Coffees with TableInfo<$CoffeesTable, Coffee> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $CoffeesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _robustaPercentMeta = const VerificationMeta(
+    'robustaPercent',
+  );
+  @override
+  late final GeneratedColumn<int> robustaPercent = GeneratedColumn<int>(
+    'robusta_percent',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _decafPercentMeta = const VerificationMeta(
+    'decafPercent',
+  );
+  @override
+  late final GeneratedColumn<int> decafPercent = GeneratedColumn<int>(
+    'decaf_percent',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _mixedAtMsMeta = const VerificationMeta(
     'mixedAtMs',
   );
@@ -2955,6 +2977,8 @@ class $CoffeesTable extends Coffees with TableInfo<$CoffeesTable, Coffee> {
   );
   @override
   List<GeneratedColumn> get $columns => [
+    robustaPercent,
+    decafPercent,
     mixedAtMs,
     id,
     name,
@@ -2984,6 +3008,24 @@ class $CoffeesTable extends Coffees with TableInfo<$CoffeesTable, Coffee> {
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('robusta_percent')) {
+      context.handle(
+        _robustaPercentMeta,
+        robustaPercent.isAcceptableOrUnknown(
+          data['robusta_percent']!,
+          _robustaPercentMeta,
+        ),
+      );
+    }
+    if (data.containsKey('decaf_percent')) {
+      context.handle(
+        _decafPercentMeta,
+        decafPercent.isAcceptableOrUnknown(
+          data['decaf_percent']!,
+          _decafPercentMeta,
+        ),
+      );
+    }
     if (data.containsKey('mixed_at_ms')) {
       context.handle(
         _mixedAtMsMeta,
@@ -3111,6 +3153,14 @@ class $CoffeesTable extends Coffees with TableInfo<$CoffeesTable, Coffee> {
   Coffee map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Coffee(
+      robustaPercent: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}robusta_percent'],
+      ),
+      decafPercent: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}decaf_percent'],
+      ),
       mixedAtMs: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}mixed_at_ms'],
@@ -3185,6 +3235,9 @@ class $CoffeesTable extends Coffees with TableInfo<$CoffeesTable, Coffee> {
 }
 
 class Coffee extends DataClass implements Insertable<Coffee> {
+  /// Robusta share of the regular beans. Decaf share of the entire bag.
+  final int? robustaPercent;
+  final int? decafPercent;
   final int? mixedAtMs;
   final String id;
   final String name;
@@ -3208,6 +3261,8 @@ class Coffee extends DataClass implements Insertable<Coffee> {
   final int updatedAtMs;
   final int? archivedAtMs;
   const Coffee({
+    this.robustaPercent,
+    this.decafPercent,
     this.mixedAtMs,
     required this.id,
     required this.name,
@@ -3228,6 +3283,12 @@ class Coffee extends DataClass implements Insertable<Coffee> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (!nullToAbsent || robustaPercent != null) {
+      map['robusta_percent'] = Variable<int>(robustaPercent);
+    }
+    if (!nullToAbsent || decafPercent != null) {
+      map['decaf_percent'] = Variable<int>(decafPercent);
+    }
     if (!nullToAbsent || mixedAtMs != null) {
       map['mixed_at_ms'] = Variable<int>(mixedAtMs);
     }
@@ -3267,6 +3328,12 @@ class Coffee extends DataClass implements Insertable<Coffee> {
 
   CoffeesCompanion toCompanion(bool nullToAbsent) {
     return CoffeesCompanion(
+      robustaPercent: robustaPercent == null && nullToAbsent
+          ? const Value.absent()
+          : Value(robustaPercent),
+      decafPercent: decafPercent == null && nullToAbsent
+          ? const Value.absent()
+          : Value(decafPercent),
       mixedAtMs: mixedAtMs == null && nullToAbsent
           ? const Value.absent()
           : Value(mixedAtMs),
@@ -3310,6 +3377,8 @@ class Coffee extends DataClass implements Insertable<Coffee> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Coffee(
+      robustaPercent: serializer.fromJson<int?>(json['robustaPercent']),
+      decafPercent: serializer.fromJson<int?>(json['decafPercent']),
       mixedAtMs: serializer.fromJson<int?>(json['mixedAtMs']),
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
@@ -3332,6 +3401,8 @@ class Coffee extends DataClass implements Insertable<Coffee> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'robustaPercent': serializer.toJson<int?>(robustaPercent),
+      'decafPercent': serializer.toJson<int?>(decafPercent),
       'mixedAtMs': serializer.toJson<int?>(mixedAtMs),
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
@@ -3352,6 +3423,8 @@ class Coffee extends DataClass implements Insertable<Coffee> {
   }
 
   Coffee copyWith({
+    Value<int?> robustaPercent = const Value.absent(),
+    Value<int?> decafPercent = const Value.absent(),
     Value<int?> mixedAtMs = const Value.absent(),
     String? id,
     String? name,
@@ -3369,6 +3442,10 @@ class Coffee extends DataClass implements Insertable<Coffee> {
     int? updatedAtMs,
     Value<int?> archivedAtMs = const Value.absent(),
   }) => Coffee(
+    robustaPercent: robustaPercent.present
+        ? robustaPercent.value
+        : this.robustaPercent,
+    decafPercent: decafPercent.present ? decafPercent.value : this.decafPercent,
     mixedAtMs: mixedAtMs.present ? mixedAtMs.value : this.mixedAtMs,
     id: id ?? this.id,
     name: name ?? this.name,
@@ -3392,6 +3469,12 @@ class Coffee extends DataClass implements Insertable<Coffee> {
   );
   Coffee copyWithCompanion(CoffeesCompanion data) {
     return Coffee(
+      robustaPercent: data.robustaPercent.present
+          ? data.robustaPercent.value
+          : this.robustaPercent,
+      decafPercent: data.decafPercent.present
+          ? data.decafPercent.value
+          : this.decafPercent,
       mixedAtMs: data.mixedAtMs.present ? data.mixedAtMs.value : this.mixedAtMs,
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
@@ -3428,6 +3511,8 @@ class Coffee extends DataClass implements Insertable<Coffee> {
   @override
   String toString() {
     return (StringBuffer('Coffee(')
+          ..write('robustaPercent: $robustaPercent, ')
+          ..write('decafPercent: $decafPercent, ')
           ..write('mixedAtMs: $mixedAtMs, ')
           ..write('id: $id, ')
           ..write('name: $name, ')
@@ -3450,6 +3535,8 @@ class Coffee extends DataClass implements Insertable<Coffee> {
 
   @override
   int get hashCode => Object.hash(
+    robustaPercent,
+    decafPercent,
     mixedAtMs,
     id,
     name,
@@ -3471,6 +3558,8 @@ class Coffee extends DataClass implements Insertable<Coffee> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Coffee &&
+          other.robustaPercent == this.robustaPercent &&
+          other.decafPercent == this.decafPercent &&
           other.mixedAtMs == this.mixedAtMs &&
           other.id == this.id &&
           other.name == this.name &&
@@ -3490,6 +3579,8 @@ class Coffee extends DataClass implements Insertable<Coffee> {
 }
 
 class CoffeesCompanion extends UpdateCompanion<Coffee> {
+  final Value<int?> robustaPercent;
+  final Value<int?> decafPercent;
   final Value<int?> mixedAtMs;
   final Value<String> id;
   final Value<String> name;
@@ -3508,6 +3599,8 @@ class CoffeesCompanion extends UpdateCompanion<Coffee> {
   final Value<int?> archivedAtMs;
   final Value<int> rowid;
   const CoffeesCompanion({
+    this.robustaPercent = const Value.absent(),
+    this.decafPercent = const Value.absent(),
     this.mixedAtMs = const Value.absent(),
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -3527,6 +3620,8 @@ class CoffeesCompanion extends UpdateCompanion<Coffee> {
     this.rowid = const Value.absent(),
   });
   CoffeesCompanion.insert({
+    this.robustaPercent = const Value.absent(),
+    this.decafPercent = const Value.absent(),
     this.mixedAtMs = const Value.absent(),
     required String id,
     required String name,
@@ -3550,6 +3645,8 @@ class CoffeesCompanion extends UpdateCompanion<Coffee> {
        createdAtMs = Value(createdAtMs),
        updatedAtMs = Value(updatedAtMs);
   static Insertable<Coffee> custom({
+    Expression<int>? robustaPercent,
+    Expression<int>? decafPercent,
     Expression<int>? mixedAtMs,
     Expression<String>? id,
     Expression<String>? name,
@@ -3569,6 +3666,8 @@ class CoffeesCompanion extends UpdateCompanion<Coffee> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (robustaPercent != null) 'robusta_percent': robustaPercent,
+      if (decafPercent != null) 'decaf_percent': decafPercent,
       if (mixedAtMs != null) 'mixed_at_ms': mixedAtMs,
       if (id != null) 'id': id,
       if (name != null) 'name': name,
@@ -3590,6 +3689,8 @@ class CoffeesCompanion extends UpdateCompanion<Coffee> {
   }
 
   CoffeesCompanion copyWith({
+    Value<int?>? robustaPercent,
+    Value<int?>? decafPercent,
     Value<int?>? mixedAtMs,
     Value<String>? id,
     Value<String>? name,
@@ -3609,6 +3710,8 @@ class CoffeesCompanion extends UpdateCompanion<Coffee> {
     Value<int>? rowid,
   }) {
     return CoffeesCompanion(
+      robustaPercent: robustaPercent ?? this.robustaPercent,
+      decafPercent: decafPercent ?? this.decafPercent,
       mixedAtMs: mixedAtMs ?? this.mixedAtMs,
       id: id ?? this.id,
       name: name ?? this.name,
@@ -3632,6 +3735,12 @@ class CoffeesCompanion extends UpdateCompanion<Coffee> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (robustaPercent.present) {
+      map['robusta_percent'] = Variable<int>(robustaPercent.value);
+    }
+    if (decafPercent.present) {
+      map['decaf_percent'] = Variable<int>(decafPercent.value);
+    }
     if (mixedAtMs.present) {
       map['mixed_at_ms'] = Variable<int>(mixedAtMs.value);
     }
@@ -3689,6 +3798,8 @@ class CoffeesCompanion extends UpdateCompanion<Coffee> {
   @override
   String toString() {
     return (StringBuffer('CoffeesCompanion(')
+          ..write('robustaPercent: $robustaPercent, ')
+          ..write('decafPercent: $decafPercent, ')
           ..write('mixedAtMs: $mixedAtMs, ')
           ..write('id: $id, ')
           ..write('name: $name, ')
@@ -10569,6 +10680,17 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, Brew> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $BrewsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _consumedPercentMeta = const VerificationMeta(
+    'consumedPercent',
+  );
+  @override
+  late final GeneratedColumn<int> consumedPercent = GeneratedColumn<int>(
+    'consumed_percent',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _equipmentPresetIdMeta = const VerificationMeta(
     'equipmentPresetId',
   );
@@ -11187,6 +11309,7 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, Brew> {
   );
   @override
   List<GeneratedColumn> get $columns => [
+    consumedPercent,
     equipmentPresetId,
     extractionProfileJson,
     id,
@@ -11253,6 +11376,15 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, Brew> {
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('consumed_percent')) {
+      context.handle(
+        _consumedPercentMeta,
+        consumedPercent.isAcceptableOrUnknown(
+          data['consumed_percent']!,
+          _consumedPercentMeta,
+        ),
+      );
+    }
     if (data.containsKey('equipment_preset_id')) {
       context.handle(
         _equipmentPresetIdMeta,
@@ -11679,6 +11811,10 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, Brew> {
   Brew map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Brew(
+      consumedPercent: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}consumed_percent'],
+      ),
       equipmentPresetId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}equipment_preset_id'],
@@ -11901,6 +12037,8 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, Brew> {
 }
 
 class Brew extends DataClass implements Insertable<Brew> {
+  /// Null on older entries means the whole drink.
+  final int? consumedPercent;
   final String? equipmentPresetId;
   final String? extractionProfileJson;
   final String id;
@@ -11980,6 +12118,7 @@ class Brew extends DataClass implements Insertable<Brew> {
   final bool? archivedByCoffee;
   final bool? stockReviewPending;
   const Brew({
+    this.consumedPercent,
     this.equipmentPresetId,
     this.extractionProfileJson,
     required this.id,
@@ -12037,6 +12176,9 @@ class Brew extends DataClass implements Insertable<Brew> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (!nullToAbsent || consumedPercent != null) {
+      map['consumed_percent'] = Variable<int>(consumedPercent);
+    }
     if (!nullToAbsent || equipmentPresetId != null) {
       map['equipment_preset_id'] = Variable<String>(equipmentPresetId);
     }
@@ -12183,6 +12325,9 @@ class Brew extends DataClass implements Insertable<Brew> {
 
   BrewsCompanion toCompanion(bool nullToAbsent) {
     return BrewsCompanion(
+      consumedPercent: consumedPercent == null && nullToAbsent
+          ? const Value.absent()
+          : Value(consumedPercent),
       equipmentPresetId: equipmentPresetId == null && nullToAbsent
           ? const Value.absent()
           : Value(equipmentPresetId),
@@ -12329,6 +12474,7 @@ class Brew extends DataClass implements Insertable<Brew> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Brew(
+      consumedPercent: serializer.fromJson<int?>(json['consumedPercent']),
       equipmentPresetId: serializer.fromJson<String?>(
         json['equipmentPresetId'],
       ),
@@ -12396,6 +12542,7 @@ class Brew extends DataClass implements Insertable<Brew> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'consumedPercent': serializer.toJson<int?>(consumedPercent),
       'equipmentPresetId': serializer.toJson<String?>(equipmentPresetId),
       'extractionProfileJson': serializer.toJson<String?>(
         extractionProfileJson,
@@ -12455,6 +12602,7 @@ class Brew extends DataClass implements Insertable<Brew> {
   }
 
   Brew copyWith({
+    Value<int?> consumedPercent = const Value.absent(),
     Value<String?> equipmentPresetId = const Value.absent(),
     Value<String?> extractionProfileJson = const Value.absent(),
     String? id,
@@ -12509,6 +12657,9 @@ class Brew extends DataClass implements Insertable<Brew> {
     Value<bool?> archivedByCoffee = const Value.absent(),
     Value<bool?> stockReviewPending = const Value.absent(),
   }) => Brew(
+    consumedPercent: consumedPercent.present
+        ? consumedPercent.value
+        : this.consumedPercent,
     equipmentPresetId: equipmentPresetId.present
         ? equipmentPresetId.value
         : this.equipmentPresetId,
@@ -12596,6 +12747,9 @@ class Brew extends DataClass implements Insertable<Brew> {
   );
   Brew copyWithCompanion(BrewsCompanion data) {
     return Brew(
+      consumedPercent: data.consumedPercent.present
+          ? data.consumedPercent.value
+          : this.consumedPercent,
       equipmentPresetId: data.equipmentPresetId.present
           ? data.equipmentPresetId.value
           : this.equipmentPresetId,
@@ -12731,6 +12885,7 @@ class Brew extends DataClass implements Insertable<Brew> {
   @override
   String toString() {
     return (StringBuffer('Brew(')
+          ..write('consumedPercent: $consumedPercent, ')
           ..write('equipmentPresetId: $equipmentPresetId, ')
           ..write('extractionProfileJson: $extractionProfileJson, ')
           ..write('id: $id, ')
@@ -12790,6 +12945,7 @@ class Brew extends DataClass implements Insertable<Brew> {
 
   @override
   int get hashCode => Object.hashAll([
+    consumedPercent,
     equipmentPresetId,
     extractionProfileJson,
     id,
@@ -12848,6 +13004,7 @@ class Brew extends DataClass implements Insertable<Brew> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Brew &&
+          other.consumedPercent == this.consumedPercent &&
           other.equipmentPresetId == this.equipmentPresetId &&
           other.extractionProfileJson == this.extractionProfileJson &&
           other.id == this.id &&
@@ -12904,6 +13061,7 @@ class Brew extends DataClass implements Insertable<Brew> {
 }
 
 class BrewsCompanion extends UpdateCompanion<Brew> {
+  final Value<int?> consumedPercent;
   final Value<String?> equipmentPresetId;
   final Value<String?> extractionProfileJson;
   final Value<String> id;
@@ -12959,6 +13117,7 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
   final Value<bool?> stockReviewPending;
   final Value<int> rowid;
   const BrewsCompanion({
+    this.consumedPercent = const Value.absent(),
     this.equipmentPresetId = const Value.absent(),
     this.extractionProfileJson = const Value.absent(),
     this.id = const Value.absent(),
@@ -13015,6 +13174,7 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
     this.rowid = const Value.absent(),
   });
   BrewsCompanion.insert({
+    this.consumedPercent = const Value.absent(),
     this.equipmentPresetId = const Value.absent(),
     this.extractionProfileJson = const Value.absent(),
     required String id,
@@ -13076,6 +13236,7 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
        createdAtMs = Value(createdAtMs),
        updatedAtMs = Value(updatedAtMs);
   static Insertable<Brew> custom({
+    Expression<int>? consumedPercent,
     Expression<String>? equipmentPresetId,
     Expression<String>? extractionProfileJson,
     Expression<String>? id,
@@ -13132,6 +13293,7 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (consumedPercent != null) 'consumed_percent': consumedPercent,
       if (equipmentPresetId != null) 'equipment_preset_id': equipmentPresetId,
       if (extractionProfileJson != null)
         'extraction_profile_json': extractionProfileJson,
@@ -13193,6 +13355,7 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
   }
 
   BrewsCompanion copyWith({
+    Value<int?>? consumedPercent,
     Value<String?>? equipmentPresetId,
     Value<String?>? extractionProfileJson,
     Value<String>? id,
@@ -13249,6 +13412,7 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
     Value<int>? rowid,
   }) {
     return BrewsCompanion(
+      consumedPercent: consumedPercent ?? this.consumedPercent,
       equipmentPresetId: equipmentPresetId ?? this.equipmentPresetId,
       extractionProfileJson:
           extractionProfileJson ?? this.extractionProfileJson,
@@ -13311,6 +13475,9 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (consumedPercent.present) {
+      map['consumed_percent'] = Variable<int>(consumedPercent.value);
+    }
     if (equipmentPresetId.present) {
       map['equipment_preset_id'] = Variable<String>(equipmentPresetId.value);
     }
@@ -13483,6 +13650,7 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
   @override
   String toString() {
     return (StringBuffer('BrewsCompanion(')
+          ..write('consumedPercent: $consumedPercent, ')
           ..write('equipmentPresetId: $equipmentPresetId, ')
           ..write('extractionProfileJson: $extractionProfileJson, ')
           ..write('id: $id, ')
@@ -15564,6 +15732,17 @@ class $AppPreferencesTable extends AppPreferences
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $AppPreferencesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _caffeineGoalMgMeta = const VerificationMeta(
+    'caffeineGoalMg',
+  );
+  @override
+  late final GeneratedColumn<int> caffeineGoalMg = GeneratedColumn<int>(
+    'caffeine_goal_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -15673,6 +15852,7 @@ class $AppPreferencesTable extends AppPreferences
   );
   @override
   List<GeneratedColumn> get $columns => [
+    caffeineGoalMg,
     id,
     shareFieldsJson,
     hiddenBrewFieldsJson,
@@ -15696,6 +15876,15 @@ class $AppPreferencesTable extends AppPreferences
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('caffeine_goal_mg')) {
+      context.handle(
+        _caffeineGoalMgMeta,
+        caffeineGoalMg.isAcceptableOrUnknown(
+          data['caffeine_goal_mg']!,
+          _caffeineGoalMgMeta,
+        ),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
@@ -15782,6 +15971,10 @@ class $AppPreferencesTable extends AppPreferences
   AppPreference map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return AppPreference(
+      caffeineGoalMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}caffeine_goal_mg'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -15832,6 +16025,7 @@ class $AppPreferencesTable extends AppPreferences
 }
 
 class AppPreference extends DataClass implements Insertable<AppPreference> {
+  final int? caffeineGoalMg;
   final int id;
   final String shareFieldsJson;
 
@@ -15859,6 +16053,7 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
   /// Sort and display options of the Beans and Brews lists, as JSON.
   final String? listOptionsJson;
   const AppPreference({
+    this.caffeineGoalMg,
     required this.id,
     required this.shareFieldsJson,
     this.hiddenBrewFieldsJson,
@@ -15873,6 +16068,9 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (!nullToAbsent || caffeineGoalMg != null) {
+      map['caffeine_goal_mg'] = Variable<int>(caffeineGoalMg);
+    }
     map['id'] = Variable<int>(id);
     map['share_fields_json'] = Variable<String>(shareFieldsJson);
     if (!nullToAbsent || hiddenBrewFieldsJson != null) {
@@ -15904,6 +16102,9 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
 
   AppPreferencesCompanion toCompanion(bool nullToAbsent) {
     return AppPreferencesCompanion(
+      caffeineGoalMg: caffeineGoalMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(caffeineGoalMg),
       id: Value(id),
       shareFieldsJson: Value(shareFieldsJson),
       hiddenBrewFieldsJson: hiddenBrewFieldsJson == null && nullToAbsent
@@ -15939,6 +16140,7 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return AppPreference(
+      caffeineGoalMg: serializer.fromJson<int?>(json['caffeineGoalMg']),
       id: serializer.fromJson<int>(json['id']),
       shareFieldsJson: serializer.fromJson<String>(json['shareFieldsJson']),
       hiddenBrewFieldsJson: serializer.fromJson<String?>(
@@ -15959,6 +16161,7 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'caffeineGoalMg': serializer.toJson<int?>(caffeineGoalMg),
       'id': serializer.toJson<int>(id),
       'shareFieldsJson': serializer.toJson<String>(shareFieldsJson),
       'hiddenBrewFieldsJson': serializer.toJson<String?>(hiddenBrewFieldsJson),
@@ -15973,6 +16176,7 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
   }
 
   AppPreference copyWith({
+    Value<int?> caffeineGoalMg = const Value.absent(),
     int? id,
     String? shareFieldsJson,
     Value<String?> hiddenBrewFieldsJson = const Value.absent(),
@@ -15984,6 +16188,9 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
     Value<String?> scalesJson = const Value.absent(),
     Value<String?> listOptionsJson = const Value.absent(),
   }) => AppPreference(
+    caffeineGoalMg: caffeineGoalMg.present
+        ? caffeineGoalMg.value
+        : this.caffeineGoalMg,
     id: id ?? this.id,
     shareFieldsJson: shareFieldsJson ?? this.shareFieldsJson,
     hiddenBrewFieldsJson: hiddenBrewFieldsJson.present
@@ -16007,6 +16214,9 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
   );
   AppPreference copyWithCompanion(AppPreferencesCompanion data) {
     return AppPreference(
+      caffeineGoalMg: data.caffeineGoalMg.present
+          ? data.caffeineGoalMg.value
+          : this.caffeineGoalMg,
       id: data.id.present ? data.id.value : this.id,
       shareFieldsJson: data.shareFieldsJson.present
           ? data.shareFieldsJson.value
@@ -16039,6 +16249,7 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
   @override
   String toString() {
     return (StringBuffer('AppPreference(')
+          ..write('caffeineGoalMg: $caffeineGoalMg, ')
           ..write('id: $id, ')
           ..write('shareFieldsJson: $shareFieldsJson, ')
           ..write('hiddenBrewFieldsJson: $hiddenBrewFieldsJson, ')
@@ -16055,6 +16266,7 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
 
   @override
   int get hashCode => Object.hash(
+    caffeineGoalMg,
     id,
     shareFieldsJson,
     hiddenBrewFieldsJson,
@@ -16070,6 +16282,7 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is AppPreference &&
+          other.caffeineGoalMg == this.caffeineGoalMg &&
           other.id == this.id &&
           other.shareFieldsJson == this.shareFieldsJson &&
           other.hiddenBrewFieldsJson == this.hiddenBrewFieldsJson &&
@@ -16083,6 +16296,7 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
 }
 
 class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
+  final Value<int?> caffeineGoalMg;
   final Value<int> id;
   final Value<String> shareFieldsJson;
   final Value<String?> hiddenBrewFieldsJson;
@@ -16094,6 +16308,7 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
   final Value<String?> scalesJson;
   final Value<String?> listOptionsJson;
   const AppPreferencesCompanion({
+    this.caffeineGoalMg = const Value.absent(),
     this.id = const Value.absent(),
     this.shareFieldsJson = const Value.absent(),
     this.hiddenBrewFieldsJson = const Value.absent(),
@@ -16106,6 +16321,7 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
     this.listOptionsJson = const Value.absent(),
   });
   AppPreferencesCompanion.insert({
+    this.caffeineGoalMg = const Value.absent(),
     this.id = const Value.absent(),
     required String shareFieldsJson,
     this.hiddenBrewFieldsJson = const Value.absent(),
@@ -16118,6 +16334,7 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
     this.listOptionsJson = const Value.absent(),
   }) : shareFieldsJson = Value(shareFieldsJson);
   static Insertable<AppPreference> custom({
+    Expression<int>? caffeineGoalMg,
     Expression<int>? id,
     Expression<String>? shareFieldsJson,
     Expression<String>? hiddenBrewFieldsJson,
@@ -16130,6 +16347,7 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
     Expression<String>? listOptionsJson,
   }) {
     return RawValuesInsertable({
+      if (caffeineGoalMg != null) 'caffeine_goal_mg': caffeineGoalMg,
       if (id != null) 'id': id,
       if (shareFieldsJson != null) 'share_fields_json': shareFieldsJson,
       if (hiddenBrewFieldsJson != null)
@@ -16146,6 +16364,7 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
   }
 
   AppPreferencesCompanion copyWith({
+    Value<int?>? caffeineGoalMg,
     Value<int>? id,
     Value<String>? shareFieldsJson,
     Value<String?>? hiddenBrewFieldsJson,
@@ -16158,6 +16377,7 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
     Value<String?>? listOptionsJson,
   }) {
     return AppPreferencesCompanion(
+      caffeineGoalMg: caffeineGoalMg ?? this.caffeineGoalMg,
       id: id ?? this.id,
       shareFieldsJson: shareFieldsJson ?? this.shareFieldsJson,
       hiddenBrewFieldsJson: hiddenBrewFieldsJson ?? this.hiddenBrewFieldsJson,
@@ -16174,6 +16394,9 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (caffeineGoalMg.present) {
+      map['caffeine_goal_mg'] = Variable<int>(caffeineGoalMg.value);
+    }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
@@ -16212,6 +16435,7 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
   @override
   String toString() {
     return (StringBuffer('AppPreferencesCompanion(')
+          ..write('caffeineGoalMg: $caffeineGoalMg, ')
           ..write('id: $id, ')
           ..write('shareFieldsJson: $shareFieldsJson, ')
           ..write('hiddenBrewFieldsJson: $hiddenBrewFieldsJson, ')
@@ -21708,6 +21932,8 @@ typedef $$RoastersTableProcessedTableManager =
       PrefetchHooks Function({bool coffeeRoasterLinksRefs, bool cafeDrinksRefs})
     >;
 typedef $$CoffeesTableCreateCompanionBuilder = CoffeesCompanion Function({
+  Value<int?> robustaPercent,
+  Value<int?> decafPercent,
   Value<int?> mixedAtMs,
   required String id,
   required String name,
@@ -21727,6 +21953,8 @@ typedef $$CoffeesTableCreateCompanionBuilder = CoffeesCompanion Function({
   Value<int> rowid,
 });
 typedef $$CoffeesTableUpdateCompanionBuilder = CoffeesCompanion Function({
+  Value<int?> robustaPercent,
+  Value<int?> decafPercent,
   Value<int?> mixedAtMs,
   Value<String> id,
   Value<String> name,
@@ -21876,6 +22104,16 @@ class $$CoffeesTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<int> get robustaPercent => $composableBuilder(
+    column: $table.robustaPercent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get decafPercent => $composableBuilder(
+    column: $table.decafPercent,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get mixedAtMs => $composableBuilder(
     column: $table.mixedAtMs,
     builder: (column) => ColumnFilters(column),
@@ -22116,6 +22354,16 @@ class $$CoffeesTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<int> get robustaPercent => $composableBuilder(
+    column: $table.robustaPercent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get decafPercent => $composableBuilder(
+    column: $table.decafPercent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get mixedAtMs => $composableBuilder(
     column: $table.mixedAtMs,
     builder: (column) => ColumnOrderings(column),
@@ -22206,6 +22454,16 @@ class $$CoffeesTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<int> get robustaPercent => $composableBuilder(
+    column: $table.robustaPercent,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get decafPercent => $composableBuilder(
+    column: $table.decafPercent,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get mixedAtMs =>
       $composableBuilder(column: $table.mixedAtMs, builder: (column) => column);
 
@@ -22455,6 +22713,8 @@ class $$CoffeesTableTableManager
               $$CoffeesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<int?> robustaPercent = const Value.absent(),
+                Value<int?> decafPercent = const Value.absent(),
                 Value<int?> mixedAtMs = const Value.absent(),
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
@@ -22473,6 +22733,8 @@ class $$CoffeesTableTableManager
                 Value<int?> archivedAtMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CoffeesCompanion(
+                robustaPercent: robustaPercent,
+                decafPercent: decafPercent,
                 mixedAtMs: mixedAtMs,
                 id: id,
                 name: name,
@@ -22493,6 +22755,8 @@ class $$CoffeesTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<int?> robustaPercent = const Value.absent(),
+                Value<int?> decafPercent = const Value.absent(),
                 Value<int?> mixedAtMs = const Value.absent(),
                 required String id,
                 required String name,
@@ -22511,6 +22775,8 @@ class $$CoffeesTableTableManager
                 Value<int?> archivedAtMs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CoffeesCompanion.insert(
+                robustaPercent: robustaPercent,
+                decafPercent: decafPercent,
                 mixedAtMs: mixedAtMs,
                 id: id,
                 name: name,
@@ -29309,6 +29575,7 @@ typedef $$EquipmentPresetsTableProcessedTableManager =
       })
     >;
 typedef $$BrewsTableCreateCompanionBuilder = BrewsCompanion Function({
+  Value<int?> consumedPercent,
   Value<String?> equipmentPresetId,
   Value<String?> extractionProfileJson,
   required String id,
@@ -29365,6 +29632,7 @@ typedef $$BrewsTableCreateCompanionBuilder = BrewsCompanion Function({
   Value<int> rowid,
 });
 typedef $$BrewsTableUpdateCompanionBuilder = BrewsCompanion Function({
+  Value<int?> consumedPercent,
   Value<String?> equipmentPresetId,
   Value<String?> extractionProfileJson,
   Value<String> id,
@@ -29651,6 +29919,11 @@ class $$BrewsTableFilterComposer extends Composer<_$AppDatabase, $BrewsTable> {
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<int> get consumedPercent => $composableBuilder(
+    column: $table.consumedPercent,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get extractionProfileJson => $composableBuilder(
     column: $table.extractionProfileJson,
     builder: (column) => ColumnFilters(column),
@@ -30170,6 +30443,11 @@ class $$BrewsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<int> get consumedPercent => $composableBuilder(
+    column: $table.consumedPercent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get extractionProfileJson => $composableBuilder(
     column: $table.extractionProfileJson,
     builder: (column) => ColumnOrderings(column),
@@ -30589,6 +30867,11 @@ class $$BrewsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<int> get consumedPercent => $composableBuilder(
+    column: $table.consumedPercent,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get extractionProfileJson => $composableBuilder(
     column: $table.extractionProfileJson,
     builder: (column) => column,
@@ -31120,6 +31403,7 @@ class $$BrewsTableTableManager
               $$BrewsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<int?> consumedPercent = const Value.absent(),
                 Value<String?> equipmentPresetId = const Value.absent(),
                 Value<String?> extractionProfileJson = const Value.absent(),
                 Value<String> id = const Value.absent(),
@@ -31175,6 +31459,7 @@ class $$BrewsTableTableManager
                 Value<bool?> stockReviewPending = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BrewsCompanion(
+                consumedPercent: consumedPercent,
                 equipmentPresetId: equipmentPresetId,
                 extractionProfileJson: extractionProfileJson,
                 id: id,
@@ -31232,6 +31517,7 @@ class $$BrewsTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<int?> consumedPercent = const Value.absent(),
                 Value<String?> equipmentPresetId = const Value.absent(),
                 Value<String?> extractionProfileJson = const Value.absent(),
                 required String id,
@@ -31287,6 +31573,7 @@ class $$BrewsTableTableManager
                 Value<bool?> stockReviewPending = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BrewsCompanion.insert(
+                consumedPercent: consumedPercent,
                 equipmentPresetId: equipmentPresetId,
                 extractionProfileJson: extractionProfileJson,
                 id: id,
@@ -33784,6 +34071,7 @@ typedef $$LegacyPayloadsTableProcessedTableManager =
     >;
 typedef $$AppPreferencesTableCreateCompanionBuilder =
     AppPreferencesCompanion Function({
+      Value<int?> caffeineGoalMg,
       Value<int> id,
       required String shareFieldsJson,
       Value<String?> hiddenBrewFieldsJson,
@@ -33797,6 +34085,7 @@ typedef $$AppPreferencesTableCreateCompanionBuilder =
     });
 typedef $$AppPreferencesTableUpdateCompanionBuilder =
     AppPreferencesCompanion Function({
+      Value<int?> caffeineGoalMg,
       Value<int> id,
       Value<String> shareFieldsJson,
       Value<String?> hiddenBrewFieldsJson,
@@ -33818,6 +34107,11 @@ class $$AppPreferencesTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<int> get caffeineGoalMg => $composableBuilder(
+    column: $table.caffeineGoalMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -33878,6 +34172,11 @@ class $$AppPreferencesTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<int> get caffeineGoalMg => $composableBuilder(
+    column: $table.caffeineGoalMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -33938,6 +34237,11 @@ class $$AppPreferencesTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<int> get caffeineGoalMg => $composableBuilder(
+    column: $table.caffeineGoalMg,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -34018,6 +34322,7 @@ class $$AppPreferencesTableTableManager
               $$AppPreferencesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<int?> caffeineGoalMg = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> shareFieldsJson = const Value.absent(),
                 Value<String?> hiddenBrewFieldsJson = const Value.absent(),
@@ -34029,6 +34334,7 @@ class $$AppPreferencesTableTableManager
                 Value<String?> scalesJson = const Value.absent(),
                 Value<String?> listOptionsJson = const Value.absent(),
               }) => AppPreferencesCompanion(
+                caffeineGoalMg: caffeineGoalMg,
                 id: id,
                 shareFieldsJson: shareFieldsJson,
                 hiddenBrewFieldsJson: hiddenBrewFieldsJson,
@@ -34042,6 +34348,7 @@ class $$AppPreferencesTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<int?> caffeineGoalMg = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 required String shareFieldsJson,
                 Value<String?> hiddenBrewFieldsJson = const Value.absent(),
@@ -34053,6 +34360,7 @@ class $$AppPreferencesTableTableManager
                 Value<String?> scalesJson = const Value.absent(),
                 Value<String?> listOptionsJson = const Value.absent(),
               }) => AppPreferencesCompanion.insert(
+                caffeineGoalMg: caffeineGoalMg,
                 id: id,
                 shareFieldsJson: shareFieldsJson,
                 hiddenBrewFieldsJson: hiddenBrewFieldsJson,

@@ -3,6 +3,7 @@ import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/brew_stats.dart';
 import 'package:holybeans/data/repositories/stock.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/caffeine/caffeine_history.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
 import 'package:holybeans/ui/stats/stats_page.dart';
 
@@ -76,6 +77,8 @@ class _LiveStatsPageState extends State<LiveStatsPage> {
           final coffees = coffeeSnapshot.data ?? widget.coffees;
           final lots = lotSnapshot.data ?? widget.lots;
           return StatsPage(
+            onCaffeine: () =>
+                openCaffeineHistory(context, widget.actions.queries),
             initialCount: widget.initialCount,
             onCountChanged: widget.onCountChanged,
             photos: widget.actions.photos,

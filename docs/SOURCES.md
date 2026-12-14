@@ -19,6 +19,49 @@ inform its calculations and integrations; their names do not imply endorsement.
 Cupping tools are for personal notes; they are not a certification or an official
 professional scoring system. Water presets retain their source links in the app.
 
+## Caffeine estimates
+
+The model in `lib/domain/caffeine.dart` estimates milligrams per gram of dry
+coffee delivered to the cup. Multiply by dose and personal share. The following
+rounded scenarios are HolyBeans assumptions. The endpoints illustrate recipe
+and bean variability and carry no statistical coverage guarantee.
+
+| Method | Low | Central | High |
+| --- | ---: | ---: | ---: |
+| Espresso 1∶1 | 4 | 6 | 8 |
+| Espresso 1∶2 | 6 | 8 | 10 |
+| Espresso 1∶3 | 7 | 9.5 | 12 |
+| Filter | 3 | 9 | 12 |
+| Cold brew | 6 | 9 | 12 |
+| Immersion | 5 | 8 | 11 |
+| AeroPress | 6 | 8 | 11 |
+| Moka | 5 | 8 | 12 |
+| Other | 3 | 8 | 12 |
+| Decaf, any method | 0.1 | 0.3 | 1 |
+
+- [Schmieder et al., 2023, table 2](https://doi.org/10.3390/foods12152871)
+  informs the increase in espresso caffeine with beverage weight. Interpolate
+  between ratios, clamp beyond them and assume 1∶2 when output is missing.
+  [James Hoffmann’s measurements](https://www.youtube.com/watch?v=etnMr8oUSDo)
+  put an 18 g double near 110 mg and a pour-over near 170 mg. Both fit the
+  scenarios above. His [café comparison](https://www.youtube.com/watch?v=_HvsxuM7ljs)
+  illustrates why a drink name alone is insufficient.
+- [Angeloni et al., 2019](https://www.sciencedirect.com/science/article/pii/S0963996918308093)
+  and [Molecules, 2026](https://doi.org/10.3390/molecules31122163)
+  compare methods. Concentration alone can reverse a ranking per gram. The
+  model uses broad groups and skips adjustments for grind, roast and time.
+- [Molecules, 2025, figure 4](https://doi.org/10.3390/molecules30204080)
+  reports about 1.7 times as much caffeine in robusta as arabica for V60.
+  We approximate this multiplier across methods for the robusta fraction
+  of regular coffee. Unknown regular coffee defaults to arabica. The decaf
+  scenario gives about 5 mg for 18 g, consistent with the typical serving
+  range in the [FDA overview](https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much).
+- The projection sums each recorded intake over the last 48 hours times
+  `0.5 ^ (elapsed hours / 4)`, assuming immediate absorption and no more
+  drinks. The [EFSA overview](https://www.efsa.europa.eu/sites/default/files/corporate_publications/files/efsaexplainscaffeine150527.pdf)
+  gives a typical four-hour half-life and substantial individual variation.
+  The projection cannot determine blood levels or a safe dose.
+
 ## Devices and resources
 
 - [NiimBlueLib](https://github.com/MultiMote/niimbluelib): community Niimbot protocol;

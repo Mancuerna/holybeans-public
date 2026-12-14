@@ -157,6 +157,9 @@ class _RestoredJournal {
       ignoredFields: const {'meticulousAddress'},
     );
     for (final preference in preferences) {
+      if (preference.caffeineGoalMg ?? 1 case < 1 || > 9999) {
+        throw const FormatException('Invalid caffeine goal');
+      }
       ShareConfiguration.decode(preference.shareFieldsJson);
       if (preference.scalesJson case final json?) {
         RememberedScale.decodeList(json);
@@ -314,6 +317,14 @@ class _RestoredJournal {
   /// Throws a [FormatException] at the first row that breaks the journal's
   /// rules: repeated IDs, missing relations or impossible values.
   void validate() {
+    for (final coffee in coffees) {
+      if ((coffee.robustaPercent ?? 0) < 0 ||
+          (coffee.robustaPercent ?? 0) > 100 ||
+          (coffee.decafPercent ?? 0) < 0 ||
+          (coffee.decafPercent ?? 0) > 99) {
+        throw const FormatException('Invalid coffee composition');
+      }
+    }
     final ids = <String>{};
     for (final row in extractionProfiles) {
       final profile = ExtractionProfile.decode(row.dataJson);
@@ -322,6 +333,9 @@ class _RestoredJournal {
       }
     }
     for (final brew in brews) {
+      if (brew.consumedPercent ?? 100 case < 0 || > 100) {
+        throw const FormatException('Invalid personal portion');
+      }
       if (brew.extractionProfileJson case final source?) {
         ExtractionProfile.decode(source);
       }

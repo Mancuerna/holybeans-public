@@ -24,6 +24,7 @@ class BrewInput {
     this.grindSetting,
     List<String>? methodToolIds,
     this.doseGrams,
+    this.consumedPercent,
     this.frozenSource,
     this.doseSourceCorrection,
     this.waterGrams,
@@ -64,6 +65,7 @@ class BrewInput {
   final String? grindSetting;
   final List<String>? methodToolIds;
   final double? doseGrams;
+  final int? consumedPercent;
   final BrewDoseSource? doseSourceCorrection;
   final FrozenBrewSource? frozenSource;
   final double? waterGrams;
@@ -90,6 +92,9 @@ class BrewInput {
   /// Rejects invalid recipe values before any writes take place.
   void validate() {
     recipient?.validate();
+    if (consumedPercent ?? 100 case < 0 || > 100) {
+      throw ArgumentError.value(consumedPercent, 'consumedPercent');
+    }
     if (extractionProfileJson case final source?) {
       ExtractionProfile.decode(source);
     }

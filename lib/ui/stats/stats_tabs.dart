@@ -16,7 +16,9 @@ import 'package:intl/intl.dart';
 /// Cups, coffee used, rating and what is left, the cups over time and the
 /// daily activity.
 class StatsOverviewTab extends StatelessWidget {
-  const StatsOverviewTab({super.key, required this.data});
+  const StatsOverviewTab({super.key, required this.data, this.onCaffeine});
+
+  final VoidCallback? onCaffeine;
 
   final StatsData data;
 
@@ -224,6 +226,14 @@ class StatsOverviewTab extends StatelessWidget {
               key: const ValueKey('stats-empty'),
               style: theme.textTheme.bodyLarge,
             ),
+          ),
+        if (onCaffeine != null)
+          ListTile(
+            key: const ValueKey('stats-caffeine'),
+            leading: const Icon(Icons.insights_outlined),
+            title: Text(s.caffeineHistory),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onCaffeine,
           ),
         if (hasBrews) StatsConsumption(data: data),
         StatsSection(

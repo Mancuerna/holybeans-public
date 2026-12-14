@@ -24,6 +24,7 @@ class StatsPage extends StatefulWidget {
     this.pricePerKg = const {},
     this.initialCount = StatsCount.brews,
     this.onCountChanged,
+    this.onCaffeine,
     this.now,
     this.photos,
     this.photoOf,
@@ -44,6 +45,7 @@ class StatsPage extends StatefulWidget {
   /// Price per kilo by coffee ID, for the cost of the coffee used.
   final Map<String, double> pricePerKg;
 
+  final VoidCallback? onCaffeine;
   final StatsCount initialCount;
   final ValueChanged<StatsCount>? onCountChanged;
 
@@ -237,7 +239,10 @@ class _StatsPageState extends State<StatsPage> {
                     )
                   : TabBarView(
                       children: [
-                        StatsOverviewTab(data: data),
+                        StatsOverviewTab(
+                          data: data,
+                          onCaffeine: widget.onCaffeine,
+                        ),
                         StatsBeansTab(
                           data: data,
                           count: count,

@@ -5,6 +5,8 @@ import 'package:holybeans/domain/coffee_year.dart';
 import 'package:holybeans/domain/home_coffees.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/backup/backup_cards.dart';
+import 'package:holybeans/ui/caffeine/caffeine_page.dart';
+import 'package:holybeans/ui/caffeine/caffeine_view.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/page_layout.dart';
@@ -93,44 +95,76 @@ class _HomeTabState extends State<HomeTab> {
             margin: EdgeInsets.zero,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-              child: StatGrid(
-                grouped: true,
-                key: const ValueKey('home-summary'),
-                items: [
-                  StatItem(
-                    s.availableFresh,
-                    formatGrams(_stock.freshTotal, regionalLocale.toString()),
-                  ),
-                  StatItem(
-                    s.frozen,
-                    formatGrams(_stock.frozenTotal, regionalLocale.toString()),
-                    caption: switch (oldestFreeze) {
-                      null => null,
-                      0 => s.homeFrozenToday,
-                      final days => s.homeOldestFreeze(dayOrWeekSpan(s, days)),
-                    },
-                    frozen: true,
-                  ),
-                  // When the last brew was is on the cards below; the week's
-                  // count is not.
-                  if (brews.isNotEmpty)
+              child: CaffeineView(
+                queries: actions.read.queries,
+                now: now,
+                builder: (context, log, failed) => StatGrid(
+                  maxColumns: 2,
+                  grouped: true,
+                  key: const ValueKey('home-summary'),
+                  items: [
                     StatItem(
-                      s.homeWeekTile,
-                      s.brewsCount(
-                        data.overview?.weekCountAt(now ?? DateTime.now()) ??
-                            brews
-                                .where(
-                                  (brew) =>
-                                      brew.brewedAtMs >=
-                                      (now ?? DateTime.now())
-                                          .subtract(const Duration(days: 7))
-                                          .millisecondsSinceEpoch,
-                                )
-                                .length,
-                      ),
-                      key: const ValueKey('home-week-brews'),
+                      s.availableFresh,
+                      formatGrams(_stock.freshTotal, regionalLocale.toString()),
                     ),
-                ],
+                    StatItem(
+                      s.frozen,
+                      formatGrams(
+                        _stock.frozenTotal,
+                        regionalLocale.toString(),
+                      ),
+                      caption: switch (oldestFreeze) {
+                        null => null,
+                        0 => s.homeFrozenToday,
+                        final days => s.homeOldestFreeze(
+                          dayOrWeekSpan(s, days),
+                        ),
+                      },
+                      frozen: true,
+                    ),
+                    // When the last brew was is on the cards below; the week's
+                    // count is not.
+                    if (brews.isNotEmpty)
+                      StatItem(
+                        s.homeWeekTile,
+                        s.brewsCount(
+                          data.overview?.weekCountAt(now ?? DateTime.now()) ??
+                              brews
+                                  .where(
+                                    (brew) =>
+                                        brew.brewedAtMs >=
+                                        (now ?? DateTime.now())
+                                            .subtract(const Duration(days: 7))
+                                            .millisecondsSinceEpoch,
+                                  )
+                                  .length,
+                        ),
+                        key: const ValueKey('home-week-brews'),
+                      ),
+                    if (brews.isNotEmpty)
+                      StatItem(
+                        s.caffeineToday,
+                        log == null ? '—' : dailyMg(log.today),
+                        key: const ValueKey('home-caffeine'),
+                        caption: failed
+                            ? s.dataError
+                            : (log?.today.missing ?? 0) > 0
+                            ? s.caffeineMissing
+                            : null,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => CaffeinePage(
+                              queries: actions.read.queries,
+                              saveGoal:
+                                  actions.commands.mutations.saveCaffeineGoal,
+                              now: now,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
