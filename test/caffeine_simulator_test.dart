@@ -7,6 +7,7 @@ import 'package:holybeans/ui/caffeine/caffeine_chart.dart';
 import 'package:holybeans/ui/caffeine/caffeine_page.dart';
 import 'package:holybeans/ui/caffeine/caffeine_view.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
+import 'package:holybeans/ui/core/monochrome_emoji.dart';
 
 import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
@@ -62,6 +63,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('Tomorrow'), findsOneWidget);
+      expect(
+        tester
+            .widgetList<MonochromeEmoji>(find.byType(MonochromeEmoji))
+            .map((e) => e.glyph),
+        unorderedEquals(['☕', '⚡', '🌙', '🎯', '🔮']),
+      );
       final graph = find.byKey(const ValueKey('caffeine-curve'));
       await tester.drag(graph, const Offset(-75, 0));
       await tester.pumpAndSettle();
@@ -83,6 +90,19 @@ void main() {
 
       await press(find.byKey(const ValueKey('caffeine-simulate')));
       expect(find.text('Favourite recipes'), findsOneWidget);
+      final readings = tester
+          .widgetList<MonochromeEmoji>(
+            find.descendant(
+              of: find.byType(BottomSheet),
+              matching: find.byType(MonochromeEmoji),
+            ),
+          )
+          .map((e) => (e.glyph, e.semanticLabel));
+      expect(
+        readings,
+        containsAll([('☕', 'In the cup'), ('🌙', 'At bedtime')]),
+      );
+      expect(readings.every((e) => e.$2 != null), isTrue);
       await press(find.text('50%'));
       await tester.enterText(find.byType(TextField), 'guj');
       await tester.pumpAndSettle();

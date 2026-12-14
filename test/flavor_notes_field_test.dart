@@ -6,7 +6,9 @@ import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/flavor_note_chip.dart';
 import 'package:holybeans/ui/core/flavor_note_labels.dart';
+import 'package:holybeans/ui/core/flavor_note_symbols.dart';
 import 'package:holybeans/ui/core/flavor_notes_field.dart';
+import 'package:holybeans/ui/core/monochrome_emoji.dart';
 
 import 'helpers/ui_test_support.dart';
 
@@ -39,6 +41,65 @@ Future<void> showEditor(
 
 void main() {
   final input = find.byKey(const ValueKey('coffee-flavor-profile'));
+
+  test('only whole named notes get a symbol, independent of language', () {
+    for (final (note, glyph) in [
+      ('Y melocotón', '🍑'),
+      ('peach', '🍑'),
+      ('durazno', '🍑'),
+      ('honey', '🍯'),
+      ('miel', '🍯'),
+      ('jazmin', '🌼'),
+      ('pineapple', '🍍'),
+      ('chocolate negro', '🍫'),
+      ('dark chocolate', '🍫'),
+    ]) {
+      expect(flavorNoteSymbol(note), glyph, reason: note);
+    }
+    for (final note in [
+      'tarta de limón',
+      'honey and chocolate',
+      'floral',
+      '+2',
+    ]) {
+      expect(flavorNoteSymbol(note), isNull, reason: note);
+    }
+    expect(
+      FlavorNoteChip.compactInsets('miel'),
+      greaterThan(FlavorNoteChip.compactInsets('floral')),
+    );
+  });
+
+  testWidgets('monochrome symbols stay inside suggestions and selected notes', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    for (final brightness in Brightness.values) {
+      await showEditor(tester, controller, brightness: brightness);
+      await tester.enterText(input, 'hon');
+      await tester.pumpAndSettle();
+      final choice = find.widgetWithText(ActionChip, 'miel');
+      expect(
+        find.descendant(of: choice, matching: find.text('🍯')),
+        findsOneWidget,
+      );
+      await tester.tap(choice);
+      await tester.pumpAndSettle();
+      expect(controller.text, 'miel');
+      final icon = tester.widget<Text>(
+        find.descendant(of: find.byType(InputChip), matching: find.text('🍯')),
+      );
+      expect(icon.style!.fontFamily, 'NotoEmoji');
+      final color = icon.style!.color!;
+      expect(color.r, color.g);
+      expect(color.g, color.b);
+      expect(find.bySemanticsLabel('🍯'), findsNothing);
+      await tester.tap(find.byTooltip('Quitar miel'));
+      await tester.pumpAndSettle();
+      expect(controller.text, isEmpty);
+    }
+  });
 
   test('every group has readable text against its tint in both themes', () {
     for (final theme in [AppTheme.light(), AppTheme.dark()]) {
@@ -134,9 +195,11 @@ void main() {
     await show(500);
     expect(find.byType(FlavorNoteChip), findsNWidgets(4));
     expect(find.text('ron'), findsOneWidget);
+    expect(find.byType(MonochromeEmoji), findsNWidgets(4));
     await show(165);
     expect(find.text('+3'), findsOneWidget);
     expect(find.text('ron'), findsNothing);
+    expect(find.byType(MonochromeEmoji), findsOneWidget);
   });
 
   testWidgets('comma, paste and Enter create chips; pending note is included', (

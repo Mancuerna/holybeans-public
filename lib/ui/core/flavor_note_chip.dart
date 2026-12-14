@@ -3,6 +3,8 @@ import 'package:holybeans/domain/flavor_descriptors.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:holybeans/ui/core/flavor_note_labels.dart';
+import 'package:holybeans/ui/core/flavor_note_symbols.dart';
+import 'package:holybeans/ui/core/monochrome_emoji.dart';
 
 /// The same group keeps its hue across saved, editable and suggested notes.
 extension FlavorPalette on FlavorGroup {
@@ -60,14 +62,21 @@ class FlavorNoteChip extends StatelessWidget {
 
   static const _compactPadding = 7.0;
   static const _compactDot = 7.0;
+  static const _compactSymbol = 16.0;
+  static const _symbol = 18.0;
   static const _gap = 6.0;
 
   static TextStyle compactStyle(BuildContext context) =>
       Theme.of(context).textTheme.labelMedium!
           .copyWith(fontWeight: FontWeight.w600);
 
-  static double compactInsets(FlavorGroup? group) =>
-      2 * (_compactPadding + 1) + (group == null ? 0 : _compactDot + _gap);
+  static double compactInsets(String note) {
+    const padding = 2 * (_compactPadding + 1);
+    if (flavorNoteSymbol(note) != null) return padding + _compactSymbol + _gap;
+    return flavorNoteGroup(note) == null
+        ? padding
+        : padding + _compactDot + _gap;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +95,10 @@ class FlavorNoteChip extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
     );
-    final dot = group == null
+    final symbol = flavorNoteSymbol(note);
+    final marker = symbol != null
+        ? MonochromeEmoji(symbol, size: compact ? _compactSymbol : _symbol)
+        : group == null
         ? null
         : DecoratedBox(
             decoration: BoxDecoration(
@@ -97,7 +109,9 @@ class FlavorNoteChip extends StatelessWidget {
           );
     if (onAdded != null) {
       return ActionChip(
-        avatar: Icon(Icons.add_rounded, size: 17, color: ink),
+        avatar: symbol == null
+            ? Icon(Icons.add_rounded, size: 17, color: ink)
+            : marker,
         label: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
         labelStyle: style,
         backgroundColor: background,
@@ -109,11 +123,10 @@ class FlavorNoteChip extends StatelessWidget {
     }
     if (onDeleted != null) {
       return InputChip(
-        avatar: dot == null ? null : Center(child: dot),
-        avatarBoxConstraints: const BoxConstraints.tightFor(
-          width: 10,
-          height: 16,
-        ),
+        avatar: marker == null ? null : Center(child: marker),
+        avatarBoxConstraints: symbol == null
+            ? const BoxConstraints.tightFor(width: 10, height: 16)
+            : const BoxConstraints.tightFor(width: _symbol, height: _symbol),
         label: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
         labelStyle: style,
         backgroundColor: background,
@@ -137,7 +150,7 @@ class FlavorNoteChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (dot != null) ...[dot, const SizedBox(width: _gap)],
+          if (marker != null) ...[marker, const SizedBox(width: _gap)],
           Flexible(
             child: Text(
               label,
