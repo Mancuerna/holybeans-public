@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.37.0](https://github.com/Mancuerna/holybeans-public/compare/v1.36.0...v1.37.0) (2026-12-14)
+
+
+### Features
+
+* **caffeine:** chart bedtime estimates and simulate another coffee ([#260](https://github.com/Mancuerna/holybeans-public/issues/260)) ([ed14aed](https://github.com/Mancuerna/holybeans-public/commit/ed14aedef60620da6db3e4b2dea48fc2f07f6f3c))
+* **ui:** add monochrome symbols to caffeine and tasting notes ([#262](https://github.com/Mancuerna/holybeans-public/issues/262)) ([c1375a5](https://github.com/Mancuerna/holybeans-public/commit/c1375a5bba31cd792dc538022fce3dc21fb13859))
+
 ## [1.36.0](https://github.com/Mancuerna/holybeans-public/compare/v1.35.0...v1.36.0) (2026-12-14)
 
 
