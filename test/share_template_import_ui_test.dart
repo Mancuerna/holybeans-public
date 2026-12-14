@@ -54,16 +54,7 @@ void main() {
         expect(find.text('Review template'), findsOneWidget);
         expect((await settings.load()).toJson(), before);
         final preview = find.byKey(const ValueKey('template-preview'));
-        await tester.scrollUntilVisible(
-          preview,
-          200,
-          scrollable: find
-              .descendant(
-                of: find.byType(ShareTemplateEditor),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        );
+        expect(preview.hitTestable(), findsOneWidget);
         expect(
           tester.widget<SelectableText>(preview).data,
           style == ShareTemplateStyle.espresso
@@ -82,7 +73,7 @@ void main() {
           find.byType(ShareTemplateEditor, skipOffstage: false),
           findsOneWidget,
         );
-        await tester.tap(find.text('Cancel').last);
+        await tester.tap(find.byTooltip('Cancel').last);
         await tester.pumpAndSettle();
         expect((await settings.load()).toJson(), before);
         expect(find.byType(ShareTemplateEditor), findsOneWidget);

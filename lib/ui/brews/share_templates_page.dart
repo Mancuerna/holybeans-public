@@ -6,7 +6,6 @@ import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/share_template_editor.dart';
 import 'package:holybeans/ui/brews/share_template_exchange.dart';
 import 'package:holybeans/ui/brews/share_template_values.dart';
-import 'package:holybeans/ui/core/form_widgets.dart';
 import 'package:holybeans/ui/core/share_markdown_text.dart';
 
 class ShareTemplatesPage extends StatefulWidget {
@@ -75,15 +74,12 @@ class _ShareTemplatesPageState extends State<ShareTemplatesPage> {
   }
 
   Future<void> _edit([ShareTemplate? template]) async {
-    await showFormSheet<ShareTemplate>(
-      context,
-      ShareTemplateEditor(
-        style: style,
-        existing: template,
-        values: style == widget.style ? widget.values : null,
-        onSave: widget.settings.saveTemplate,
-      ),
-    );
+    await ShareTemplateEditor(
+      style: style,
+      existing: template,
+      values: style == widget.style ? widget.values : null,
+      onSave: widget.settings.saveTemplate,
+    ).open(context);
     if (mounted) await _load();
   }
 

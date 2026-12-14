@@ -8,7 +8,6 @@ import 'package:holybeans/domain/share_template.dart';
 import 'package:holybeans/domain/share_template_exchange.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/share_template_editor.dart';
-import 'package:holybeans/ui/core/form_widgets.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
@@ -59,15 +58,12 @@ Future<ShareTemplate?> importShareTemplate(
     }
     final template = decodeShareTemplate(source, newId: const Uuid().v4());
     if (!context.mounted) return null;
-    return await showFormSheet<ShareTemplate>(
-      context,
-      ShareTemplateEditor(
-        style: template.style,
-        existing: template,
-        importing: true,
-        onSave: settings.saveTemplate,
-      ),
-    );
+    return await ShareTemplateEditor(
+      style: template.style,
+      existing: template,
+      importing: true,
+      onSave: settings.saveTemplate,
+    ).open(context);
   } catch (error, stack) {
     reportError(error, stack);
     if (context.mounted) {
