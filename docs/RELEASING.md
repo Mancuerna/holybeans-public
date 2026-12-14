@@ -51,6 +51,19 @@ be found or read, full tests run. A manual CI dispatch with `full=true` forces f
 No previously built app is reused: each new release still builds and verifies
 its own signed AAB, version, package and certificate.
 
+## Gradle dependency cache
+
+The Android tests and test bundle each restore their own Gradle dependency
+cache to reduce downloads from Maven Central. Only successful jobs on
+`main` save dependencies. Pull requests and tags only restore them. Gradle
+can fetch missing modules as usual. The production signing job runs separately
+without this cache.
+
+Most pushes to `main` reuse prior validation and skip both jobs. To populate
+an empty cache or refresh it after dependency changes, run **CI** once on
+`main` with `full=true`. Check the cache steps of both jobs for successful
+saves. A cache miss never skips validation.
+
 ## One-time repository setup
 
 1. Require pull requests and the `CI result` status from GitHub Actions on
