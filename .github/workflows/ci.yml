@@ -105,6 +105,23 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: ./.github/actions/setup-flutter
+      # Only main seeds the shared cache. Keep Gradle locks, local build
+      # outputs and the production signing job outside this cache.
+      - &save-gradle-modules
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: &gradle-modules
+          path: |
+            ~/.gradle/caches/modules-2/files-*
+            ~/.gradle/caches/modules-2/metadata-*
+            ~/.gradle/caches/modules-2/resources-*
+          key: gradle-modules-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock', '.github/actions/setup-flutter/action.yml') }}
+          restore-keys: |
+            gradle-modules-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
+      - &restore-gradle-modules
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: *gradle-modules
       - name: Android release signing policy
         run: python3 -m tool.ci.check_android_signing
       - name: Android backup publication tests
@@ -126,6 +143,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: ./.github/actions/setup-flutter
+      - *save-gradle-modules
+      - *restore-gradle-modules
       - name: Build test release bundle
         env:
           ORG_GRADLE_PROJECT_allowDebugSigning: 'true'
