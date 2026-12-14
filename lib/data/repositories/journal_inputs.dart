@@ -292,6 +292,8 @@ class CoffeeEntryInput {
     this.restDays,
     this.freeze,
     this.isDecaf = false,
+    this.robustaPercent,
+    this.decafPercent,
     this.shopUrl,
     this.photos,
     this.freezeReminder,
@@ -309,6 +311,8 @@ class CoffeeEntryInput {
   final int? restDays;
   final FreezeRequest? freeze;
   final bool isDecaf;
+  final int? robustaPercent;
+  final int? decafPercent;
   final String? shopUrl;
   final List<String>? photos;
   final bool? freezeReminder;
@@ -338,6 +342,8 @@ class CoffeeProfileEdit {
     this.remainingGrams,
     this.updateRemainingStock = false,
     this.isDecaf,
+    this.robustaPercent,
+    this.decafPercent,
     this.shopUrl,
     this.photos,
     this.freezeReminder,
@@ -364,6 +370,8 @@ class CoffeeProfileEdit {
   final double? remainingGrams;
   final bool updateRemainingStock;
   final bool? isDecaf;
+  final int? robustaPercent;
+  final int? decafPercent;
   final String? shopUrl;
   final List<String>? photos;
   final bool? freezeReminder;

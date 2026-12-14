@@ -19,6 +19,7 @@ import 'package:holybeans/ui/beans/coffee_origin_draft.dart';
 import 'package:holybeans/ui/beans/freeze_reminder_field.dart';
 import 'package:holybeans/ui/beans/freezer_widgets.dart';
 import 'package:holybeans/ui/beans/import_photo_tile.dart';
+import 'package:holybeans/ui/caffeine/percentage_tile.dart';
 import 'package:holybeans/ui/core/flavor_notes_field.dart';
 import 'package:holybeans/ui/core/form_exit_guard.dart';
 import 'package:holybeans/ui/core/form_validation.dart';
@@ -458,6 +459,27 @@ class _CoffeeFormState extends State<CoffeeForm> {
       value: model.isDecaf,
       onChanged: (value) => setState(() => model.isDecaf = value),
     ),
+    if (!model.isDecaf)
+      ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: Text(s.caffeineBlend),
+        children: [
+          Text(s.caffeineBlendHint),
+          PercentageTile(
+            key: const ValueKey('coffee-robusta'),
+            title: s.caffeineRobusta,
+            percent: model.robustaPercent,
+            onChanged: (v) => setState(() => model.robustaPercent = v),
+          ),
+          PercentageTile(
+            key: const ValueKey('coffee-partial-decaf'),
+            title: s.caffeineDecaf,
+            percent: model.decafPercent,
+            max: 99,
+            onChanged: (v) => setState(() => model.decafPercent = v),
+          ),
+        ],
+      ),
     TextFormField(
       key: const ValueKey('coffee-shop-url'),
       controller: model.shopUrl,

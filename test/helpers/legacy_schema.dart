@@ -29,6 +29,18 @@ Future<void> reconstructLegacySchema(AppDatabase db, int version) async {
     ]) {
       await db.customStatement('DROP INDEX IF EXISTS $name');
     }
+    if (version < 45) {
+      await db.customStatement(
+        'ALTER TABLE coffees DROP COLUMN robusta_percent',
+      );
+      await db.customStatement('ALTER TABLE coffees DROP COLUMN decaf_percent');
+      await db.customStatement(
+        'ALTER TABLE brews DROP COLUMN consumed_percent',
+      );
+      await db.customStatement(
+        'ALTER TABLE app_preferences DROP COLUMN caffeine_goal_mg',
+      );
+    }
     if (version < 44) {
       await db.customStatement(
         'ALTER TABLE coffee_lots DROP COLUMN purchase_request_hash',

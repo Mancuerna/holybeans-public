@@ -59,6 +59,8 @@ class CoffeeFormModel extends ChangeNotifier {
   late final flavorProfile = TextEditingController(
     text: existing?.flavorProfile ?? card?.flavorProfile,
   );
+  late int robustaPercent = existing?.robustaPercent ?? 0;
+  late int decafPercent = existing?.decafPercent ?? 0;
   late bool isDecaf = existing?.isDecaf ?? card?.decaf ?? false;
   late final shopUrl = TextEditingController(
     text: existing?.shopUrl ?? card?.shopUrl,
@@ -118,6 +120,8 @@ class CoffeeFormModel extends ChangeNotifier {
     _roastDate,
     roastLevel,
     isDecaf,
+    decafPercent,
+    robustaPercent,
     saveFrozen,
     freezeReminder,
     frozenContainer,
@@ -189,6 +193,8 @@ class CoffeeFormModel extends ChangeNotifier {
                 : null,
             updateRemainingStock: updateRemainingStock,
             isDecaf: isDecaf,
+            robustaPercent: robustaPercent,
+            decafPercent: isDecaf ? 0 : decafPercent,
             shopUrl: shopUrl.text,
             photos: photos.changed ? photos.current : null,
           ),
@@ -200,6 +206,8 @@ class CoffeeFormModel extends ChangeNotifier {
           CoffeeEntryInput(
             name: name.text,
             isDecaf: isDecaf,
+            robustaPercent: robustaPercent,
+            decafPercent: isDecaf ? 0 : decafPercent,
             shopUrl: shopUrl.text,
             photos: [?coverFile, ...photos.current],
             roaster: roaster.text,

@@ -164,6 +164,7 @@ void main() {
       expect(data.counted.reads, 0);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 10));
     },
   );
 }

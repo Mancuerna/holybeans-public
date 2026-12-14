@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/brew_overview.dart';
+import 'package:holybeans/domain/caffeine.dart';
 
 /// Exclude unbounded detail text before SQLite transfers a row to the UI.
 String brewPreviewColumns(
@@ -269,6 +270,53 @@ class JournalReadQueries {
         ? values[middle]
         : (values[middle - 1] + values[middle]) / 2;
   }
+
+  /// Home only reads a recent window. Archived beans and brews still
+  /// count, just as in the journal statistics.
+  Stream<List<CaffeineDrink>> watchCaffeine({DateTime? since}) => database
+      .customSelect(
+        '''
+    SELECT b.brewed_at_ms, b.consumed_percent, b.dose_grams, b.beverage_grams,
+           coalesce(m.name, b.method_name) AS method, m.category,
+           c.name, c.is_decaf, c.robusta_percent, c.decaf_percent
+    FROM brews b JOIN coffees c ON c.id = b.coffee_id
+    LEFT JOIN brew_methods m ON m.id = b.method_id
+    ${since == null ? '' : 'WHERE b.brewed_at_ms >= ?'}
+    ORDER BY b.brewed_at_ms DESC, b.created_at_ms DESC, b.id ASC
+    ''',
+        variables: [if (since != null) Variable(since.millisecondsSinceEpoch)],
+        readsFrom: {database.brews, database.coffees, database.brewMethods},
+      )
+      .watch()
+      .map(
+        (rows) => rows
+            .map((row) {
+              final dose = row.readNullable<double>('dose_grams');
+              final percent = row.readNullable<int>('consumed_percent') ?? 100;
+              final method = row.read<String>('method');
+              return CaffeineDrink(
+                at: DateTime.fromMillisecondsSinceEpoch(
+                  row.read<int>('brewed_at_ms'),
+                ),
+                coffee: row.read<String>('name'),
+                method: method,
+                dose: dose,
+                percent: percent,
+                amount: Caffeine.estimate(
+                  dose: dose,
+                  method: method,
+                  category: row.readNullable<String>('category'),
+                  beverage: row.readNullable<double>('beverage_grams'),
+                  consumedPercent: percent,
+                  decafPercent: row.read<bool>('is_decaf')
+                      ? 100
+                      : row.readNullable<int>('decaf_percent') ?? 0,
+                  robustaPercent: row.readNullable<int>('robusta_percent') ?? 0,
+                ),
+              );
+            })
+            .toList(growable: false),
+      );
 
   /// Analytics load only while requested and never transfer long notes.
   Stream<List<Brew>> watchAnalytics({bool ratedOnly = false}) => database

@@ -1,4 +1,6 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/data/preferences/preferences_row.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/domain/bean_exchange.dart';
 import 'package:holybeans/domain/brew_pours.dart';
@@ -7,6 +9,14 @@ import 'package:holybeans/domain/brew_pours.dart';
 class JournalMutations {
   JournalMutations(this._repository);
   final JournalRepository _repository;
+
+  Future<void> saveCaffeineGoal(int? goal) {
+    if (goal != null) RangeError.checkValueInInterval(goal, 1, 9999);
+    return _repository.database.savePreferences(
+      AppPreferencesCompanion(caffeineGoalMg: Value(goal)),
+    );
+  }
+
   Future<({String id, List<Coffee> empty})> createBlend(
     String name,
     Map<String, double> amounts,

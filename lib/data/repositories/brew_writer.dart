@@ -256,6 +256,7 @@ class BrewWriter {
           : null,
       pressureBar: input.pressureBar,
       preinfusionSeconds: input.preinfusionSeconds,
+      consumedPercent: input.consumedPercent ?? previous?.consumedPercent,
       bloomSeconds: input.bloomSeconds,
       bloomCount: pours == null ? previous?.bloomCount : pours.bloomCount,
       pourCount: pours == null ? previous?.pourCount : pours.pourCount,

@@ -134,6 +134,7 @@ class BrewFormPersistence {
         pours: pours,
         firstDripSeconds: espresso ? integer(draft.firstDrip) : null,
         rating: rating,
+        consumedPercent: draft.consumedPercent,
         notes: draft.notes.text,
         profileName: profile.name,
         extractionProfileJson: espresso ? profile.json : null,

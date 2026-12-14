@@ -41,6 +41,7 @@ class BrewFormChanges {
       model.selectedToolIds.toList()..sort(),
       model.brewedAt.toIso8601String(),
       model.rating,
+      model.draft.consumedPercent,
       model.photoDraft.current,
       model.draft.pours.editState,
     ]),

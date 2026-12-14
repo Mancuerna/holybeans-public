@@ -61,12 +61,30 @@ class BagEndBlends {
       initialGrams: roundStockGrams(amounts.values.reduce((a, b) => a + b)),
       roastDate: dates.length == 1 ? dates.single : null,
     );
+    var regular = 0.0;
+    var robusta = 0.0;
+    var total = 0.0;
+    for (final lot in lots) {
+      final coffee = sources[lot.coffeeId]!;
+      final grams = amounts[lot.id]!;
+      total += grams;
+      if (coffee.isDecaf) continue;
+      final caffeinated = grams * (1 - (coffee.decafPercent ?? 0) / 100);
+      regular += caffeinated;
+      robusta += caffeinated * (coffee.robustaPercent ?? 0) / 100;
+    }
     final destination = (await records.coffeeLots(id)).single;
     final now = DateTime.now().millisecondsSinceEpoch;
     await (db.update(db.coffees)..where((c) => c.id.equals(id))).write(
       CoffeesCompanion(
         mixedAtMs: Value(now),
-        isDecaf: Value(sources.values.every((c) => c.isDecaf)),
+        isDecaf: Value(regular == 0),
+        decafPercent: Value(
+          regular == 0 ? 0 : (100 * (1 - regular / total)).round().clamp(0, 99),
+        ),
+        robustaPercent: Value(
+          regular == 0 ? 0 : (100 * robusta / regular).round(),
+        ),
       ),
     );
     for (final lot in lots) {

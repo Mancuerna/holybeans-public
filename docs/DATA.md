@@ -1,8 +1,8 @@
 # Data and compatibility
 
 HolyBeans stores its journal in SQLite through Drift. Photos are stored as files
-and included in exported ZIP backups. The current database schema is **44** and
-the current backup format is **42**. Historical database migrations from schema
+and included in exported ZIP backups. The current database schema is **45** and
+the current backup format is **43**. Historical database migrations from schema
 19 and backup readers from version 5 must remain compatible.
 
 `lib/data/database/` defines tables and migrations. `drift_schemas/` contains
@@ -29,6 +29,15 @@ original payload so the same visit can be imported again. Migration and
 restore also clean up mappings left by previously deleted visits.
 
 The optional freezing reminder belongs to its lot. Existing lots start with reminders off. Backups preserve the choice and the phone rebuilds future notifications from the restored journal.
+
+Schema 45 and backup 43 record the personal percentage consumed on each
+home brew, robusta and decaf percentages on coffees, and an optional daily
+caffeine goal. Older entries count as fully consumed. A repeat starts at
+100% even if the original was shared. Inventory always uses the entire dose.
+Archived entries remain in the history. Estimates use the current bean
+composition and method, so corrections apply retrospectively. A missing
+dose makes the total partial. Café visits and cuppings are excluded.
+The daily total resets at local midnight. The projection carries over.
 
 Each physical bag is a coffee lot. Additional purchases have a separate price
 in cents, including zero for a gift or null for unknown. A single historical
