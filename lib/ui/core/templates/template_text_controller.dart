@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/domain/share_template.dart';
 
 class TemplateTextController extends TextEditingController {
-  TemplateTextController(String text)
+  TemplateTextController(String text, {required this.allowedTags})
     : super.fromValue(
         TextEditingValue(
           text: text,
           selection: TextSelection.collapsed(offset: text.length),
         ),
       );
+
+  final Set<String> allowedTags;
 
   static final _partial = RegExp(r'<([a-zA-Z0-9_]*)$');
 
@@ -26,6 +28,7 @@ class TemplateTextController extends TextEditingController {
       : TextSelection.collapsed(offset: text.length);
 
   bool insertTag(String key) {
+    assert(allowedTags.contains(key));
     final range = _range;
     final prefix = partialTag;
     final start = prefix == null
@@ -108,7 +111,7 @@ class TemplateTextController extends TextEditingController {
       if (match.start > start) {
         spans.add(TextSpan(text: text.substring(start, match.start)));
       }
-      final known = shareTemplateTags.containsKey(match[1]);
+      final known = allowedTags.contains(match[1]);
       spans.add(
         TextSpan(
           text: match[0],
