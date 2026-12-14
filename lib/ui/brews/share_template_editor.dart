@@ -4,9 +4,10 @@ import 'package:holybeans/domain/share_template.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/share_template_tags.dart';
 import 'package:holybeans/ui/brews/share_template_values.dart';
-import 'package:holybeans/ui/brews/template_text_controller.dart';
 import 'package:holybeans/ui/core/form_exit_guard.dart';
 import 'package:holybeans/ui/core/share_markdown_text.dart';
+import 'package:holybeans/ui/core/templates/template_composer.dart';
+import 'package:holybeans/ui/core/templates/template_text_controller.dart';
 import 'package:uuid/uuid.dart';
 
 class ShareTemplateEditor extends StatefulWidget {
@@ -44,11 +45,10 @@ class _ShareTemplateEditorState extends State<ShareTemplateEditor> {
       (widget.style == ShareTemplateStyle.espresso
           ? AppLocalizations.of(context).shareTemplateExampleEspresso
           : AppLocalizations.of(context).shareTemplateExampleFilter);
-  late final body = TemplateTextController(initialBody);
-  final undo = UndoHistoryController();
-  final searchFocus = FocusNode();
-  final bodyFocus = FocusNode();
-  final bodyScroll = ScrollController();
+  late final body = TemplateTextController(
+    initialBody,
+    allowedTags: shareTemplateTags.keys.toSet(),
+  );
   final previewScroll = ScrollController();
   bool showTags = true;
   bool saving = false;
@@ -58,34 +58,8 @@ class _ShareTemplateEditorState extends State<ShareTemplateEditor> {
   void dispose() {
     name.dispose();
     body.dispose();
-    undo.dispose();
-    searchFocus.dispose();
-    bodyFocus.dispose();
-    bodyScroll.dispose();
     previewScroll.dispose();
     super.dispose();
-  }
-
-  void _edit(bool applied) {
-    if (!applied) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).shareTemplateLimit),
-        ),
-      );
-      return;
-    }
-    if (searchFocus.hasFocus) searchFocus.unfocus();
-    _clearError();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !bodyScroll.hasClients) return;
-      if (body.selection.end == body.text.length) {
-        bodyScroll.jumpTo(bodyScroll.position.maxScrollExtent);
-        if (previewScroll.hasClients) {
-          previewScroll.jumpTo(previewScroll.position.maxScrollExtent);
-        }
-      }
-    });
   }
 
   Future<void> _save(BuildContext context) async {
@@ -188,13 +162,7 @@ class _ShareTemplateEditorState extends State<ShareTemplateEditor> {
                 constraints: const BoxConstraints(maxWidth: 720),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: ListenableBuilder(
-                    listenable: searchFocus,
-                    builder: (context, _) => LayoutBuilder(
-                      builder: (context, box) =>
-                          _workspace(s, values, style, keyboard, box.maxHeight),
-                    ),
-                  ),
+                  child: _workspace(s, values, style, keyboard),
                 ),
               ),
             ),
@@ -202,10 +170,6 @@ class _ShareTemplateEditorState extends State<ShareTemplateEditor> {
         ),
       ),
     );
-  }
-
-  void _clearError() {
-    if (error != null) setState(() => error = null);
   }
 
   Widget _workspace(
@@ -213,202 +177,77 @@ class _ShareTemplateEditorState extends State<ShareTemplateEditor> {
     Map<String, String> values,
     String style,
     bool keyboard,
-    double height,
-  ) {
-    final tags = showTags && (!keyboard || searchFocus.hasFocus);
-    final minHeight = tags ? 410.0 : 240.0;
-    final compact = height < 510;
-    return SingleChildScrollView(
-      child: SizedBox(
-        height: height.clamp(minHeight, double.infinity),
-        child: Column(
-          children: [
-            if (widget.importing && !keyboard)
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 78),
-                child: SingleChildScrollView(
-                  child: Text(
-                    '$style · ${s.shareTemplateImportHint}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-              ),
-            if (error != null)
-              Text(
-                error!,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            const SizedBox(height: 8),
-            Expanded(
-              flex: tags ? 3 : 5,
-              child: TextFormField(
-                key: const ValueKey('template-body'),
-                controller: body,
-                focusNode: bodyFocus,
-                scrollController: bodyScroll,
-                undoController: undo,
-                enabled: !saving,
-                onChanged: (_) => _clearError(),
-                expands: true,
-                maxLines: null,
-                maxLength: 8000,
-                textAlignVertical: TextAlignVertical.top,
-                decoration: InputDecoration(
-                  labelText: s.shareTemplateBody,
-                  alignLabelWithHint: true,
-                  counterText: '',
-                ),
-              ),
-            ),
-            _toolbar(s, tags),
-            Expanded(
-              flex: tags ? 2 : 4,
-              child: ValueListenableBuilder(
-                valueListenable: body,
-                builder: (context, value, _) => _Preview(
-                  text: value.text,
-                  values: values,
-                  sample: widget.values == null,
-                  compact: tags && compact,
-                  scroll: previewScroll,
-                ),
-              ),
-            ),
-            SizedBox(height: compact ? 6 : 14),
-            if (tags)
-              Expanded(
-                flex: compact ? 5 : 6,
-                child: IgnorePointer(
-                  ignoring: saving,
-                  child: TemplateTagPicker(
-                    values: values,
-                    focus: searchFocus,
-                    style: widget.style,
-                    onInsert: (tag) => _edit(body.insertTag(tag)),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _toolbar(AppLocalizations s, bool tags) {
-    return TextFieldTapRegion(
-      child: IgnorePointer(
-        ignoring: saving,
-        child: SizedBox(
-          height: 52,
-          child: ListenableBuilder(
-            listenable: Listenable.merge([body, bodyFocus]),
-            builder: (context, _) {
-              final prefix = body.partialTag?.toLowerCase();
-              final matches = prefix == null
-                  ? <String>[]
-                  : shareTemplateTags.keys
-                        .where((tag) => tag.startsWith(prefix))
-                        .toList();
-              if (matches.isNotEmpty && bodyFocus.hasFocus) {
-                return ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    for (final key in matches)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ActionChip(
-                          key: ValueKey('complete-$key'),
-                          label: Text('<$key>'),
-                          tooltip: templateTagLabel(s, key),
-                          onPressed: () => _edit(body.insertTag(key)),
-                        ),
+  ) => LayoutBuilder(
+    builder: (context, box) => TemplateComposer(
+      controller: body,
+      fields: brewTemplateFields(s, widget.style, values),
+      fieldKey: const ValueKey('template-body'),
+      label: s.shareTemplateBody,
+      help: s.shareTemplateHelp,
+      enabled: !saving,
+      showTags: showTags,
+      keyboardOpen: keyboard,
+      onToggleTags: (open) => setState(() => showTags = open),
+      onChanged: _clearError,
+      previewScroll: previewScroll,
+      builder: (field, toolbar, picker) {
+        final height = box.maxHeight;
+        final tags = picker != null;
+        final minHeight = tags ? 410.0 : 240.0;
+        final compact = height < 510;
+        return SingleChildScrollView(
+          child: SizedBox(
+            height: height.clamp(minHeight, double.infinity),
+            child: Column(
+              children: [
+                if (widget.importing && !keyboard)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 78),
+                    child: SingleChildScrollView(
+                      child: Text(
+                        '$style · ${s.shareTemplateImportHint}',
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
-                  ],
-                );
-              }
-              return _actions(s, tags);
-            },
+                    ),
+                  ),
+                if (error != null)
+                  Text(
+                    error!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Expanded(flex: tags ? 3 : 5, child: field),
+                toolbar,
+                Expanded(
+                  flex: tags ? 2 : 4,
+                  child: ValueListenableBuilder(
+                    valueListenable: body,
+                    builder: (context, value, _) => _Preview(
+                      text: value.text,
+                      values: values,
+                      sample: widget.values == null,
+                      compact: tags && compact,
+                      scroll: previewScroll,
+                    ),
+                  ),
+                ),
+                SizedBox(height: compact ? 6 : 14),
+                if (picker != null)
+                  Expanded(flex: compact ? 5 : 6, child: picker),
+              ],
+            ),
           ),
-        ),
-      ),
-    );
-  }
+        );
+      },
+    ),
+  );
 
-  Widget _actions(AppLocalizations s, bool tags) {
-    return Row(
-      children: [
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const ValueKey('template-tags'),
-              icon: Icon(tags ? Icons.keyboard_arrow_down : Icons.add),
-              label: Text(
-                s.shareTemplateTags,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              onPressed: () {
-                FocusScope.of(context).unfocus();
-                setState(() => showTags = !tags);
-              },
-            ),
-          ),
-        ),
-        PopupMenuButton<String>(
-          tooltip: s.shareTemplateFormat,
-          icon: const Icon(Icons.text_format),
-          onSelected: (marker) {
-            final typing = body.selection.isCollapsed;
-            final applied = body.format(marker);
-            _edit(applied);
-            if (typing && applied) bodyFocus.requestFocus();
-          },
-          itemBuilder: (_) => [
-            PopupMenuItem(
-              value: '**',
-              child: Text(
-                s.shareTemplateBold,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
-            PopupMenuItem(
-              value: '*',
-              child: Text(
-                s.shareTemplateItalic,
-                style: const TextStyle(fontStyle: FontStyle.italic),
-              ),
-            ),
-            PopupMenuItem(
-              value: '~~',
-              child: Text(
-                s.shareTemplateStrike,
-                style: const TextStyle(decoration: TextDecoration.lineThrough),
-              ),
-            ),
-          ],
-        ),
-        ValueListenableBuilder(
-          valueListenable: undo,
-          builder: (context, state, _) => IconButton(
-            tooltip: s.undo,
-            icon: const Icon(Icons.undo),
-            onPressed: state.canUndo ? undo.undo : null,
-          ),
-        ),
-        IconButton(
-          tooltip: s.shareTemplateHelpTitle,
-          icon: const Icon(Icons.help_outline),
-          onPressed: () => _showDetails(
-            context,
-            s.shareTemplateHelpTitle,
-            Text(s.shareTemplateHelp),
-          ),
-        ),
-      ],
-    );
+  void _clearError() {
+    if (error != null) setState(() => error = null);
   }
 }
 
@@ -490,7 +329,7 @@ class _Preview extends StatelessWidget {
             child: IconButton(
               tooltip: s.shareTemplateExpand,
               icon: const Icon(Icons.open_in_full, size: 18),
-              onPressed: () => _showDetails(context, title, content),
+              onPressed: () => showTemplateDetails(context, title, content),
             ),
           ),
         ],
@@ -498,19 +337,3 @@ class _Preview extends StatelessWidget {
     );
   }
 }
-
-Future<void> _showDetails(BuildContext context, String title, Widget content) =>
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        scrollable: true,
-        content: content,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(MaterialLocalizations.of(context).closeButtonLabel),
-          ),
-        ],
-      ),
-    );

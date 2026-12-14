@@ -64,6 +64,7 @@ void main() {
 
       try {
         await mount();
+        await $(const ValueKey('label-setup')).tap();
         await $(const ValueKey(LabelPrinterModel.d110)).tap();
         await $('Niimbot B1').last.tap();
         await $(const ValueKey('label-paper-b1')).tap();
@@ -72,6 +73,7 @@ void main() {
         // Unmount and read a new preferences object, as on the next opening.
         await $.pumpWidgetAndSettle(const SizedBox.shrink());
         await mount();
+        await $(const ValueKey('label-setup')).tap();
         expect(
           find.byKey(const ValueKey(LabelPrinterModel.b1)),
           findsOneWidget,
@@ -85,12 +87,18 @@ void main() {
           LabelPaper.mm40x40,
         );
         await $.takeNativeScreenshot('label-output-restored');
-        await $.scrollUntilVisible(finder: $(const ValueKey('label-preview')));
+        expect(
+          find.byKey(const ValueKey('label-preview')).hitTestable(),
+          findsOneWidget,
+        );
         expect(
           $.tester.widget<LabelPreview>(find.byType(LabelPreview)).layout.paper,
           LabelPaper.mm40x40,
         );
-        await $.scrollUntilVisible(finder: $(const ValueKey('label-export')));
+        expect(
+          find.byKey(const ValueKey('label-export')).hitTestable(),
+          findsOneWidget,
+        );
         await $.pumpAndSettle();
         final printRect = $.tester.getRect(
           find.byKey(const ValueKey('label-print')),
@@ -98,7 +106,7 @@ void main() {
         final exportRect = $.tester.getRect(
           find.byKey(const ValueKey('label-export')),
         );
-        expect(exportRect.top, greaterThan(printRect.bottom));
+        expect(exportRect.overlaps(printRect), isFalse);
         await $.takeNativeScreenshot('label-output-actions');
         expect(d110.jobs + b1.jobs, 0);
         expect(b1.connected, isFalse);

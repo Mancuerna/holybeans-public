@@ -149,6 +149,7 @@ void main() {
           );
           await $(s.labelPrint).tap();
           if (model != LabelPrinterModel.d110) {
+            await $(const ValueKey('label-setup')).tap();
             await $(const ValueKey(LabelPrinterModel.d110)).tap();
             await $('Niimbot ${model.label}').last.tap();
             await $.pumpAndSettle();
@@ -160,12 +161,15 @@ void main() {
               isTrue,
             );
           }
-          await $.scrollUntilVisible(finder: $(const ValueKey('label-body')));
           await $(const ValueKey('label-body'))
               .enterText('**<coffee>**\n<roaster>\n<roast_date>');
+          FocusManager.instance.primaryFocus?.unfocus();
+          await $.pumpAndSettle();
           if (model != LabelPrinterModel.d110) {
-            await $.scrollUntilVisible(
-              finder: $(const ValueKey('label-image-pick')),
+            await $(const ValueKey('label-image-panel')).tap();
+            await revealControl(
+              $.tester,
+              find.byKey(const ValueKey('label-image-pick')),
             );
             await $(const ValueKey('label-image-pick')).tap();
             await $.pumpAndSettle();
@@ -174,13 +178,10 @@ void main() {
               findsOneWidget,
             );
           }
-          await $.scrollUntilVisible(
-            finder: $(const ValueKey('label-template-save')),
-          );
           await $(const ValueKey('label-template-save')).tap();
           await $(const ValueKey('label-template-name'))
               .enterText('Sidama ${model.label}');
-          await $(s.save).tap();
+          await $(s.save).last.tap();
           await $.pumpAndSettle();
           expect(
             (await settings.load()).labelTemplates.single.name,
@@ -190,14 +191,11 @@ void main() {
             $.tester,
             find.byKey(const ValueKey('label-preview')),
           );
-          await $.tester.drag(
-            find.byType(ListView).first,
-            const Offset(0, -180),
-          );
-          await $.pumpAndSettle();
           await $.takeNativeScreenshot('label-preview-${model.name}-$language');
-          await $.scrollUntilVisible(
-            finder: $(const ValueKey('label-printer-find')),
+          await $(const ValueKey('label-connection')).tap();
+          await revealControl(
+            $.tester,
+            find.byKey(const ValueKey('label-printer-find')),
           );
           await $(const ValueKey('label-printer-find'))
               .tap(settlePolicy: SettlePolicy.noSettle);
@@ -205,19 +203,13 @@ void main() {
           // Stop the bounded scan once the simulated peripheral is visible.
           await printer.stopSearch();
           await $.pumpAndSettle();
-          await $.scrollUntilVisible(finder: $(s.labelConnect));
+          await revealControl($.tester, find.text(s.labelConnect).first);
           await $(s.labelConnect).first.tap();
           for (var n = 0; n < 100 && !printer.connected; n++) {
             await Future<void>.delayed(const Duration(milliseconds: 50));
             await $.pump();
           }
           expect(printer.connected, isTrue);
-          await $.pumpAndSettle();
-          await $.scrollUntilVisible(finder: $(const ValueKey('label-print')));
-          await Scrollable.ensureVisible(
-            $.tester.element(find.byKey(const ValueKey('label-print'))),
-            alignment: 0.5,
-          );
           await $.pumpAndSettle();
           expect(
             $.tester
@@ -249,12 +241,7 @@ void main() {
           );
           expect(platform.commands.last.command, 0xf3);
           expect(platform.commands.where((p) => p.command == 0x85), isNotEmpty);
-          // The result is below the buttons in a lazy ListView. Wait for the
-          // job itself, then bring its feedback into the viewport to assert it.
           await $.pumpAndSettle();
-          await $.scrollUntilVisible(
-            finder: $(const ValueKey('label-feedback')),
-          );
           expect(find.text(s.labelPrinted), findsOneWidget);
           await $.takeNativeScreenshot('label-printed-${model.name}-$language');
           final saved = (await settings.load()).labelTemplates.single;

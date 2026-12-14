@@ -81,16 +81,16 @@ void main() {
   }
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
-    final scrollable = find.byType(Scrollable).first;
-    tester.state<ScrollableState>(scrollable).position.jumpTo(0);
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(finder, 180, scrollable: scrollable);
+    await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
     await tester.tap(finder);
     await tester.pumpAndSettle();
   }
 
   Future<void> chooseTemplate(WidgetTester tester, String name) async {
+    if (find.byType(DropdownButtonFormField<String>).evaluate().isEmpty) {
+      await tap(tester, find.byKey(const ValueKey('label-source-panel')));
+    }
     await tap(tester, find.byType(DropdownButtonFormField<String>).first);
     await tester.tap(find.text(name).last);
     await tester.pumpAndSettle();
@@ -118,6 +118,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await mount(tester);
       expect(body(tester), _coffeeTemplate.body);
+      await tap(tester, find.byKey(const ValueKey('label-image-panel')));
       expect(
         tester
             .widget<LabelGraphicControls>(find.byType(LabelGraphicControls))
@@ -125,6 +126,7 @@ void main() {
             .offsetX,
         0.3,
       );
+      await tap(tester, find.byKey(const ValueKey('label-source-panel')));
       expect(tester.widget<TextButton>(defaultButton).onPressed, isNull);
       expect(find.text('Default for this label type'), findsOneWidget);
       expect(printer.jobs, 0);
@@ -139,6 +141,7 @@ void main() {
       await settings.selectLabel(LabelKind.coffee, _coffeeTemplate.id);
       await settings.selectLabel(LabelKind.frozen, _frozenTemplate.id);
       await mount(tester);
+      await tap(tester, find.byKey(const ValueKey('label-source-panel')));
       await tap(tester, find.byType(DropdownButtonFormField<LabelKind>));
       await tester.tap(find.text('Frozen portion').last);
       await tester.pumpAndSettle();
@@ -203,11 +206,8 @@ void main() {
     await settings.saveLabelTemplate(_coffeeTemplate);
     await settings.selectLabel(LabelKind.coffee, _coffeeTemplate.id);
     await mount(tester, language: 'es');
-    await tester.scrollUntilVisible(
-      defaultButton,
-      180,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tap(tester, find.byKey(const ValueKey('label-source-panel')));
+    await tester.ensureVisible(defaultButton);
     await tester.pumpAndSettle();
     expect(
       find.text('Predeterminada para este tipo de etiqueta'),
@@ -230,6 +230,7 @@ void main() {
       expect(other.connected, isTrue);
       expect(other.jobs, 0);
       expect(printer.jobs, 0);
+      await tap(tester, find.byKey(const ValueKey('label-connection')));
       await tap(tester, find.byKey(const ValueKey('label-printer-disconnect')));
       await tester.pumpAndSettle();
       expect(other.connected, isFalse);
@@ -268,6 +269,7 @@ void main() {
       expect(printer.status, failure);
       expect(printer.jobs, 0);
       printer.failure = null;
+      await tap(tester, find.byKey(const ValueKey('label-connection')));
       await tap(tester, find.byKey(const ValueKey('label-printer-reconnect')));
       expect(printer.attempts, [true, false]);
       expect(printer.connected, isTrue);
@@ -281,6 +283,7 @@ void main() {
       final other = _Printer(model: LabelPrinterModel.b1)..name = 'B1';
       addTearDown(other.dispose);
       await mount(tester, others: [other]);
+      await tap(tester, find.byKey(const ValueKey('label-setup')));
       await tap(tester, find.byKey(const ValueKey(LabelPrinterModel.d110)));
       await tester.tap(find.text('Niimbot B1').last);
       await tester.pumpAndSettle();

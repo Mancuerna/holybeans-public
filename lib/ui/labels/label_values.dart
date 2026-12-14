@@ -6,6 +6,7 @@ import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
+import 'package:holybeans/ui/core/templates/template_tag_picker.dart';
 import 'package:intl/intl.dart';
 
 Map<String, String> coffeeLabelValues({
@@ -82,3 +83,38 @@ Map<String, String> labelTagNames(AppLocalizations s, LabelKind kind) => {
     'portion_label': s.labelPortionCode,
   },
 };
+
+TemplateFields labelTemplateFields(
+  AppLocalizations s,
+  LabelKind kind,
+  Map<String, String> values,
+) => (
+  insertLabel: s.labelFields,
+  searchHint: s.labelSearchFields,
+  emptyHint: s.labelNoFields,
+  names: labelTagNames(s, kind),
+  values: values,
+  groups: {
+    s.shareTemplateBasics: [
+      'coffee',
+      'roaster',
+      if (kind == LabelKind.frozen) ...[
+        'portion_label',
+        'portion_weight',
+        'freeze_date',
+      ],
+      'roast_date',
+      'bag_code',
+      'flavor_notes',
+    ],
+    s.origin: ['country', 'region', 'farm', 'producer', 'variety', 'process'],
+    s.labelRoastGroup: [
+      'roaster',
+      'roast_level',
+      'roast_date',
+      'days_from_roast',
+    ],
+    if (kind == LabelKind.frozen)
+      s.labelFreezeGroup: ['freeze_date', 'portion_weight', 'portion_label'],
+  },
+);

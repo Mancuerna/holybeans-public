@@ -12,8 +12,10 @@ import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/core/form_exit_guard.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
+import 'package:holybeans/ui/core/templates/template_text_controller.dart';
 import 'package:holybeans/ui/labels/label_editor.dart';
 import 'package:holybeans/ui/labels/label_graphic_controller.dart';
+import 'package:holybeans/ui/labels/label_output_bars.dart';
 import 'package:holybeans/ui/labels/label_output_settings.dart';
 import 'package:holybeans/ui/labels/label_printer_controls.dart';
 import 'package:holybeans/ui/labels/label_renderer.dart';
@@ -53,7 +55,8 @@ class LabelPrintPage extends StatefulWidget {
 }
 
 class _LabelPrintPageState extends State<LabelPrintPage> {
-  final body = TextEditingController();
+  late TemplateTextController body;
+  LabelPanel? panel = LabelPanel.fields;
   late List<LabelTemplate> templates = [...widget.templates];
   late final defaults = {...widget.defaults};
   LabelKind kind = LabelKind.coffee;
@@ -96,6 +99,7 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
     });
     if (widget.initialPortion != null) kind = LabelKind.frozen;
     _selectSource(widget.initialPortion);
+    if (widget.lots.length > 1 && lot == null) panel = LabelPanel.source;
   }
 
   void _selectSource(FrozenPortion? selected) {
@@ -193,16 +197,22 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
   }
 
   void _loadTemplate(LabelTemplate? chosen) {
-    if (chosen == null) {
-      _resetBody();
-      return;
-    }
-    selectedTemplate = chosen.id;
-    body.text = chosen.body;
-    cleanBody = body.text;
-    cleanGraphic = chosen.imagePng;
-    imageOptions = cleanImageOptions = chosen.effectiveImageOptions;
-    graphic.load(chosen.imagePng);
+    final s = AppLocalizations.of(context);
+    if (cleanBody != null) body.dispose();
+    final coffee = kind == LabelKind.coffee;
+    final text =
+        chosen?.body ?? (coffee ? s.labelCoffeeBody : s.labelFrozenBody);
+    body = TemplateTextController(
+      text,
+      allowedTags: coffee ? coffeeLabelTags : frozenLabelTags,
+    );
+    selectedTemplate = chosen?.id;
+    cleanBody = text;
+    cleanGraphic = chosen?.imagePng;
+    imageOptions = cleanImageOptions =
+        chosen?.effectiveImageOptions ?? const LabelImageOptions();
+    feedback = null;
+    graphic.load(cleanGraphic);
   }
 
   Future<void> _setDefault() async {
@@ -229,18 +239,6 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
     }
   }
 
-  void _resetBody() {
-    final s = AppLocalizations.of(context);
-    body.text = kind == LabelKind.coffee
-        ? s.labelCoffeeBody
-        : s.labelFrozenBody;
-    cleanBody = body.text;
-    selectedTemplate = null;
-    cleanGraphic = null;
-    imageOptions = cleanImageOptions = const LabelImageOptions();
-    graphic.load(null);
-  }
-
   @override
   void dispose() {
     body.dispose();
@@ -256,18 +254,17 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
     imagePng: graphic.data,
     imageOptions: imageOptions,
   );
-  void _insert(String tag) {
-    final selection = body.selection;
-    final start = selection.isValid ? selection.start : body.text.length;
-    final end = selection.isValid ? selection.end : start;
-    final token = '<$tag>';
-    setState(
-      () => body.value = TextEditingValue(
-        text: body.text.replaceRange(start, end, token),
-        selection: TextSelection.collapsed(offset: start + token.length),
-      ),
-    );
+
+  void _showPanel(LabelPanel? next) {
+    FocusScope.of(context).unfocus();
+    setState(() => panel = next);
   }
+
+  void _togglePanel(LabelPanel next) => _showPanel(
+    panel == next && MediaQuery.viewInsetsOf(context).bottom == 0
+        ? LabelPanel.fields
+        : next,
+  );
 
   Future<bool> _allowReplace() async {
     if (!dirty) return true;
@@ -314,7 +311,7 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
     setState(() {
       if (replace) {
         if (id.isEmpty) {
-          _resetBody();
+          _loadTemplate(null);
         } else {
           _loadTemplate(templates.firstWhere((t) => t.id == id));
         }
@@ -503,112 +500,134 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
     final sourceReady = kind == LabelKind.frozen
         ? portion != null
         : widget.lots.isEmpty || lot != null;
-    final valid =
-        sourceReady &&
+    final fields = labelTemplateFields(s, kind, values);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final locked = busy || graphic.loading;
+    final canSave =
+        !locked &&
+        !graphic.failed &&
         unknown.isEmpty &&
         (body.text.trim().isNotEmpty || graphic.image != null) &&
-        !graphic.loading &&
-        !graphic.failed &&
-        body.text.length <= 8000 &&
-        layout.fitsPaper;
+        body.text.length <= 8000;
+    final valid = canSave && sourceReady && layout.fitsPaper;
+    final warning = switch (kind) {
+      _ when graphic.failed => s.labelImageFailed,
+      _ when unknown.isNotEmpty => s.shareTemplateUnknown(
+        unknown.map((tag) => '<$tag>').join(', '),
+      ),
+      _ when !layout.fitsPaper && body.text.trim().isNotEmpty =>
+        s.labelOverflow,
+      LabelKind.frozen when portion == null =>
+        widget.portions.isEmpty ? s.labelNoPortions : s.labelChoosePortion,
+      _ when !sourceReady => s.labelChooseLot,
+      _ when missing.isNotEmpty => s.labelMissingFields(
+        missing.map((key) => fields.names[key]!).join(', '),
+      ),
+      _ => null,
+    };
+    final name =
+        templates.where((t) => t.id == selectedTemplate).firstOrNull?.name ??
+        s.labelDefault;
     return FormExitGuard(
-      discardMessage: AppLocalizations.of(context).discardFields,
+      discardMessage: s.discardFields,
       hasChanges: () => dirty,
       busy: () => busy || graphic.loading,
       child: Scaffold(
-        appBar: AppBar(title: Text(s.labelTitle)),
-        bottomNavigationBar: LabelTransferControls(
-          printer: printer,
-          busy: busy,
-          stopping: stoppingPrint,
-          onDisconnect: () {
-            setState(() => stoppingPrint = true);
-            unawaited(printer.disconnect());
-          },
+        appBar: AppBar(
+          titleSpacing: 0,
+          title: TextButton(
+            key: const ValueKey('label-source-panel'),
+            onPressed: locked ? null : () => _togglePanel(LabelPanel.source),
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                const Icon(Icons.arrow_drop_down),
+              ],
+            ),
+          ),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: FilledButton(
+                key: const ValueKey('label-template-save'),
+                onPressed: canSave ? _save : null,
+                child: Text(s.save),
+              ),
+            ),
+          ],
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: LabelTransferControls(
+            printer: printer,
+            busy: busy,
+            stopping: stoppingPrint,
+            onDisconnect: () {
+              setState(() => stoppingPrint = true);
+              unawaited(printer.disconnect());
+            },
+          ),
         ),
         body: SafeArea(
+          top: false,
           child: AbsorbPointer(
-            absorbing: busy || graphic.loading,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  widget.coffee.name,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 16),
-                _sourceFields(s),
-                const SizedBox(height: 16),
-                LabelOutputSettings(
-                  printers: [widget.printer, ...widget.otherPrinters],
-                  printer: printer,
-                  paper: paper,
-                  onPrinter: _changePrinter,
-                  onPaper: _changePaper,
-                ),
-                const SizedBox(height: 16),
-                _templateFields(s, unknown, layout),
-                if (!layout.fitsPaper) _warning(s.labelOverflow),
-                if (missing.isNotEmpty)
-                  _warning(s.shareTemplateMissing(missing.join(', '))),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(s.labelRotate),
-                  value: upsideDown,
-                  onChanged: (value) => setState(() => upsideDown = value),
-                ),
-                DropdownButtonFormField<int>(
-                  initialValue: copies,
-                  decoration: InputDecoration(labelText: s.labelCopies),
-                  items: [
-                    for (var n = 1; n <= 10; n++)
-                      DropdownMenuItem(value: n, child: Text('$n')),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) setState(() => copies = value);
-                  },
-                ),
-                const SizedBox(height: 16),
-                LabelPrinterControls(printer: printer),
-                const SizedBox(height: 16),
-                ListenableBuilder(
-                  listenable: printer,
-                  builder: (context, _) => FilledButton.icon(
-                    key: const ValueKey('label-print'),
-                    onPressed: valid && !busy && printer.connected
-                        ? () => _output(layout, print: true)
-                        : null,
-                    icon: const Icon(Icons.print_outlined),
-                    label: Text(
-                      busy && printer.printing ? s.labelPrinting : s.labelPrint,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  key: const ValueKey('label-export'),
-                  onPressed: valid && !busy
-                      ? () => _output(layout, print: false)
-                      : null,
-                  icon: const Icon(Icons.ios_share),
-                  label: Text(s.labelExport),
-                ),
-                if (busy) const LinearProgressIndicator(),
-                if (feedback case final message?)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                      message,
-                      key: const ValueKey('label-feedback'),
-                      style: TextStyle(
-                        color: error
-                            ? Theme.of(context).colorScheme.error
+            absorbing: locked,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1000),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    children: [
+                      if (!keyboard)
+                        LabelSourceBar(
+                          kind: kind,
+                          portionLabel: portion?.label,
+                          paper: paper,
+                          onSource: () => _togglePanel(LabelPanel.source),
+                          onSetup: () => _togglePanel(LabelPanel.paper),
+                        ),
+                      Expanded(
+                        key: const ValueKey('label-workspace'),
+                        child: LabelEditor(
+                          controller: body,
+                          layout: layout,
+                          fields: fields,
+                          warning: warning,
+                          upsideDown: upsideDown,
+                          keyboardOpen: keyboard,
+                          onChanged: () => setState(() => feedback = null),
+                          panel: panel,
+                          onPanel: _showPanel,
+                          controls: _controls(s),
+                        ),
+                      ),
+                      LabelOutputBar(
+                        printer: printer,
+                        copies: copies,
+                        locked: locked,
+                        keyboardOpen: keyboard,
+                        feedback: feedback,
+                        error: error,
+                        onConnection: () => _togglePanel(LabelPanel.connection),
+                        onExport: valid
+                            ? () => _output(layout, print: false)
+                            : null,
+                        onPrint: valid
+                            ? () => _output(layout, print: true)
                             : null,
                       ),
-                    ),
+                    ],
                   ),
-                const SizedBox(height: 24),
-              ],
+                ),
+              ),
             ),
           ),
         ),
@@ -616,13 +635,41 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
     );
   }
 
-  Widget _warning(String message) => Padding(
-    padding: const EdgeInsets.only(top: 8),
-    child: Text(
-      message,
-      style: TextStyle(color: Theme.of(context).colorScheme.error),
-    ),
-  );
+  Widget? _controls(AppLocalizations s) {
+    final child = switch (panel) {
+      LabelPanel.source => _sourceAndTemplates(s),
+      LabelPanel.paper => LabelOutputSettings(
+        printers: [widget.printer, ...widget.otherPrinters],
+        printer: printer,
+        paper: paper,
+        onPrinter: _changePrinter,
+        onPaper: _changePaper,
+      ),
+      LabelPanel.image => LabelGraphicControls(
+        graphic: graphic,
+        options: imageOptions,
+        onOptions: (value) => setState(() {
+          imageOptions = value;
+          feedback = null;
+        }),
+      ),
+      LabelPanel.connection => LabelPrintSettings(
+        printer: printer,
+        upsideDown: upsideDown,
+        copies: copies,
+        onRotate: (value) => setState(() => upsideDown = value),
+        onCopies: (value) => setState(() => copies = value),
+      ),
+      LabelPanel.fields || null => null,
+    };
+    if (child == null) return null;
+    return SingleChildScrollView(
+      key: ValueKey(panel),
+      primary: false,
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: child,
+    );
+  }
 
   String _sourceDate(String? value, String fallback) {
     final date = DateTime.tryParse(value ?? '');
@@ -695,13 +742,13 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
     ],
   );
 
-  Widget _templateFields(
-    AppLocalizations s,
-    Set<String> unknown,
-    LabelLayout layout,
-  ) => Column(
+  Widget _sourceAndTemplates(AppLocalizations s) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      Text(widget.coffee.name, style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 12),
+      _sourceFields(s),
+      const SizedBox(height: 12),
       DropdownButtonFormField<String>(
         key: templateField,
         initialValue: selectedTemplate ?? '',
@@ -715,56 +762,9 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
         onChanged: _changeTemplate,
       ),
       const SizedBox(height: 12),
-      LabelEditor(
-        controller: body,
-        layout: layout,
-        unknown: unknown,
-        upsideDown: upsideDown,
-        keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
-        onChanged: (_) => setState(() {
-          feedback = null;
-        }),
-      ),
-      const SizedBox(height: 12),
-      LabelGraphicControls(
-        graphic: graphic,
-        options: imageOptions,
-        onOptions: (value) => setState(() {
-          imageOptions = value;
-          feedback = null;
-        }),
-      ),
-      ExpansionTile(
-        title: Text(s.shareFields),
-        children: [
-          Wrap(
-            spacing: 6,
-            children: [
-              for (final entry in labelTagNames(s, kind).entries)
-                ActionChip(
-                  label: Text(entry.value),
-                  tooltip: '<${entry.key}>',
-                  onPressed: () => _insert(entry.key),
-                ),
-            ],
-          ),
-        ],
-      ),
       Wrap(
         spacing: 8,
         children: [
-          TextButton.icon(
-            key: const ValueKey('label-template-save'),
-            onPressed:
-                unknown.isEmpty &&
-                    !graphic.loading &&
-                    !graphic.failed &&
-                    (body.text.trim().isNotEmpty || graphic.image != null)
-                ? _save
-                : null,
-            icon: const Icon(Icons.save_outlined),
-            label: Text(s.labelTemplateSave),
-          ),
           TextButton.icon(
             key: const ValueKey('label-template-default'),
             onPressed: busy || dirty || defaults[kind] == selectedTemplate

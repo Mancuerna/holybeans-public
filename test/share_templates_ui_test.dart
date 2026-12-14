@@ -146,7 +146,7 @@ void main() {
         final body = find.byKey(const ValueKey('template-body'));
         await tester.ensureVisible(body);
         await tester.enterText(body, '<country>');
-        final controller = tester.widget<TextFormField>(body).controller!;
+        final controller = tester.widget<TextField>(body).controller!;
         controller.selection = const TextSelection.collapsed(offset: 0);
         tester.view.viewInsets = const FakeViewPadding(bottom: 320);
         addTearDown(tester.view.resetViewInsets);

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/domain/share_template.dart';
 import 'package:holybeans/ui/brews/share_template_editor.dart';
-import 'package:holybeans/ui/brews/template_text_controller.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
+import 'package:holybeans/ui/core/templates/template_text_controller.dart';
 
 import 'helpers/ui_test_support.dart';
 
@@ -11,7 +11,10 @@ void main() {
   test(
     'insertion separates words and preserves punctuation and selections',
     () {
-      final body = TemplateTextController('Espresso.');
+      final body = TemplateTextController(
+        'Espresso.',
+        allowedTags: shareTemplateTags.keys.toSet(),
+      );
       addTearDown(body.dispose);
       body.insertTag('notes');
       expect(body.text, 'Espresso. <notes>');
@@ -28,7 +31,10 @@ void main() {
   test(
     'formatting keeps whitespace outside markers and preserves blank lines',
     () {
-      final body = TemplateTextController(' a \n\n<time> ');
+      final body = TemplateTextController(
+        ' a \n\n<time> ',
+        allowedTags: shareTemplateTags.keys.toSet(),
+      );
       addTearDown(body.dispose);
       body.selection = TextSelection(
         baseOffset: 0,
@@ -56,7 +62,7 @@ void main() {
         ),
       );
       final field = find.byKey(const ValueKey('template-body'));
-      final body = tester.widget<TextFormField>(field).controller!;
+      final body = tester.widget<TextField>(field).controller!;
       await tester.enterText(field, 'Shot <ti');
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('complete-time')));

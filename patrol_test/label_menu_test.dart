@@ -9,6 +9,7 @@ import 'package:holybeans/ui/beans/coffee_details_sheet.dart';
 import 'package:holybeans/ui/beans/freshness_calendar_page.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/labels/label_print_page.dart';
+import 'package:holybeans/ui/labels/label_renderer.dart';
 import 'package:patrol/patrol.dart';
 import 'package:universal_ble/universal_ble.dart';
 
@@ -63,8 +64,14 @@ void main() {
           await $.takeNativeScreenshot('label-menu-$language');
           await $(const ValueKey('bean-print-label')).tap();
           await $.waitUntilVisible(find.byType(LabelPrintPage));
-          expect(find.text('Menu Sidama'), findsOneWidget);
-          expect(find.text(s.labelTitle), findsOneWidget);
+          expect(find.text(s.labelDefault), findsOneWidget);
+          expect(
+            $.tester
+                .widget<LabelPreview>(find.byType(LabelPreview))
+                .layout
+                .markdown,
+            contains('Menu Sidama'),
+          );
           expect(platform.commands, isEmpty);
           await $.takeNativeScreenshot('label-menu-open-$language');
           await $(find.byType(BackButton)).tap();
