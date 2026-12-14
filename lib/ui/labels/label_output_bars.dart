@@ -128,7 +128,12 @@ class LabelOutputBar extends StatelessWidget {
                     child: FilledButton.icon(
                       key: const ValueKey('label-print'),
                       onPressed: printer.connected ? onPrint : null,
-                      icon: const Icon(Icons.print_outlined),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      icon: copies > 1
+                          ? null
+                          : const Icon(Icons.print_outlined),
                       label: Text(
                         locked && printer.printing
                             ? s.labelPrinting
@@ -153,8 +158,10 @@ class LabelOutputBar extends StatelessWidget {
     final icon = Icon(
       printer.connected ? Icons.bluetooth_connected : Icons.bluetooth,
     );
+    // Reserve room for the quantity before the user commits to a print job.
+    final minWidth = copies > 1 ? 440.0 : 370.0;
     if (MediaQuery.sizeOf(context).width <
-        MediaQuery.textScalerOf(context).scale(370)) {
+        MediaQuery.textScalerOf(context).scale(minWidth)) {
       return IconButton(
         key: key,
         tooltip: s.labelConnection,

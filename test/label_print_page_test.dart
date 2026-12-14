@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/preferences/label_output_preferences.dart';
@@ -21,6 +22,30 @@ void main() {
   late LabelPageFixture fixture;
   setUp(() => fixture = LabelPageFixture());
   tearDown(() => fixture.dispose());
+
+  testWidgets('print count stays visible after closing the printer panel', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(384, 854);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await fixture.mount(tester, locale: 'es');
+    await openPanel(tester, 'label-connection');
+    final copies = find.byType(DropdownButtonFormField<int>);
+    await tester.ensureVisible(copies);
+    await tester.tap(copies);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('10').last);
+    await tester.pumpAndSettle();
+    await openPanel(tester, 'label-connection');
+    final label = find.text('Imprimir ×10');
+    expect(
+      tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+      isFalse,
+    );
+    expect(fixture.printer.jobs, 0);
+  });
 
   testWidgets('PM240 transfer can be stopped while the editor is busy', (
     tester,
