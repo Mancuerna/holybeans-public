@@ -13,6 +13,7 @@ extension _ReminderNavigation on _JournalShellState {
       _freezeSync = FreezeReminderSync(
         reminders,
         repository.coffees.watchFreezeReminders(),
+        repository.coffees.muteFreezeReminder,
       );
     }
   }

@@ -17,6 +17,7 @@ const HistoryQuery selection = (
   methodName: null,
   startMs: null,
   endMs: null,
+  grinderName: null,
   toolIds: <String>[],
   minimumRating: null,
 );
@@ -124,6 +125,7 @@ void main() {
       methodName: null,
       startMs: null,
       endMs: null,
+      grinderName: null,
       toolIds: const <String>[],
       minimumRating: null,
     ));

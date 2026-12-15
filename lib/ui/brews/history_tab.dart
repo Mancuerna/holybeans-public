@@ -103,6 +103,7 @@ class _HistoryTabState extends State<HistoryTab> {
       coffeeId: filters.coffeeId,
       methodId: filters.methodId,
       methodName: filters.methodName,
+      grinderName: filters.grinderName,
       toolIds: filters.toolIds,
       startMs: range == null
           ? null
@@ -149,6 +150,7 @@ class _HistoryTabState extends State<HistoryTab> {
                   filters,
                   coffees: model.coffeeOptions,
                   tools: model.toolOptions,
+                  grinders: model.grinders,
                   methods: {...model.methods, ?filters.methodName}.toList()
                     ..sort(
                       (a, b) => a.toLowerCase().compareTo(b.toLowerCase()),

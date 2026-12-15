@@ -147,6 +147,13 @@ class FreezerRepository {
             remainingGrams: Value(
               roundStockGrams((lot.remainingGrams ?? 0) + grams),
             ),
+            // Returning coffee to an empty bag must not restart its old alert.
+            freezeReminder:
+                fresh != null &&
+                    fresh <= stockTolerance &&
+                    lot.freezeReminder == true
+                ? const Value(false)
+                : const Value.absent(),
             frozenPauseDays: pause == null || pause < 0
                 ? const Value.absent()
                 : Value(pause),

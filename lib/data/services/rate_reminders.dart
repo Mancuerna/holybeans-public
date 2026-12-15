@@ -4,6 +4,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:holybeans/data/services/freeze_reminders.dart';
 import 'package:holybeans/data/services/reminder_id.dart';
 import 'package:holybeans/data/services/year_review_reminders.dart';
+import 'package:holybeans/domain/freeze_reminder.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -32,9 +33,19 @@ class LocalRateReminders
 
   final FlutterLocalNotificationsPlugin _plugin;
 
+  late final _freeze = AndroidFreezeReminders(_plugin);
+
   @override
-  Future<void> reconcileFreeze(List<FreezeNotice> wanted) =>
-      AndroidFreezeReminders(_plugin).reconcile(wanted);
+  Future<List<FreezeTarget>> reconcileFreeze(List<FreezeNotice> wanted) =>
+      _freeze.reconcile(wanted);
+
+  @override
+  Future<int> freezeHours() async =>
+      (await AndroidFreezeReminders.channel.invokeMethod<int>('hours'))!;
+
+  @override
+  Future<void> setFreezeHours(int hours) =>
+      AndroidFreezeReminders.channel.invokeMethod<void>('setHours', hours);
 
   @override
   Future<void> updateYearReview(YearReviewNotice? notice) =>
@@ -68,7 +79,8 @@ class LocalRateReminders
     final launchBrew = launch?.didNotificationLaunchApp == true
         ? launch?.notificationResponse?.payload
         : null;
-    return (LocalRateReminders._(plugin), launchBrew);
+    final freezeLaunch = await AndroidFreezeReminders.start(onOpen);
+    return (LocalRateReminders._(plugin), freezeLaunch ?? launchBrew);
   }
 
   AndroidFlutterLocalNotificationsPlugin? get _android => _plugin

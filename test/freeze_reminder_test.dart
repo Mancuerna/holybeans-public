@@ -18,8 +18,17 @@ class _Notifications extends Fake implements RateReminders, FreezeReminders {
   @override
   Future<bool> requestPermission() async => permission;
   @override
-  Future<void> reconcileFreeze(List<FreezeNotice> value) async =>
-      wanted = value;
+  Future<List<FreezeTarget>> reconcileFreeze(List<FreezeNotice> value) async {
+    wanted = value;
+    return muted;
+  }
+
+  List<FreezeTarget> muted = [];
+  int hours = 24;
+  @override
+  Future<int> freezeHours() async => hours;
+  @override
+  Future<void> setFreezeHours(int value) async => hours = value;
 }
 
 void main() {
@@ -71,7 +80,7 @@ void main() {
       ];
       expect(await scheduled(), [original.id]);
       final saved = await JournalBackup(db).exportJson();
-      await repo.freezer.freezeCoffee(
+      final portion = await repo.freezer.freezeCoffee(
         lotId: original.id,
         grams: 100,
         frozenDate: '2026-03-10',
@@ -83,6 +92,9 @@ void main() {
         frozenDate: '2026-03-10',
       );
       expect(await scheduled(), isEmpty);
+      await repo.freezer.thawCoffee(portion, 25);
+      expect(await scheduled(), isEmpty);
+      expect((await repo.coffeeLot(original.id))!.freezeReminder, isFalse);
       await JournalBackup(db).restoreJson(saved);
       expect(await scheduled(), [original.id]);
       await repo.setCoffeeArchived(c.id, archived: true);
@@ -148,6 +160,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(freezePayload(service.wanted.single.target), isNot(originalTap));
+      await repo.coffees.muteFreezeReminder(parseFreezePayload(originalTap)!);
+      expect((await repo.coffeeLot(other))!.freezeReminder, isTrue);
       open.value = originalTap;
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('freeze-grams')), findsNothing);
@@ -155,10 +169,54 @@ void main() {
         find.byKey(const ValueKey('brew-with-bean-button')),
         findsOneWidget,
       );
+      service.muted = [service.wanted.single.target];
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect((await repo.coffeeLot(other))!.freezeReminder, isFalse);
+      expect(service.wanted, isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 10));
     },
   );
+  testWidgets(
+    'notification settings show the current interval and save it without requesting permission',
+    (tester) async {
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      final service = _Notifications();
+      await tester.pumpWidget(
+        HolyBeansApp(
+          services: AppServices(database: db, reminders: service),
+          initialLocale: const Locale('en'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      final settings = find.byKey(const ValueKey('settings-notifications'));
+      await tester.tap(settings);
+      await tester.pumpAndSettle();
+      Finder chip(int hours) => find.byKey(ValueKey('freeze-hours-$hours'));
+      expect(tester.widget<ChoiceChip>(chip(24)).selected, isTrue);
+      for (final hours in [4, 8, 12, 48, 0]) {
+        await tester.ensureVisible(chip(hours));
+        await tester.tap(chip(hours));
+        await tester.pumpAndSettle();
+        expect(find.text('Could not save'), findsNothing);
+        expect(service.hours, hours);
+        expect(tester.widget<ChoiceChip>(chip(hours)).selected, isTrue);
+      }
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(settings);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(chip(0)).selected, isTrue);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 10));
+    },
+  );
+
   testWidgets('enabling asks for permission, disabling needs none', (
     tester,
   ) async {

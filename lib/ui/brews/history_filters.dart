@@ -17,6 +17,7 @@ class HistoryFilters extends ChangeNotifier {
   String? coffeeId;
   String? methodId;
   String? methodName;
+  String? grinderName;
   List<String> toolIds = const [];
   DateTimeRange? dateRange;
   double? minimumRating;
@@ -31,6 +32,7 @@ class HistoryFilters extends ChangeNotifier {
       [
         coffeeId != null,
         methodName != null,
+        grinderName != null,
         dateRange != null,
         minimumRating != null,
       ].where((active) => active).length +
@@ -46,6 +48,7 @@ class HistoryFilters extends ChangeNotifier {
     coffeeId = null;
     methodId = null;
     methodName = null;
+    grinderName = null;
     toolIds = const [];
     dateRange = null;
     minimumRating = null;
@@ -59,6 +62,7 @@ Future<void> showHistoryFilters(
   HistoryFilters filters, {
   required List<Coffee> coffees,
   required List<String> methods,
+  List<String> grinders = const [],
   List<MethodTool> tools = const [],
 }) async {
   final s = AppLocalizations.of(context);
@@ -130,14 +134,39 @@ Future<void> showHistoryFilters(
               onTap: () async {
                 final name = await showJournalSheet<String>(
                   context,
-                  (_) =>
-                      _Methods(methods: methods, selected: filters.methodName),
+                  (_) => _EquipmentChoices(
+                    names: methods,
+                    selected: filters.methodName,
+                  ),
                 );
                 if (name != null && context.mounted) {
                   filters.update(() {
                     filters.methodId = null;
                     filters.methodName = name.isEmpty ? null : name;
                   });
+                }
+              },
+            ),
+            const Divider(height: 1, indent: 50),
+            _FilterRow(
+              key: const ValueKey('history-grinder-filter'),
+              label: s.grinder,
+              icon: Icons.blender_outlined,
+              value: filters.grinderName,
+              empty: s.anyGrinder,
+              onTap: () async {
+                final name = await showJournalSheet<String>(
+                  context,
+                  (_) => _EquipmentChoices(
+                    names: grinders,
+                    selected: filters.grinderName,
+                    grinder: true,
+                  ),
+                );
+                if (name != null && context.mounted) {
+                  filters.update(
+                    () => filters.grinderName = name.isEmpty ? null : name,
+                  );
                 }
               },
             ),
@@ -285,28 +314,35 @@ class _FilterRow extends StatelessWidget {
   }
 }
 
-class _Methods extends StatefulWidget {
-  const _Methods({required this.methods, required this.selected});
-  final List<String> methods;
+class _EquipmentChoices extends StatefulWidget {
+  const _EquipmentChoices({
+    required this.names,
+    required this.selected,
+    this.grinder = false,
+  });
+  final List<String> names;
+  final bool grinder;
   final String? selected;
   @override
-  State<_Methods> createState() => _MethodsState();
+  State<_EquipmentChoices> createState() => _EquipmentChoicesState();
 }
 
-class _MethodsState extends State<_Methods> {
+class _EquipmentChoicesState extends State<_EquipmentChoices> {
   String query = '';
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     final needle = foldSuggestion(query);
-    final matches = widget.methods
+    final matches = widget.names
         .where((m) => foldSuggestion(m).contains(needle))
         .toList();
     return JournalSheet(
-      title: s.selectMethod,
+      title: widget.grinder ? s.selectGrinder : s.selectMethod,
       search: SheetSearch(
-        fieldKey: const ValueKey('history-method-search'),
-        hint: s.searchMethodHint,
+        fieldKey: widget.grinder
+            ? const ValueKey('history-grinder-search')
+            : const ValueKey('history-method-search'),
+        hint: widget.grinder ? s.searchGrinderHint : s.searchMethodHint,
         onChanged: (value) => setState(() => query = value),
       ),
       list: SliverList.builder(
@@ -320,7 +356,7 @@ class _MethodsState extends State<_Methods> {
       children: [
         if (needle.isEmpty)
           SheetChoice(
-            label: s.anyMethod,
+            label: widget.grinder ? s.anyGrinder : s.anyMethod,
             icon: Icons.all_inclusive_rounded,
             selected: widget.selected == null,
             onTap: () => Navigator.pop(context, ''),
@@ -328,7 +364,7 @@ class _MethodsState extends State<_Methods> {
         if (matches.isEmpty)
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Text(s.methodNoMatch),
+            child: Text(widget.grinder ? s.grinderNoMatch : s.methodNoMatch),
           ),
       ],
     );

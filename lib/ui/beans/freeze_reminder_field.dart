@@ -33,15 +33,14 @@ class FreezeReminderField extends StatelessWidget {
         ?.services
         .reminders;
     if (service is! FreezeReminders) return const SizedBox.shrink();
+    final message = due
+        ? s.freezeReminderDue
+        : s.freezeReminderWhen(formatRegionalDate(date, regionalLocale));
     return SwitchListTile.adaptive(
       key: const ValueKey('bag-freeze-reminder'),
       contentPadding: EdgeInsets.zero,
       title: Text(s.freezeReminderTitle),
-      subtitle: Text(
-        due
-            ? s.freezeReminderDue
-            : s.freezeReminderWhen(formatRegionalDate(date, regionalLocale)),
-      ),
+      subtitle: Text(enabled ? '$message ${s.freezeSettingsHint}' : message),
       value: enabled,
       onChanged: onChanged == null
           ? null

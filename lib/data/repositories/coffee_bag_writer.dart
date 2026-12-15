@@ -28,6 +28,31 @@ mixin _CoffeeBagWriter {
     );
   }
 
+  Future<void> muteFreezeReminder(FreezeTarget target) =>
+      database.transaction(() async {
+        final lot = await _records.coffeeLot(target.lot);
+        if (lot == null ||
+            lot.coffeeId != target.coffee ||
+            lot.freezeReminder != true) {
+          return;
+        }
+        final coffee = await _records.coffee(target.coffee);
+        final due = freezeReminderDate(
+          DateTime.tryParse(lot.roastDate ?? ''),
+          coffee?.restDays,
+          pauseDays: lot.frozenPauseDays ?? 0,
+        );
+        if (due?.millisecondsSinceEpoch != target.due) return;
+        await (database.update(
+          database.coffeeLots,
+        )..where((l) => l.id.equals(target.lot))).write(
+          CoffeeLotsCompanion(
+            freezeReminder: const Value(false),
+            updatedAtMs: Value(DateTime.now().millisecondsSinceEpoch),
+          ),
+        );
+      });
+
   Future<void> _checkCuppingReference(String key, String id) async {
     final session = await database
         .customSelect(

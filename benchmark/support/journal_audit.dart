@@ -83,6 +83,7 @@ Future<void> runJournalAudit(
         methodName: null,
         startMs: null,
         endMs: null,
+        grinderName: null,
         toolIds: <String>[],
         minimumRating: null,
       );
@@ -110,6 +111,7 @@ Future<void> runJournalAudit(
       methodName: null,
       startMs: null,
       endMs: null,
+      grinderName: null,
       toolIds: <String>[],
       minimumRating: null,
     );

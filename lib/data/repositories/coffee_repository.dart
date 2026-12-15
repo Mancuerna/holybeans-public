@@ -15,6 +15,7 @@ import 'package:holybeans/data/repositories/stock.dart' show unfrozenGrams;
 import 'package:holybeans/domain/bean_exchange.dart';
 import 'package:holybeans/domain/coffee_suggestions.dart';
 import 'package:holybeans/domain/flavor_notes.dart';
+import 'package:holybeans/domain/freeze_reminder.dart';
 import 'package:holybeans/domain/web_link.dart';
 import 'package:uuid/uuid.dart';
 

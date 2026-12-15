@@ -8,6 +8,7 @@ typedef HistoryQuery = ({
   String? coffeeId,
   String? methodId,
   String? methodName,
+  String? grinderName,
   List<String> toolIds,
   int? startMs,
   int? endMs,
@@ -43,6 +44,10 @@ List<int> selectHistory(HistoryRequest request) {
         brew.methodName != query.methodName) {
       continue;
     }
+    if (query.grinderName != null && brew.grinderName != query.grinderName) {
+      continue;
+    }
+
     if (query.startMs != null && brew.brewedAtMs < query.startMs!) continue;
     if (query.endMs != null && brew.brewedAtMs >= query.endMs!) continue;
     if (query.minimumRating != null &&
