@@ -27,6 +27,71 @@ class _Settings implements CaffeineSettings {
 }
 
 void main() {
+  testWidgets('the shaded half-life range follows the cursor and simulation', (
+    tester,
+  ) async {
+    final now = DateTime(2026, 12, 14, 12);
+    final log = CaffeineLog([
+      CaffeineDrink(
+        at: now.subtract(const Duration(hours: 6)),
+        method: 'Espresso',
+        coffee: 'A',
+        dose: 18.75,
+        percent: 100,
+        amount: const Caffeine(100, 150, 200),
+      ),
+    ], now);
+    Future<void> show(double extra) async {
+      await tester.pumpWidget(
+        localizedApp(
+          locale: const Locale('es'),
+          home: Scaffold(
+            body: CaffeineChart(CaffeineTimeline(log, 22 * 60, extraMg: extra)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show(0);
+    expect(find.text(caffeineMg(53)), findsOneWidget);
+    expect(find.text('Semivida de 2 a 8 h · 19–89 mg'), findsOneWidget);
+    final curve = find.byKey(const ValueKey('caffeine-curve'));
+    final size = tester.getSize(curve);
+    // At 18:00 (three quarters of the day), the envelope spans 2–53 mg.
+    // The 150 mg dose puts the top grid line at 160 mg.
+    Offset atSix(double mg) => Offset(
+      36 + (size.width - 42) * .75,
+      size.height - 24 - (size.height - 55) * mg / 160,
+    );
+    expect(
+      tester.renderObject<RenderBox>(curve),
+      paints..something((method, args) {
+        if (method != #drawPath) return false;
+        final path = args.first as Path;
+        return path.contains(atSix(40)) &&
+            !path.contains(atSix(60)) &&
+            !path.contains(atSix(1));
+      }),
+    );
+    final slider = find.byKey(const ValueKey('caffeine-projection'));
+    tester.widget<Slider>(slider).onChanged!(360);
+    await tester.pump();
+    expect(find.textContaining('2–53 mg'), findsOneWidget);
+    expect(
+      find.semantics.byAction(SemanticsAction.increase).evaluate().single.value,
+      contains('2–53 mg'),
+    );
+    await show(100);
+    expect(
+      find.textContaining('Con otro café · Semivida de 2 a 8 h · 119–189 mg'),
+      findsOneWidget,
+    );
+    tester.widget<Slider>(slider).onChanged!(-420);
+    await tester.pump();
+    expect(find.textContaining('Semivida'), findsNothing);
+  });
+
   testWidgets('cursor retains the projection until the scenario changes', (
     tester,
   ) async {

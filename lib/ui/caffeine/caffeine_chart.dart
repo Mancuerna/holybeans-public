@@ -10,6 +10,8 @@ import 'package:holybeans/ui/core/regional_dates.dart';
 
 const _timeAxisInsets = EdgeInsets.only(left: 36, right: 6);
 
+Color _bandColor(Color color) => color.withValues(alpha: .20);
+
 class CaffeineChart extends StatefulWidget {
   const CaffeineChart(this.timeline, {super.key});
   final CaffeineTimeline timeline;
@@ -26,9 +28,9 @@ class _CaffeineChartState extends State<CaffeineChart> {
 
   static int _stepFor(CaffeineTimeline t) {
     final high = [
-      t.at(t.start),
-      t.log.remaining + t.extraMg,
-      ...t.peaks.map(t.at),
+      t.estimatesAt(t.start).high,
+      t.estimatesAt(t.now, simulated: true).high,
+      for (final peak in t.peaks) t.estimatesAt(peak).high,
     ].reduce(math.max);
     return math.max(10, (high / 40).ceil() * 10);
   }
@@ -53,6 +55,20 @@ class _CaffeineChartState extends State<CaffeineChart> {
     final colors = theme.colorScheme;
     final time = selection ?? t.now;
     final comparing = t.extraMg > 0 && !time.isBefore(t.now);
+    String? bandLabel(DateTime at) {
+      final simulated = t.extraMg > 0 && !at.isBefore(t.now);
+      final amount = t.estimatesAt(at, simulated: simulated);
+      if (amount.high == 0) return null;
+      String endpoint(double mg) => mg < .5 ? '<1' : mg.round().toString();
+      final low = endpoint(amount.low);
+      final high = endpoint(amount.high);
+      return [
+        if (simulated) s.caffeineScenario,
+        s.caffeineHalfLifeBand,
+        if (low != high) '$low–$high mg' else caffeineMg(amount.mg),
+      ].join(' · ');
+    }
+
     String label(DateTime at) => at == t.now
         ? s.caffeineNow
         : DateUtils.isSameDay(at, t.now)
@@ -162,6 +178,7 @@ class _CaffeineChartState extends State<CaffeineChart> {
                       remainingMg(t, at),
                       if (t.extraMg > 0 && !at.isBefore(t.now))
                         '${s.caffeineScenario} ${caffeineMg(t.at(at, simulated: true))}',
+                      ?bandLabel(at),
                     ].join(' · ');
                   },
                   // Flutter animates the thumb between divisions. Snap the time
@@ -173,6 +190,28 @@ class _CaffeineChartState extends State<CaffeineChart> {
                 ),
               ),
             ),
+            if (bandLabel(time) case final band?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 18,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: _bandColor(
+                          comparing ? colors.tertiary : colors.primary,
+                        ),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(band, style: theme.textTheme.bodySmall),
+                    ),
+                  ],
+                ),
+              ),
             if (selection != null)
               Align(
                 alignment: AlignmentDirectional.centerStart,
@@ -307,7 +346,12 @@ class _CurvePainter extends CustomPainter {
       }
     }
 
-    Path curve(DateTime from, DateTime to, {bool simulation = false}) {
+    Path curve(
+      DateTime from,
+      DateTime to, {
+      bool simulation = false,
+      Color? band,
+    }) {
       final times = [
         for (
           var a = from.add(const Duration(minutes: 10));
@@ -318,48 +362,52 @@ class _CurvePainter extends CustomPainter {
         if (from.isBefore(t.now)) ...t.peaks,
         to,
       ]..sort();
-      final path = Path()
-        ..moveTo(x(from), y(t.at(from, simulated: simulation)));
-      for (final at in times.toSet()) {
-        final mg = t.at(at, simulated: simulation);
-        if (from.isBefore(t.now) && t.doseAt(at) > 0 && at != from) {
-          path.lineTo(x(at), y(mg - t.doseAt(at)));
+      final line = <Offset>[];
+      final upper = <Offset>[];
+      final lower = <Offset>[];
+      for (final at in {from, ...times}) {
+        final amount = t.estimatesAt(at, simulated: simulation);
+        final dx = x(at);
+        void point(double subtract) {
+          if (band != null) {
+            upper.add(Offset(dx, y(amount.high - subtract)));
+            lower.add(Offset(dx, y(amount.low - subtract)));
+          }
+          line.add(Offset(dx, y(amount.mg - subtract)));
         }
-        path.lineTo(x(at), y(mg));
+
+        if (from.isBefore(t.now) && t.doseAt(at) > 0 && at != from) {
+          point(t.doseAt(at));
+        }
+        point(0);
       }
-      return path;
+      if (band != null) {
+        canvas.drawPath(
+          Path()..addPolygon([...upper, ...lower.reversed], true),
+          Paint()..color = _bandColor(band),
+        );
+      }
+      return Path()..addPolygon(line, false);
     }
 
-    final history = curve(t.start, t.now);
-    final area = Path.from(history)
-      ..lineTo(x(t.now), plot.bottom)
-      ..lineTo(plot.left, plot.bottom)
-      ..close();
-    canvas.drawPath(
-      area,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            colors.primary.withValues(alpha: .22),
-            colors.primary.withValues(alpha: .02),
-          ],
-        ).createShader(plot),
+    final history = curve(t.start, t.now, band: colors.primary);
+    final forecast = curve(
+      t.now,
+      t.end,
+      band: t.extraMg > 0 ? null : colors.primary,
     );
+    final simulated = t.extraMg > 0
+        ? curve(t.now, t.end, simulation: true, band: colors.tertiary)
+        : null;
     canvas.drawPath(history, stroke(colors.primary));
-    dash(curve(t.now, t.end), stroke(colors.primary));
-    if (t.extraMg > 0) {
+    dash(forecast, stroke(colors.primary));
+    if (simulated != null) {
       canvas.drawLine(
         Offset(x(t.now), y(t.log.remaining)),
         Offset(x(t.now), y(t.log.remaining + t.extraMg)),
         stroke(colors.tertiary),
       );
-      dash(
-        curve(t.now, t.end, simulation: true),
-        stroke(colors.tertiary),
-        length: 10,
-      );
+      dash(simulated, stroke(colors.tertiary), length: 10);
     }
     final near = x(t.bedtime) - x(t.now) < 80;
     void marker(DateTime at, String label, Color color, double top) {

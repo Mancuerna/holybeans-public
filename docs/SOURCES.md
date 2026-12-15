@@ -59,7 +59,11 @@ and bean variability and carry no statistical coverage guarantee.
 - The projection sums each recorded intake over the last 48 hours times
   `0.5 ^ (elapsed hours / 4)`, assuming immediate absorption and no more
   drinks. The [EFSA overview](https://www.efsa.europa.eu/sites/default/files/corporate_publications/files/efsaexplainscaffeine150527.pdf)
-  gives a typical four-hour half-life and substantial individual variation.
+  gives a typical four-hour half-life and a range of two to eight hours
+  for healthy adults. The shaded band uses the same central doses with
+  two- and eight-hour half-lives. It illustrates the effect of elimination
+  time alone and carries no probability or personal prediction. During a
+  simulation the future band includes the extra cup.
   The projection cannot determine blood levels or a safe dose.
 
 ## Devices and resources

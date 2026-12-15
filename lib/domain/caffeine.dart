@@ -148,9 +148,16 @@ class CaffeineLog {
 
   static const window = Duration(hours: 48);
 
-  static double residual(double mg, Duration elapsed) =>
+  static double residual(
+    double mg,
+    Duration elapsed, {
+    int halfLifeHours = 4,
+  }) =>
       mg *
-      math.pow(0.5, elapsed.inMilliseconds / Duration.millisecondsPerHour / 4);
+      math.pow(
+        0.5,
+        elapsed.inMilliseconds / Duration.millisecondsPerHour / halfLifeHours,
+      );
 
   List<CaffeineDay> recent(int count) => [
     for (var i = count - 1; i >= 0; i--)
