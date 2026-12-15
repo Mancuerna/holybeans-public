@@ -58,11 +58,21 @@ void main() {
     expect(t.peaks, [peak, now]);
     expect(t.doseAt(peak), 160);
     expect(t.at(t.start), 40);
+    expect(t.estimatesAt(t.start).low, 20);
+    expect(t.estimatesAt(t.start).high, closeTo(56.57, .01));
     expect(
       t.at(peak.subtract(const Duration(milliseconds: 1))),
       closeTo(2.5, .001),
     );
     expect(t.at(peak, simulated: true), 162.5);
+    expect(t.estimatesAt(peak, simulated: true).low, 160 + 80 / 1024);
+    expect(t.estimatesAt(peak, simulated: true).high, closeTo(174.14, .01));
+    final remaining = t.estimatesAt(now);
+    expect(remaining.low, 80 + 160 / 4 + 80 / 4096);
+    expect(remaining.high, closeTo(203.14, .01));
+    final simulated = t.estimatesAt(t.bedtime, simulated: true);
+    expect(simulated.low, (remaining.low + 100) / 4);
+    expect(simulated.high, closeTo(214.35, .01));
     expect(t.at(now), 161.25);
     expect(t.at(now, simulated: true), 261.25);
     expect(t.at(t.bedtime), 80.625);

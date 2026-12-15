@@ -47,7 +47,7 @@ class CaffeineTimeline {
         final mg = drink.amount?.mg ?? 0;
         if (mg == 0 || now.difference(drink.at) >= CaffeineLog.window) continue;
         if (drink.at.isBefore(start)) {
-          _initial += CaffeineLog.residual(mg, start.difference(drink.at));
+          _initial += _decay(_dose(mg), start.difference(drink.at));
         } else {
           _doses.update(drink.at, (v) => v + mg, ifAbsent: () => mg);
         }
@@ -63,25 +63,46 @@ class CaffeineTimeline {
   late final DateTime start;
   late final DateTime end;
   late final List<DateTime> peaks;
-  double _initial = 0;
+  Caffeine _initial = Caffeine.zero;
+  late final _remaining = _historyAt(now);
   final _doses = <DateTime, double>{};
 
   double doseAt(DateTime time) => _doses[time] ?? 0;
 
-  double at(DateTime time, {bool simulated = false}) {
-    if (!time.isBefore(now)) {
-      return CaffeineLog.residual(
-        log.remaining + (simulated ? extraMg : 0),
-        time.difference(now),
-      );
-    }
-    var mg = CaffeineLog.residual(_initial, time.difference(start));
+  // Hold each dose fixed across scenarios. Only the half-life varies.
+  static Caffeine _dose(double mg) => Caffeine(mg, mg, mg);
+
+  static Caffeine _decay(Caffeine amount, Duration elapsed) => Caffeine(
+    CaffeineLog.residual(amount.low, elapsed, halfLifeHours: 2),
+    CaffeineLog.residual(amount.mg, elapsed),
+    CaffeineLog.residual(amount.high, elapsed, halfLifeHours: 8),
+  );
+
+  Caffeine _historyAt(DateTime time) {
+    var amount = _decay(_initial, time.difference(start));
     for (final peak in peaks) {
       if (peak.isAfter(time)) break;
-      mg += CaffeineLog.residual(doseAt(peak), time.difference(peak));
+      amount += _decay(_dose(doseAt(peak)), time.difference(peak));
     }
-    return mg;
+    return amount;
   }
+
+  /// Remaining mg for half-lives of 2, 4 and 8 hours, respectively.
+  Caffeine estimatesAt(DateTime time, {bool simulated = false}) {
+    if (time.isBefore(now)) return _historyAt(time);
+    final extra = simulated ? extraMg : 0;
+    return _decay(
+      Caffeine(
+        _remaining.low + extra,
+        log.remaining + extra,
+        _remaining.high + extra,
+      ),
+      time.difference(now),
+    );
+  }
+
+  double at(DateTime time, {bool simulated = false}) =>
+      estimatesAt(time, simulated: simulated).mg;
 
   double bedtimeWith(double additionalMg) => CaffeineLog.residual(
     log.remaining + additionalMg,
