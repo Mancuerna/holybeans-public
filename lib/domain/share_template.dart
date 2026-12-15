@@ -4,7 +4,7 @@ import 'package:holybeans/domain/share_markdown.dart';
 
 enum ShareTemplateStyle { espresso, filter }
 
-// A null parameter denotes a tag calculated from the brew's lot.
+// A null parameter denotes a calculated tag without a matching brew field.
 const shareTemplateTags = <String, BrewParameter?>{
   'coffee': BrewParameter.coffee,
   'roaster': BrewParameter.roaster,
@@ -45,6 +45,7 @@ const shareTemplateTags = <String, BrewParameter?>{
   'pour_details': BrewParameter.pourDetails,
   'tds': BrewParameter.tds,
   'ey': BrewParameter.ey,
+  'caffeine': null,
   'rating': BrewParameter.rating,
   'notes': BrewParameter.notes,
 };

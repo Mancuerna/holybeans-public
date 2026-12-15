@@ -2643,6 +2643,7 @@
   "shareTemplateBody": "Texto con etiquetas",
   "shareTemplateTags": "Insertar etiqueta",
   "shareTemplateCountryFlag": "Bandera del país de origen",
+  "shareTemplateCaffeine": "Cafeína estimada",
   "shareTemplateTagSearch": "Buscar etiqueta",
   "shareTemplateTagEmpty": "No hay etiquetas que coincidan.",
   "shareTemplateBasics": "Básicas",

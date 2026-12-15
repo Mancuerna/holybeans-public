@@ -107,6 +107,27 @@ void main() {
       ]);
     });
   }
+  test('caffeine uses the whole brew and the coffee blend', () {
+    Map<String, String> values(Coffee beans, Brew recipe) =>
+        shareTemplateValues(
+          strings: AppLocalizationsEn(),
+          coffee: beans,
+          brew: recipe,
+          components: [],
+        );
+
+    final blend = coffee.copyWith(
+      robustaPercent: const Value(80),
+      decafPercent: const Value(50),
+    );
+    final shared = brew.copyWith(consumedPercent: const Value(50));
+    expect(values(blend, shared)['caffeine'], '≈ 129 mg');
+    final decaf = blend.copyWith(isDecaf: true);
+    expect(values(decaf, brew)['caffeine'], '≈ 5 mg');
+    final missing = values(coffee, brew.copyWith(doseGrams: const Value(null)));
+    expect(TemplateEngine.render('<caffeine>', missing), '—');
+    expect(TemplateEngine.missingTags('<caffeine>', missing), {'caffeine'});
+  });
   test(
     'new tags round-trip in a template file without changing field choices',
     () {
@@ -114,7 +135,7 @@ void main() {
         id: 'original',
         name: 'Origin and cost',
         style: ShareTemplateStyle.filter,
-        body: '<farm> <producer> <altitude> <harvest> <roast_level> <flavor_notes> <cost>',
+        body: '<farm> <producer> <altitude> <harvest> <roast_level> <flavor_notes> <cost> <caffeine>',
       );
       final restored = decodeShareTemplate(
         encodeShareTemplate(template),
