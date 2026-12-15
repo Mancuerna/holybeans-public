@@ -50,16 +50,15 @@ class CoffeeBags extends StatelessWidget {
         : historical == 1
         ? lot.purchasePriceCents ?? coffee.paidPriceCents
         : null;
-    Future<void> edit([CoffeeLot? lot]) async {
+    Future<void> edit(CoffeeLot lot) async {
       await showDialog<void>(
         context: context,
         builder: (_) => _BagEditor(
           coffee: coffee,
           previous: lot,
           suggestedGrams: lots.firstOrNull?.initialGrams,
-          price: lot == null ? null : paid(lot),
-          editPrice:
-              lot == null || lot.separatePurchase == true || historical == 1,
+          price: paid(lot),
+          editPrice: lot.separatePurchase == true || historical == 1,
           actions: actions,
         ),
       );
@@ -70,27 +69,28 @@ class CoffeeBags extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (lots.length > 1 || lots.any((l) => l.separatePurchase == true)) ...[
+          const SizedBox(height: 16),
           Text(s.coffeeBags, style: Theme.of(context).textTheme.titleLarge),
           if (historical > 1 && coffee.paidPriceCents != null)
             Text(
-              '${s.historicalPurchase} · ${formatEuro(coffee.paidPriceCents! / 100, locale)}',
+              '${s.historicalPurchase} ${formatEuro(coffee.paidPriceCents! / 100, locale)}',
             ),
           for (final lot in lots)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(bagLabel(lot, s)),
+              title: Text(detailBagLabel(lot, s)),
               subtitle: Text(
                 [
                   if (lot.archivedAtMs != null) s.archivedStatus,
                   if (frozenByLot[lot.id] case final frozen? when frozen > 0)
-                    '${s.frozen} · ${formatGrams(frozen, locale)}',
+                    '${s.frozen} ${formatGrams(frozen, locale)}',
                   if (lot.remainingGrams case final g?)
                     formatGrams(g, locale)
                   else
                     s.unknownStock,
                   if (paid(lot) case final cents?)
                     formatEuro(cents / 100, locale),
-                ].join(' · '),
+                ].join(', '),
               ),
               onTap: active && lot.archivedAtMs == null
                   ? () => edit(lot)
@@ -203,11 +203,6 @@ class CoffeeBags extends StatelessWidget {
                   : null,
             ),
         ],
-        TextButton.icon(
-          onPressed: edit,
-          icon: const Icon(Icons.add),
-          label: Text(s.addBag),
-        ),
       ],
     );
   }

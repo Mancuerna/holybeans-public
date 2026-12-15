@@ -459,6 +459,9 @@ void main() {
       await tester.tap(find.text('Archive candidate').last);
       await tester.pumpAndSettle();
       expect(find.text('7.5 / 10'), findsOneWidget);
+      expect(find.byKey(const ValueKey('add-coffee-bag')), findsOneWidget);
+      expect(find.byKey(const ValueKey('adjust-stock')), findsNothing);
+      expect(find.byKey(const ValueKey('freeze-coffee-button')), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 10));

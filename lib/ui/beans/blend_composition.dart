@@ -69,7 +69,7 @@ class _BlendCompositionState extends State<BlendComposition> {
                     row.sourceRoastDate == null
                         ? s.blendUnknownRoast
                         : regional(row.sourceRoastDate!),
-                  ].join(' · '),
+                  ].join(', '),
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => widget.actions.navigation.showCoffeeDetailsById(

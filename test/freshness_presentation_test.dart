@@ -12,7 +12,7 @@ void main() {
   for (final locale in ['es', 'en']) {
     for (final dark in [false, true]) {
       testWidgets(
-        'roaster rest is explicit at large text: $locale, dark=$dark',
+        'roaster rest and separate forecasts at large text: $locale, dark=$dark',
         (tester) async {
           tester.view.physicalSize = const Size(320, 800);
           tester.view.devicePixelRatio = 1;
@@ -62,8 +62,8 @@ void main() {
           expect(
             find.text(
               locale == 'es'
-                  ? 'Aplicado a filtro · Espresso estimado por la app'
-                  : 'Applied to Filter · Espresso estimated by the app',
+                  ? 'Se aplica al filtro. La app estima el reposo para espresso.'
+                  : 'Applies to filter. The app estimates the rest for espresso.',
             ),
             findsOneWidget,
           );
@@ -91,7 +91,7 @@ void main() {
             );
           }
           expect(find.byType(FreshnessBar), findsNWidgets(2));
-          expect(find.text(locale == 'es' ? 'Hoy' : 'Today'), findsNWidgets(2));
+          expect(find.text(locale == 'es' ? 'Hoy' : 'Today'), findsOneWidget);
           expect(tester.takeException(), isNull);
         },
       );

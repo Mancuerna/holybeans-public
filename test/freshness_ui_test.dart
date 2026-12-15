@@ -88,10 +88,7 @@ void main() {
     await tester.ensureVisible(section);
     await tester.pumpAndSettle();
     expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('freshness-filter')),
-        matching: find.text('Good'),
-      ),
+      find.bySemanticsLabel('Filter, Good, 4 days left in good condition'),
       findsOneWidget,
     );
     expect(

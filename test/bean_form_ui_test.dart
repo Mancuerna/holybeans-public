@@ -337,16 +337,16 @@ void main() {
 
       await tester.tap(find.text('Integral bean').last);
       await tester.pumpAndSettle();
-      expect(find.text('Remaining'), findsOneWidget);
+      expect(find.text('Available'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(BottomSheet),
-          matching: find.text('500 / 500 g'),
+          matching: find.text('500 of 500 g'),
         ),
         findsOneWidget,
       );
-      expect(find.text('Paid price'), findsOneWidget);
-      expect(find.text('€12.50'), findsOneWidget);
+      expect(find.text('Purchase'), findsOneWidget);
+      expect(find.text('€12.50 for 500 g (€25.00/kg)'), findsOneWidget);
       expect(find.text('Purchased quantity (g)'), findsNothing);
       expect(find.text('Paid price (€)'), findsNothing);
 
@@ -453,7 +453,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(BottomSheet),
-          matching: find.text('12.8 / 30.8 g'),
+          matching: find.text('12.8 of 30.8 g'),
         ),
         findsOneWidget,
       );
@@ -497,11 +497,11 @@ void main() {
     await tapBottomDestination(tester, 1);
     await tester.tap(find.text('Two lots').last);
     await tester.pumpAndSettle();
-    expect(find.text('Remaining'), findsOneWidget);
+    expect(find.text('Available'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(BottomSheet),
-        matching: find.text('350 / 350 g'),
+        matching: find.text('350 of 350 g'),
       ),
       findsOneWidget,
     );

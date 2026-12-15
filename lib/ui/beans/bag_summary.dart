@@ -10,10 +10,11 @@ import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/photo_widgets.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Stock, roast, rating and price tiles.
-({List<StatItem> bag, List<StatItem> other}) coffeeDetailStats(
+/// Keep per-bag prices separate from a single purchase total.
+({List<StatItem> bag, List<StatItem> other, String? price}) coffeeDetailStats(
   AppLocalizations s,
   Coffee coffee,
   CoffeeStock stock, {
@@ -34,13 +35,33 @@ import 'package:url_launcher/url_launcher.dart';
   ]..sort();
   final deviceLocale = regionalLocale;
   final level = coffee.roastLevel;
+  late final dateFormat = DateFormat.yMMMd(deviceLocale.toString());
   String remainingWeight(double gramsLeft) => initial == null
       ? grams(gramsLeft)
-      : "${formatDecimal(gramsLeft, pattern: '0.#', locale: regionalLocale.toString())} / ${grams(initial)}";
+      : s.coffeeStockOf(
+          formatDecimal(
+            gramsLeft,
+            pattern: '0.#',
+            locale: regionalLocale.toString(),
+          ),
+          grams(initial),
+        );
+  final paid = coffee.paidPriceCents;
+  final price = paid == null || separatePurchases
+      ? null
+      : formatEuro(paid / 100, regionalLocale.toString());
+  final roast = level == null ? null : roastLevelLabel(s, level);
   return (
+    price: price != null && initial != null && pricePerKg != null
+        ? s.coffeePurchasePrice(
+            price,
+            grams(initial),
+            formatEuro(pricePerKg, regionalLocale.toString()),
+          )
+        : price,
     bag: [
       if (stock.lots.isNotEmpty)
-        StatItem(s.remaining, switch (stock.remainingGrams) {
+        StatItem(s.availableFresh, switch (stock.remainingGrams) {
           final remaining? => remainingWeight(remaining),
           null => s.unknownStock,
         }),
@@ -48,11 +69,12 @@ import 'package:url_launcher/url_launcher.dart';
         StatItem(s.frozen, grams(stock.frozenGrams), frozen: true),
       for (final roastDate in roastDates)
         StatItem(
-          [
-            beanDetailLabel(s.roastDate),
-            if (level != null) roastLevelLabel(s, level),
-          ].join(' · '),
-          formatRegionalDate(roastDate, deviceLocale),
+          roast == null
+              ? beanDetailLabel(s.roastDate)
+              : s.coffeeRoast(
+                  s.localeName == 'es' ? roast.toLowerCase() : roast,
+                ),
+          dateFormat.format(roastDate),
           caption: switch (daysSinceRoast(roastDate, DateTime.now())) {
             final days? => s.roastedDaysAgo(days),
             null => null,
@@ -72,16 +94,6 @@ import 'package:url_launcher/url_launcher.dart';
         StatItem(
           s.rating,
           '${formatDecimal(rating, pattern: '0.#', locale: regionalLocale.toString())} / 10',
-        ),
-      if (coffee.paidPriceCents case final cents? when !separatePurchases)
-        StatItem(
-          beanDetailLabel(s.paidPrice),
-          formatEuro(cents / 100, regionalLocale.toString()),
-        ),
-      if (pricePerKg != null && !separatePurchases)
-        StatItem(
-          s.pricePerKg,
-          '${formatEuro(pricePerKg, regionalLocale.toString())}/kg',
         ),
     ],
   );
@@ -118,31 +130,12 @@ class BagSummary extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             StatGrid(items: items, maxColumns: beside ? 1 : 3, grouped: true),
-            if (coffee.isDecaf || coffee.shopUrl != null) ...[
-              Wrap(
-                spacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (coffee.isDecaf)
-                    Chip(
-                      key: const ValueKey('coffee-decaf-chip'),
-                      avatar: const Icon(Icons.bedtime_outlined, size: 18),
-                      label: Text(s.decaf),
-                    ),
-                  if (coffee.shopUrl case final url?)
-                    TextButton.icon(
-                      key: const ValueKey('coffee-shop-link'),
-                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                      onPressed: () => launchUrl(
-                        Uri.parse(url),
-                        mode: LaunchMode.externalApplication,
-                      ),
-                      icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                      label: Text(s.openShop),
-                    ),
-                ],
+            if (coffee.isDecaf)
+              Text(
+                s.decaf,
+                key: const ValueKey('coffee-decaf-chip'),
+                style: Theme.of(context).textTheme.labelLarge,
               ),
-            ],
           ],
         );
         if (files.isEmpty || store == null) return facts;
@@ -155,12 +148,68 @@ class BagSummary extends StatelessWidget {
         if (!beside) return Column(children: [gallery, facts]);
         return Row(
           children: [
-            Expanded(child: gallery),
-            const SizedBox(width: 16),
+            SizedBox(width: box.maxWidth * 0.39, child: gallery),
+            const SizedBox(width: 20),
             Expanded(child: facts),
           ],
         );
       },
     ),
   );
+}
+
+/// A link can be saved even if the price is unknown or recorded per bag.
+class CoffeePurchase extends StatelessWidget {
+  const CoffeePurchase({super.key, required this.price, required this.shopUrl});
+  final String? price;
+  final String? shopUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    if (price == null && shopUrl == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  s.coffeePurchase,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (shopUrl case final url?)
+                  TextButton.icon(
+                    key: const ValueKey('coffee-shop-link'),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      foregroundColor: theme.colorScheme.primary,
+                    ),
+                    onPressed: () => launchUrl(
+                      Uri.parse(url),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                    label: Text(s.openShop),
+                  ),
+              ],
+            ),
+          ),
+          if (price case final text?) ...[
+            if (shopUrl == null) const SizedBox(height: 8),
+            Text(text, style: theme.textTheme.bodyLarge),
+          ],
+        ],
+      ),
+    );
+  }
 }
