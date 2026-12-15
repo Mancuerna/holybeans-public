@@ -2,6 +2,7 @@ enum EquipmentDeletionBlocker {
   brews,
   tools,
   machine,
+  maintenance,
   recipient,
   cupping,
   methods,

@@ -1,4 +1,66 @@
 {
+  "equipmentUsedByMaintenance": "Tiene recordatorios de mantenimiento. Para gestionarlos, selecciona Espresso como tipo de método.",
+  "maintenanceTitle": "Mantenimiento",
+  "maintenanceIntro": "Crea un recordatorio para el retrolavado, la descalcificación o cualquier otra tarea.",
+  "maintenanceAdd": "Añadir recordatorio",
+  "maintenanceEdit": "Editar recordatorio",
+  "maintenanceName": "Nombre de la tarea",
+  "maintenanceExample": "Retrolavado",
+  "maintenanceFrequency": "Elige uno o ambos intervalos. Te avisaremos al alcanzar el primer límite.",
+  "maintenanceBrews": "Intervalo en preparaciones",
+  "maintenanceDays": "Intervalo en días",
+  "maintenanceBrewLead": "Preparaciones de antelación",
+  "maintenanceDayLead": "Días de antelación",
+  "maintenanceInvalid": "Indica un nombre y al menos un intervalo mayor que cero. La antelación debe ser menor que el intervalo.",
+  "maintenanceStart": "Empezar a contar",
+  "maintenanceNow": "Desde ahora",
+  "maintenanceSince": "Desde una fecha",
+  "maintenanceAll": "Todo el historial de preparaciones",
+  "maintenanceEnabled": "Recordatorio activo",
+  "maintenanceOff": "En pausa",
+  "maintenanceDone": "Marcar como hecho",
+  "maintenanceLast": "Último mantenimiento",
+  "maintenanceDue": "Mantenimiento pendiente",
+  "maintenanceDelete": "¿Eliminar este recordatorio y su historial de mantenimiento?",
+  "maintenanceDeleteEvent": "¿Eliminar este registro y recalcular el progreso?",
+  "maintenanceUsage": "{count}/{limit} preparaciones",
+  "@maintenanceUsage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "maintenanceTime": "{count}/{limit} días",
+  "@maintenanceTime": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "maintenanceBrewsLeft": "{count, plural, =1{Queda 1 preparación} other{Quedan {count} preparaciones}}",
+  "@maintenanceBrewsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "maintenanceDaysLeft": "{count, plural, =1{Queda 1 día} other{Quedan {count} días}}",
+  "@maintenanceDaysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "caffeineBed": "Al acostarme",
   "caffeineBedtime": "Hora de acostarme",
   "caffeineTomorrow": "Mañana",

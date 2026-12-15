@@ -1,4 +1,66 @@
 {
+  "equipmentUsedByMaintenance": "It has maintenance reminders. To manage them, set the method to Espresso.",
+  "maintenanceTitle": "Maintenance",
+  "maintenanceIntro": "Set a reminder for backflushing, descaling or any other task.",
+  "maintenanceAdd": "Add reminder",
+  "maintenanceEdit": "Edit reminder",
+  "maintenanceName": "Task name",
+  "maintenanceExample": "Backflush",
+  "maintenanceFrequency": "Choose one or both intervals. The first limit reached triggers the reminder.",
+  "maintenanceBrews": "Interval in brews",
+  "maintenanceDays": "Interval in days",
+  "maintenanceBrewLead": "Brews in advance",
+  "maintenanceDayLead": "Days in advance",
+  "maintenanceInvalid": "Enter a name and at least one positive interval. Advance warnings must be smaller than their intervals.",
+  "maintenanceStart": "Start counting",
+  "maintenanceNow": "From now",
+  "maintenanceSince": "From a date",
+  "maintenanceAll": "All brew history",
+  "maintenanceEnabled": "Reminder enabled",
+  "maintenanceOff": "Paused",
+  "maintenanceDone": "Mark as done",
+  "maintenanceLast": "Last maintenance",
+  "maintenanceDue": "Maintenance due",
+  "maintenanceDelete": "Delete this reminder and its maintenance history?",
+  "maintenanceDeleteEvent": "Delete this entry and recalculate progress?",
+  "maintenanceUsage": "{count}/{limit} brews",
+  "@maintenanceUsage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "maintenanceTime": "{count}/{limit} days",
+  "@maintenanceTime": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "maintenanceBrewsLeft": "{count, plural, =1{1 brew left} other{{count} brews left}}",
+  "@maintenanceBrewsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "maintenanceDaysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
+  "@maintenanceDaysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "caffeineBed": "At bedtime",
   "caffeineBedtime": "Bedtime",
   "caffeineTomorrow": "Tomorrow",
