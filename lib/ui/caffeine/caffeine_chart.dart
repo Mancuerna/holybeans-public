@@ -22,11 +22,22 @@ class _CaffeineChartState extends State<CaffeineChart> {
   DateTime? selection;
   bool _pointerDown = false;
   bool _stepping = false;
+  late int _axisStep = _stepFor(widget.timeline);
+
+  static int _stepFor(CaffeineTimeline t) {
+    final high = [
+      t.at(t.start),
+      t.log.remaining + t.extraMg,
+      ...t.peaks.map(t.at),
+    ].reduce(math.max);
+    return math.max(10, (high / 40).ceil() * 10);
+  }
 
   @override
   void didUpdateWidget(CaffeineChart oldWidget) {
     super.didUpdateWidget(oldWidget);
     final model = widget.timeline;
+    if (model != oldWidget.timeline) _axisStep = _stepFor(model);
     if (model.extraMg != oldWidget.timeline.extraMg ||
         model.bedtime != oldWidget.timeline.bedtime ||
         !DateUtils.isSameDay(model.now, oldWidget.timeline.now)) {
@@ -47,9 +58,11 @@ class _CaffeineChartState extends State<CaffeineChart> {
         : DateUtils.isSameDay(at, t.now)
         ? formatRegionalTime(at, regionalLocale)
         : formatRegionalDateTime(at, regionalLocale);
-    void select(DateTime at) => setState(() {
-      selection = at == t.now ? null : at;
-    });
+    void select(DateTime at) {
+      final next = at == t.now ? null : at;
+      if (next != selection) setState(() => selection = next);
+    }
+
     final min = t.start.difference(t.now).inMinutes.toDouble();
     final max = t.end.difference(t.now).inMinutes.toDouble();
     final value = time.difference(t.now).inMinutes.toDouble().clamp(min, max);
@@ -98,7 +111,9 @@ class _CaffeineChartState extends State<CaffeineChart> {
                 builder: (context, constraints) {
                   final painter = _CurvePainter(
                     t,
-                    time,
+                    _axisStep,
+                    regionalLocale,
+                    MediaQuery.alwaysUse24HourFormatOf(context),
                     colors,
                     s.caffeineNow,
                     s.caffeineBed,
@@ -115,7 +130,13 @@ class _CaffeineChartState extends State<CaffeineChart> {
                     onTapUp: (event) => scrub(event.localPosition),
                     onHorizontalDragUpdate: (event) =>
                         scrub(event.localPosition),
-                    child: CustomPaint(painter: painter),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        RepaintBoundary(child: CustomPaint(painter: painter)),
+                        CustomPaint(painter: _CursorPainter(painter, time)),
+                      ],
+                    ),
                   );
                 },
               ),
@@ -173,14 +194,18 @@ class _CaffeineChartState extends State<CaffeineChart> {
 class _CurvePainter extends CustomPainter {
   _CurvePainter(
     this.t,
-    this.cursor,
+    this.step,
+    this.locale,
+    this.use24HourFormat,
     this.colors,
     this.nowLabel,
     this.bedLabel,
     this.style,
   );
   final CaffeineTimeline t;
-  final DateTime cursor;
+  final int step;
+  final Locale locale;
+  final bool use24HourFormat;
   final ColorScheme colors;
   final String nowLabel;
   final String bedLabel;
@@ -217,12 +242,6 @@ class _CurvePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final plot = _plot(size);
-    final high = [
-      t.at(t.start),
-      t.log.remaining + t.extraMg,
-      ...t.peaks.map(t.at),
-    ].reduce(math.max);
-    final step = math.max(10, (high / 40).ceil() * 10);
     double x(DateTime at) =>
         plot.left + at.difference(t.start).inMilliseconds / _span * plot.width;
     double y(double mg) => plot.bottom - plot.height * mg / (4 * step);
@@ -273,7 +292,7 @@ class _CurvePainter extends CustomPainter {
     for (var hour = 0; hour <= hours + 1; hour += tick) {
       final at = first.add(Duration(hours: hour));
       if (at.isBefore(t.start) || at.isAfter(t.end)) continue;
-      text(formatRegionalTime(at, regionalLocale), x(at), plot.bottom + 5);
+      text(formatRegionalTime(at, locale), x(at), plot.bottom + 5);
     }
     Paint stroke(Color color) => Paint()
       ..style = PaintingStyle.stroke
@@ -355,6 +374,13 @@ class _CurvePainter extends CustomPainter {
 
     marker(t.now, nowLabel, colors.primary, 0);
     marker(t.bedtime, bedLabel, colors.onSurface, near ? 14 : 0);
+  }
+
+  void paintCursor(Canvas canvas, Size size, DateTime cursor) {
+    final plot = _plot(size);
+    double x(DateTime at) =>
+        plot.left + at.difference(t.start).inMilliseconds / _span * plot.width;
+    double y(double mg) => plot.bottom - plot.height * mg / (4 * step);
     if (cursor != t.now && cursor != t.bedtime) {
       canvas.drawLine(
         Offset(x(cursor), plot.top),
@@ -385,9 +411,24 @@ class _CurvePainter extends CustomPainter {
   @override
   bool shouldRepaint(_CurvePainter old) =>
       t != old.t ||
-      cursor != old.cursor ||
+      locale != old.locale ||
+      use24HourFormat != old.use24HourFormat ||
       colors != old.colors ||
       style != old.style ||
       nowLabel != old.nowLabel ||
       bedLabel != old.bedLabel;
+}
+
+class _CursorPainter extends CustomPainter {
+  _CursorPainter(this.curve, this.cursor);
+  final _CurvePainter curve;
+  final DateTime cursor;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      curve.paintCursor(canvas, size, cursor);
+
+  @override
+  bool shouldRepaint(_CursorPainter old) =>
+      cursor != old.cursor || curve.shouldRepaint(old.curve);
 }

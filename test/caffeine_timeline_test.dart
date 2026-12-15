@@ -43,6 +43,16 @@ void main() {
       cup(8, dose: null),
       cup(-1),
     ], now);
+    expect(log.historyCurrentAt(now.add(const Duration(minutes: 59))), isTrue);
+    expect(log.historyCurrentAt(now.add(const Duration(hours: 1))), isFalse);
+    expect(
+      log.historyCurrentAt(now.subtract(const Duration(minutes: 1))),
+      isFalse,
+    );
+    expect(
+      CaffeineLog([], now).historyCurrentAt(DateTime(2026, 12, 15)),
+      isFalse,
+    );
     final t = CaffeineTimeline(log, 0, extraMg: 100);
     final peak = now.subtract(const Duration(hours: 4));
     expect(t.peaks, [peak, now]);
