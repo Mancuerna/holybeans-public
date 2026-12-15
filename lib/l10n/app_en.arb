@@ -237,7 +237,6 @@
   "coffeePurchasePrice": "{price} for {weight} ({unitPrice}/kg)",
   "coffeeStockOf": "{remaining} of {total}",
   "coffeeRoast": "{level} roast",
-  "coffeeNotesList": "{notes} and {last}",
   "coffeeFreshGood": "{days, plural, =1{Today is the last day the coffee is expected to be in good condition.} other{The coffee should stay in good condition for about {days} more days.}}",
   "coffeeAgeByRoast": "{days, plural, =1{Estimated age of one day based on roast level.} other{Estimated age of {days} days based on roast level.}}",
   "brewWithBean": "Brew with this bean",

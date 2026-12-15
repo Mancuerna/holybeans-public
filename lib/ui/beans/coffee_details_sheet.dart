@@ -5,7 +5,6 @@ import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/freezer_repository.dart';
 import 'package:holybeans/data/repositories/stock.dart';
 import 'package:holybeans/domain/altitude.dart';
-import 'package:holybeans/domain/flavor_descriptors.dart';
 import 'package:holybeans/domain/frozen_brew.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/bag_summary.dart';
@@ -17,7 +16,6 @@ import 'package:holybeans/ui/beans/live_freshness_section.dart';
 import 'package:holybeans/ui/beans/stock_adjustment_section.dart';
 import 'package:holybeans/ui/brews/brew_card.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
-import 'package:holybeans/ui/core/flavor_note_labels.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/page_layout.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
@@ -147,7 +145,6 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
               .join(' / ');
           final notes = coffee.notes?.trim() ?? '';
           final s = AppLocalizations.of(context);
-          final flavor = _flavorDescription(s, coffee.flavorProfile);
           final stats = coffeeDetailStats(
             s,
             coffee,
@@ -233,13 +230,11 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
                         frozenAge: stock.frozenOnlyAge,
                         portions: portionSnapshot.data ?? const [],
                       ),
-                      if (flavor.isNotEmpty) ...[
+                      if (coffee.flavorProfile case final flavor?
+                          when flavor.trim().isNotEmpty) ...[
                         const SizedBox(height: 18),
                         SectionTitle(s.flavorProfile),
-                        Text(
-                          flavor,
-                          style: Theme.of(context).textTheme.bodyLarge,
-                        ),
+                        FlavorNotes(profile: flavor),
                       ],
                       _OriginRows(components: components),
                       CoffeePurchase(
@@ -552,22 +547,6 @@ String _originLabel(CoffeeComponent component) {
   );
   if (altitude == null) return location;
   return location.isEmpty ? altitude : '$location ($altitude)';
-}
-
-String _flavorDescription(AppLocalizations s, String? profile) {
-  final notes = splitFlavorNotes(profile ?? '')
-      .map((note) => flavorNoteLabel(note, s))
-      .where((label) => label.isNotEmpty)
-      .toList();
-  if (notes.isEmpty) return '';
-  final text = notes.length == 1
-      ? notes.single
-      : s.coffeeNotesList(notes.take(notes.length - 1).join(', '), notes.last);
-  final title = text.replaceFirst(
-    text.characters.first,
-    text.characters.first.toUpperCase(),
-  );
-  return RegExp(r'[.!?]$').hasMatch(title) ? title : '$title.';
 }
 
 /// The location is already in the header. Repeat it only to identify multiple origins.

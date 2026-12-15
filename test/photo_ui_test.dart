@@ -8,6 +8,7 @@ import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/main.dart';
 import 'package:holybeans/ui/beans/coffee_form.dart';
 import 'package:holybeans/ui/core/app_services.dart';
+import 'package:holybeans/ui/core/flavor_note_chip.dart';
 import 'package:holybeans/ui/core/photo_widgets.dart';
 
 import 'helpers/test_database.dart';
@@ -34,6 +35,7 @@ void main() {
       name: 'Pictured bean',
       initialGrams: 125,
       roaster: 'Test roaster',
+      flavorProfile: 'mango, blueberry, honey, chocolate, strawberry',
     );
     final name = (await tester.runAsync(
       () => photos.add(Uint8List.fromList(List.filled(64, 7))),
@@ -62,6 +64,13 @@ void main() {
     expect(
       tester.getRect(photo).bottom,
       lessThan(tester.getRect(find.byKey(const ValueKey('adjust-stock'))).top),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(FlavorNoteChip),
+      ),
+      findsNWidgets(5),
     );
     await tester.tap(find.byTooltip('Edit bean'));
     await tester.pumpAndSettle();
