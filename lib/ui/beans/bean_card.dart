@@ -27,6 +27,7 @@ class BeanCard extends StatelessWidget {
   const BeanCard({
     super.key,
     required this.coffee,
+    required this.stock,
     required this.data,
     required this.actions,
     this.compact = true,
@@ -34,6 +35,7 @@ class BeanCard extends StatelessWidget {
   });
 
   final Coffee coffee;
+  final CoffeeStock stock;
   final JournalData data;
   final JournalActions actions;
   final VoidCallback onSelect;
@@ -42,39 +44,26 @@ class BeanCard extends StatelessWidget {
   // A new coffee settles like a bag on the scale: its stock runs up to
   // what it weighs.
   @override
-  Widget build(BuildContext context) => SettleIn(
+  Widget build(BuildContext context) => SettleIn.card(
     id: coffee.id,
     createdAtMs: coffee.createdAtMs,
-    builder: (context, reveal, fill) {
-      final facts = _BeanFacts(coffee, data, actions.read.portions);
-      return SettleIn.open(
-        reveal,
-        _BeanTile(
-          facts: facts,
-          data: data,
-          actions: actions,
-          compact: compact,
-          fill: fill,
-          onSelect: onSelect,
-        ),
-      );
-    },
+    builder: (context, fill) => _BeanTile(
+      facts: _BeanFacts(coffee, data, stock),
+      data: data,
+      actions: actions,
+      compact: compact,
+      fill: fill,
+      onSelect: onSelect,
+    ),
   );
 }
 
 /// What the cards say about a coffee: its origins, active bags, freezer
 /// and brews.
 class _BeanFacts {
-  _BeanFacts(this.coffee, JournalData data, List<FrozenPortion> portions)
+  _BeanFacts(this.coffee, JournalData data, this.stock)
     : components = data.componentsOf(coffee.id),
-      stock = CoffeeStock(
-        lots: data.activeLotsOf(coffee.id),
-        portions: portions,
-        adjustments: data.adjustments,
-      ),
-      hasPurchases = data.lots.any(
-        (lot) => lot.coffeeId == coffee.id && lot.separatePurchase == true,
-      ),
+      hasPurchases = data.hasPurchases(coffee.id),
       brewCount = data.brewCount(coffee.id);
 
   final Coffee coffee;
@@ -144,7 +133,7 @@ class _BeanTile extends StatelessWidget {
   final VoidCallback onSelect;
 
   /// How far the stock has run up while the card settles.
-  final double fill;
+  final Animation<double> fill;
 
   @override
   Widget build(BuildContext context) {
@@ -370,7 +359,7 @@ class _BeanFactsPanel extends StatelessWidget {
   final FreshnessToday? freshness;
 
   /// How far the stock has run up while the card settles.
-  final double fill;
+  final Animation<double> fill;
 
   Widget? _weight(BuildContext context, String? frozen) {
     final stock = facts.stock;
@@ -544,13 +533,16 @@ class _BeanFactsPanel extends StatelessWidget {
         if (stockLevel != null) ...[
           const SizedBox(height: 5),
           ExcludeSemantics(
-            child: LinearProgressIndicator(
-              key: ValueKey('bean-stock-${coffee.id}'),
-              value: stockLevel * fill,
-              borderRadius: BorderRadius.circular(4),
-              minHeight: 3,
-              color: colors.onSurfaceVariant,
-              backgroundColor: colors.outlineVariant,
+            child: AnimatedBuilder(
+              animation: fill,
+              builder: (context, _) => LinearProgressIndicator(
+                key: ValueKey('bean-stock-${coffee.id}'),
+                value: stockLevel * fill.value,
+                borderRadius: BorderRadius.circular(4),
+                minHeight: 3,
+                color: colors.onSurfaceVariant,
+                backgroundColor: colors.outlineVariant,
+              ),
             ),
           ),
         ],
@@ -617,7 +609,7 @@ class _Stock extends StatelessWidget {
   });
   final double remaining;
   final double? initial;
-  final double fill;
+  final Animation<double> fill;
 
   @override
   Widget build(BuildContext context) {
@@ -644,14 +636,18 @@ class _Stock extends StatelessWidget {
     return Semantics(
       label: '${AppLocalizations.of(context).remaining}: $grams',
       excludeSemantics: true,
-      child: fill >= 1
-          ? value(remaining)
-          : Stack(
-              children: [
-                Opacity(opacity: 0, child: value(remaining)),
-                value(settledShare(remaining, fill)),
-              ],
-            ),
+      child: AnimatedBuilder(
+        animation: fill,
+        child: value(remaining),
+        builder: (context, child) => fill.value >= 1
+            ? child!
+            : Stack(
+                children: [
+                  Opacity(opacity: 0, child: child),
+                  value(settledShare(remaining, fill.value)),
+                ],
+              ),
+      ),
     );
   }
 }

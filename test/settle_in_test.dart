@@ -17,6 +17,32 @@ void main() {
   String shown(WidgetTester tester) =>
       tester.widget<Text>(find.byType(Text, skipOffstage: false)).data!;
 
+  testWidgets('a settling card builds its static content once', (tester) async {
+    var builds = 0;
+    await tester.pumpWidget(
+      SettleIn.card(
+        id: 'coffee',
+        createdAtMs: DateTime.now().millisecondsSinceEpoch,
+        builder: (context, fill) {
+          builds++;
+          return AnimatedBuilder(
+            animation: fill,
+            builder: (_, _) => Text(
+              fill.value.toStringAsFixed(2),
+              textDirection: TextDirection.ltr,
+            ),
+          );
+        },
+      ),
+    );
+    expect(shown(tester), '0.00');
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(double.parse(shown(tester)), inExclusiveRange(0, 1));
+    await tester.pumpAndSettle();
+    expect(shown(tester), '1.00');
+    expect(builds, 1);
+  });
+
   testWidgets('a brew just saved opens and runs up to its figures', (
     tester,
   ) async {

@@ -573,6 +573,7 @@ class _BeansTabState extends State<BeansTab> {
       ),
       child: BeanCard(
         coffee: coffee,
+        stock: _aggregates.stockOf(coffee.id),
         data: widget.data,
         actions: actions,
         compact: compact,

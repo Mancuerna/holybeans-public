@@ -156,9 +156,7 @@ class BrewCard extends StatelessWidget {
 
   Widget _card(BuildContext context, double fill) {
     final s = AppLocalizations.of(context);
-    final coffee = data.coffees
-        .where((row) => row.id == brew.coffeeId)
-        .firstOrNull;
+    final coffee = data.coffeeById(brew.coffeeId);
     final deviceLocale = regionalLocale;
     final brewTimestamp = showDate
         ? formatBrewTimestamp(brew, deviceLocale)

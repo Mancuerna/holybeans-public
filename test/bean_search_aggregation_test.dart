@@ -127,6 +127,20 @@ void main() {
           .map((card) => card.coffee.name)
           .toList();
       expect(find.text('No matches in Available.'), findsOneWidget);
+      search.text = 'fixture';
+      await tester.pumpAndSettle();
+      final stock = tester.widget<BeanCard>(find.byType(BeanCard).first).stock;
+      for (var i = 0; i < 20; i++) {
+        search.text = i.isEven ? 'fixt' : 'fixture';
+        await tester.pump();
+        expect(names(), hasLength(3));
+        expect(
+          tester.widget<BeanCard>(find.byType(BeanCard).first).stock,
+          same(stock),
+        );
+      }
+      expect(data.countedLots.reads, 0);
+      expect(data.countedComponents.reads, 0);
       for (final prefix in ['etio', 'ethi', 'Etiopía']) {
         search.text = prefix;
         await tester.pumpAndSettle();
@@ -162,6 +176,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(names(), ['Fixture 0']);
       expect(find.text('Frozen (1)'), findsOneWidget);
+      expect(
+        tester.widget<BeanCard>(find.byType(BeanCard)).stock.frozenGrams,
+        50,
+      );
       await repository.createCoffee(
         name: 'New fixture',
         roaster: 'New roaster',
