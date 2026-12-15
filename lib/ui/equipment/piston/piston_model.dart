@@ -1,11 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/repositories/piston_repository.dart';
+import 'package:holybeans/data/services/meticulous_http.dart';
 import 'package:holybeans/data/services/piston_history_client.dart';
 import 'package:holybeans/domain/meticulous/piston_analysis.dart';
 
 class PistonModel extends ChangeNotifier {
-  PistonModel(this.repository, this.methodId, this.address);
+  PistonModel(this.repository, this.methodId, this.address, {this.onPair});
+  final PairMeticulous? onPair;
+  PairingFailure? pairingFailure;
   final PistonRepository repository;
   final String methodId;
   final String address;
@@ -39,11 +42,12 @@ class PistonModel extends ChangeNotifier {
     if (busy || _disposed) return;
     busy = true;
     failed = false;
+    pairingFailure = null;
     processed = 0;
     _cancelled = false;
     _notify();
     try {
-      _source = connectPistonHistory(address);
+      _source = connectPistonHistory(address, onPair: onPair);
       await repository.sync(
         methodId,
         _source!,
@@ -53,6 +57,8 @@ class PistonModel extends ChangeNotifier {
           _notify();
         },
       );
+    } on PairingFailure catch (failure) {
+      if (!_cancelled && !_disposed) pairingFailure = failure;
     } on Object catch (error, stack) {
       if (!_cancelled && !_disposed) {
         reportError(error, stack);

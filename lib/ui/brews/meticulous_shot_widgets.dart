@@ -3,6 +3,7 @@ import 'package:holybeans/data/services/meticulous_client.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/extraction_chart.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
+import 'package:holybeans/ui/equipment/meticulous_pairing.dart';
 import 'package:intl/intl.dart';
 
 /// Lets the user pick one of the latest shots of the Meticulous at
@@ -50,13 +51,20 @@ class _ShotPickerState extends State<_ShotPicker> {
       error = null;
     });
     try {
-      source = connectMeticulous(widget.address);
+      source = connectMeticulous(
+        widget.address,
+        onPair: meticulousPairingPrompt(context),
+      );
       final recent = await source.recentShots(limit: limit, withCurves: true);
       if (mounted) setState(() => shots = recent);
     } on FormatException {
       if (!mounted) return;
       final s = AppLocalizations.of(context);
       setState(() => error = s.meticulousInvalidAddress);
+    } on PairingFailure catch (failure) {
+      if (!mounted) return;
+      final s = AppLocalizations.of(context);
+      setState(() => error = pairingMessage(s, failure));
     } on MeticulousException catch (failure) {
       if (!mounted) return;
       final s = AppLocalizations.of(context);

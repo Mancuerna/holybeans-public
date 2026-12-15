@@ -24,7 +24,7 @@ void main() {
         final method = await repo.createMethod(name: 'Meticulous');
         final original = connectPistonHistory;
         final source = FakePistonSource(pistonFixture());
-        connectPistonHistory = (_) => source;
+        connectPistonHistory = (_, {onPair}) => source;
         addTearDown(() async {
           connectPistonHistory = original;
           await db.close();
@@ -79,7 +79,8 @@ void main() {
         );
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
-        connectPistonHistory = (_) => FakePistonSource([], offline: true);
+        connectPistonHistory = (_, {onPair}) =>
+            FakePistonSource([], offline: true);
         await tester.pumpWidget(
           localizedApp(
             locale: Locale(language),

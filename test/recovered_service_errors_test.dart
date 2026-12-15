@@ -34,7 +34,7 @@ void main() {
       () => recordErrors(() async {
         final source = FakePistonSource([]);
         final original = connectPistonHistory;
-        connectPistonHistory = (_) => source;
+        connectPistonHistory = (_, {onPair}) => source;
         addTearDown(() => connectPistonHistory = original);
         final model = PistonModel(_PistonRepository(failure), 'method', 'test')
           ..data = const PistonSnapshot(serial: 'machine');

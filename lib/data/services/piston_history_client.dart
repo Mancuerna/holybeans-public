@@ -1,9 +1,7 @@
-import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:holybeans/data/services/meticulous_client.dart';
+import 'package:holybeans/data/services/meticulous_http.dart';
 import 'package:holybeans/domain/meticulous/piston_analysis.dart';
 
 typedef PistonShotIndex = ({String id, int timeMs});
@@ -15,65 +13,30 @@ abstract interface class PistonHistorySource {
   void close();
 }
 
-PistonHistorySource Function(String address) connectPistonHistory =
-    PistonHistoryClient.new;
+PistonHistorySource Function(String address, {PairMeticulous? onPair})
+connectPistonHistory = PistonHistoryClient.new;
 
-// Only the read-only GET /machine and GET /history handlers documented in
-// docs/DATA.md. No redirects, actions, sockets or POST requests.
 class PistonHistoryClient implements PistonHistorySource {
-  PistonHistoryClient(String address, {HttpClient? client})
-    : base = MeticulousClient.normalizeAddress(address),
-      _http = client ?? HttpClient();
-  final Uri base;
-  final HttpClient _http;
-  bool _closed = false;
+  PistonHistoryClient(
+    String address, {
+    HttpClient? client,
+    PairMeticulous? onPair,
+  }) : _http = MeticulousHttp(
+         address,
+         client: client,
+         onPair: onPair,
+         timeout: const Duration(seconds: 30),
+       );
 
-  Future<Object?> _get(String path, Map<String, dynamic> query) async {
-    if (_closed) throw StateError('Closed history client');
-    final uri = base.replace(
-      path: path,
-      queryParameters: query.isEmpty ? null : query,
-    );
-    Future<Object?> read() async {
-      final request = await _http.getUrl(uri);
-      request.followRedirects = false;
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      final response = await request.close();
-      if (response.statusCode != 200) {
-        throw HttpException('History HTTP ${response.statusCode}');
-      }
-      final bytes = <int>[];
-      await for (final chunk in response) {
-        bytes.addAll(chunk);
-        if (bytes.length > 16 * 1024 * 1024) {
-          throw const FormatException('History response too large');
-        }
-      }
-      return _decodeHistory(bytes);
-    }
-
-    try {
-      return await read().timeout(const Duration(seconds: 30));
-    } on Object {
-      close();
-      rethrow;
-    }
-  }
-
+  final MeticulousHttp _http;
+  Uri get base => _http.base;
   @override
-  Future<String> serial() async {
-    final body = await _get('/api/v1/machine', const {});
-    final serial = body is Map ? body['serial'] : null;
-    if (serial is! String || serial.trim().isEmpty || serial.length > 200) {
-      throw const FormatException('Machine has no identity');
-    }
-    return serial.trim();
-  }
+  Future<String> serial() => _http.serial();
 
   Future<List<Map<String, dynamic>>> _history(
     Map<String, dynamic> query,
   ) async {
-    final body = await _get('/api/v1/history', query);
+    final body = await _http.get('/api/v1/history', query);
     if (body is! Map || body['history'] is! List) {
       throw const FormatException('Missing history');
     }
@@ -125,14 +88,8 @@ class PistonHistoryClient implements PistonHistorySource {
   }
 
   @override
-  void close() {
-    _closed = true;
-    _http.close(force: true);
-  }
+  void close() => _http.close();
 }
-
-Future<Object?> _decodeHistory(List<int> bytes) =>
-    Isolate.run(() => jsonDecode(utf8.decode(bytes)));
 
 Future<List<PistonReading>> _analyzeHistory(List<Map<String, dynamic>> rows) =>
     Isolate.run(() => rows.map(analyzePiston).toList());

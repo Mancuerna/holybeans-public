@@ -77,7 +77,7 @@ void main() {
       final repository = _Repository(db, PistonSnapshot(readings: rows));
       final source = FakePistonSource(const []);
       final connect = connectPistonHistory;
-      connectPistonHistory = (_) => source;
+      connectPistonHistory = (_, {onPair}) => source;
       addTearDown(() async {
         connectPistonHistory = connect;
         if (!repository.done.isCompleted) repository.done.complete();

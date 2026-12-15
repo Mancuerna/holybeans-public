@@ -7,8 +7,8 @@ HolyBeans includes Bluetooth scale adapters for **Acaia, BOOKOO, DiFluid and
 Timemore**. Support is limited to the protocols and models implemented by each
 adapter; it does not cover every scale sold by these brands. DiFluid R2
 refractometers and BOOKOO pressure sensors have separate integrations.
-Meticulous and Gaggimate history integrations read documented machine endpoints
-without changing machine state.
+The Meticulous and Gaggimate integrations read history without controlling
+the machine or modifying its records.
 
 Bluetooth GATT operations are serialized per device, so a slow operation on a
 scale or printer does not hold up the BOOKOO pressure sensor's connection or
@@ -135,6 +135,25 @@ These recovery paths are covered by simulated BLE and UI tests; recovery from
 the reported physical Dot lockup still needs confirmation on the affected scale.
 The implementation uses the manufacturer's
 [BLE protocol](https://github.com/TIMEMORE-COFFEE/open-scale-protocol/blob/main/Timemore%20Black%20Mirror%20SCALE%20BLE%20Protocol.md).
+
+## Meticulous pairing
+
+Use **Test connection** in the brew method or open the shot picker, Free Pour
+or piston history. Older firmware and machines with authorization disabled
+continue to work with the same read-only requests. If a read returns HTTP 401, HolyBeans
+checks the machine identity and tries its saved token, if available.
+
+If prompted, verify the address, choose **Request access** and approve
+**HolyBeans** on the machine display. The app uses the
+[Meticulous pairing API](https://api.meticulousespresso.com/api-docs/#http-api/tag/auth)
+to request access, poll the result and exchange the one-time code. Cancelling
+stops polling. An outstanding prompt on the machine can take a minute to expire.
+
+The token is stored in encrypted Android storage, separate from the journal
+and its backups. It is shared across methods using the same scheme, host, port
+and machine serial. Changing the address, reinstalling or signing out devices
+on the machine may require pairing again. HTTP sends credentials in cleartext.
+Only connect on a trusted network.
 
 ## Loffee Labs coffee catalog
 

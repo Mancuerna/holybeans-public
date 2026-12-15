@@ -9,6 +9,7 @@ import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/gaggimate_shot_widgets.dart'
     show gaggimateError;
 import 'package:holybeans/ui/core/form_widgets.dart';
+import 'package:holybeans/ui/equipment/meticulous_pairing.dart';
 import 'package:holybeans/ui/equipment/recipients_page.dart';
 
 /// Opens the form to add a brew method, or edit [existing]. Returns the
@@ -81,7 +82,7 @@ class _MethodFormState extends State<_MethodForm> {
     super.dispose();
   }
 
-  /// Reads the latest shot from the machine, without changing anything.
+  /// Reads the latest shot, offering pairing if the machine requires it.
   Future<void> testConnection() async {
     if (testing) return;
     final s = AppLocalizations.of(context);
@@ -99,7 +100,14 @@ class _MethodFormState extends State<_MethodForm> {
         gaggimate = connectGaggimate(testedAddress);
         profile = (await gaggimate.history()).firstOrNull?.profileName;
       } else {
-        meticulous = connectMeticulous(testedAddress);
+        meticulous = connectMeticulous(
+          testedAddress,
+          onPair: meticulousPairingPrompt(
+            context,
+            stillCurrent: () =>
+                machine == testedMachine && address.text == testedAddress,
+          ),
+        );
         profile = (await meticulous.recentShots(limit: 1))
             .firstOrNull
             ?.profileName;
@@ -131,8 +139,18 @@ class _MethodFormState extends State<_MethodForm> {
       setState(
         () => connection = (ok: false, text: s.meticulousInvalidAddress),
       );
+    } on PairingFailure catch (failure) {
+      if (mounted &&
+          machine == testedMachine &&
+          address.text == testedAddress) {
+        setState(
+          () => connection = (ok: false, text: pairingMessage(s, failure)),
+        );
+      }
     } on MeticulousException catch (error) {
-      if (mounted) {
+      if (mounted &&
+          machine == testedMachine &&
+          address.text == testedAddress) {
         setState(
           () => connection = (
             ok: false,
