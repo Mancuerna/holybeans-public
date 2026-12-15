@@ -6,6 +6,7 @@ import 'package:archive/archive.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/preferences/share_template_settings.dart';
+import 'package:holybeans/data/repositories/maintenance_repository.dart';
 import 'package:holybeans/data/repositories/tool_catalog.dart';
 import 'package:holybeans/data/services/journal_lock.dart';
 import 'package:holybeans/data/services/photo_store.dart';
@@ -25,6 +26,7 @@ import 'package:holybeans/domain/water_chemistry.dart';
 
 part 'journal_backup/backup_rows.dart';
 part 'journal_backup/cafe_backup.dart';
+part 'journal_backup/maintenance_backup.dart';
 part 'journal_backup/piston_backup.dart';
 part 'journal_backup/preset_backup.dart';
 part 'journal_backup/restored_journal.dart';
@@ -41,7 +43,7 @@ class JournalBackup {
   /// Fires after any write to the journal, so automatic copies know when
   /// there is something new to save.
   Stream<void> watchChanges() => database.tableUpdates().map((_) {});
-  static const version = 43;
+  static const version = 44;
 
   /// Name of the journal inside a ZIP backup; photos go under `photos/`.
   static const archiveJournal = 'holybeans-backup.json';
@@ -93,8 +95,11 @@ class JournalBackup {
     41,
     42,
     43,
+    44,
   };
   static const _collections = {
+    'maintenanceReminders',
+    'maintenanceEvents',
     'equipmentPresets',
     'equipmentPresetTools',
     'extractionProfiles',
@@ -350,6 +355,16 @@ class JournalBackup {
         database.select(database.legacyPayloads).get(),
         (LegacyPayload value) => value.importRecordId,
         (LegacyPayload value) => value.toJson(),
+      ),
+      'maintenanceReminders': await _encode(
+        database.select(database.maintenanceReminders).get(),
+        (r) => r.id,
+        (r) => r.toJson(),
+      ),
+      'maintenanceEvents': await _encode(
+        database.select(database.maintenanceEvents).get(),
+        (r) => r.id,
+        (r) => r.toJson(),
       ),
       'equipmentPresets': await _encode(
         database.select(database.equipmentPresets).get(),

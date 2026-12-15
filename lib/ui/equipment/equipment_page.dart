@@ -4,6 +4,7 @@ import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/equipment_overview.dart';
 import 'package:holybeans/data/repositories/equipment_presets.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
+import 'package:holybeans/data/repositories/maintenance_repository.dart';
 import 'package:holybeans/domain/journal_codes.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
@@ -12,6 +13,8 @@ import 'package:holybeans/ui/cupping/cupping_sessions_page.dart';
 import 'package:holybeans/ui/equipment/equipment_delete.dart';
 import 'package:holybeans/ui/equipment/equipment_forms.dart';
 import 'package:holybeans/ui/equipment/equipment_presets_page.dart';
+import 'package:holybeans/ui/equipment/maintenance/maintenance_page.dart';
+import 'package:holybeans/ui/equipment/maintenance/maintenance_progress.dart';
 import 'package:holybeans/ui/equipment/method_tools_sheet.dart';
 import 'package:holybeans/ui/equipment/piston/piston_page.dart';
 import 'package:holybeans/ui/equipment/recipients_page.dart';
@@ -376,6 +379,9 @@ class _EquipmentSectionList extends StatelessWidget {
           }
           final method = visible[index - 1];
           return _MethodCard(
+            maintenance: supportsMaintenance(method)
+                ? repository.maintenance
+                : null,
             method: method,
             use:
                 usage.methods[method.id] ??
@@ -490,6 +496,7 @@ class _MethodCard extends StatelessWidget {
     required this.onEdit,
     required this.onManageTools,
     this.onPiston,
+    required this.maintenance,
     required this.onArchive,
     required this.onDelete,
     required this.onBrewWith,
@@ -503,6 +510,7 @@ class _MethodCard extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onManageTools;
   final VoidCallback? onPiston;
+  final MaintenanceRepository? maintenance;
   final VoidCallback onArchive;
   final VoidCallback onDelete;
   final VoidCallback? onBrewWith;
@@ -511,6 +519,12 @@ class _MethodCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
+    void openMaintenance() => Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            MaintenancePage(repository: maintenance!, method: method),
+      ),
+    );
     final number = NumberFormat('0.#', regionalLocale.toString());
     final details = <String>[
       if (method.category != null) _styleLabel(s, method.category!),
@@ -543,6 +557,7 @@ class _MethodCard extends StatelessWidget {
               onSelected: (value) => switch (value) {
                 'edit' => onEdit(),
                 'tools' => onManageTools(),
+                'maintenance' => openMaintenance(),
                 'piston' => onPiston?.call(),
                 'delete' => onDelete(),
                 _ => onArchive(),
@@ -550,6 +565,11 @@ class _MethodCard extends StatelessWidget {
               itemBuilder: (context) => [
                 PopupMenuItem(value: 'edit', child: Text(s.editMethod)),
                 PopupMenuItem(value: 'tools', child: Text(s.manageMethodTools)),
+                if (maintenance != null)
+                  PopupMenuItem(
+                    value: 'maintenance',
+                    child: Text(s.maintenanceTitle),
+                  ),
                 if (onPiston != null)
                   PopupMenuItem(value: 'piston', child: Text(s.pistonTitle)),
                 PopupMenuItem(
@@ -598,6 +618,21 @@ class _MethodCard extends StatelessWidget {
               ],
             ),
           ),
+          if (maintenance case final repository?)
+            MaintenanceView(
+              repository: repository,
+              methodId: method.id,
+              builder: (rows) {
+                final first = rows.firstOrNull;
+                if (first == null || !first.reminder.enabled) {
+                  return const SizedBox.shrink();
+                }
+                return MaintenanceSummary(
+                  progress: first,
+                  onTap: openMaintenance,
+                );
+              },
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Row(

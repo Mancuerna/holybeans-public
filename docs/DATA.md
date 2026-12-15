@@ -1,8 +1,8 @@
 # Data and compatibility
 
 HolyBeans stores its journal in SQLite through Drift. Photos are stored as files
-and included in exported ZIP backups. The current database schema is **45** and
-the current backup format is **43**. Historical database migrations from schema
+and included in exported ZIP backups. The current database schema is **46** and
+the current backup format is **44**. Historical database migrations from schema
 19 and backup readers from version 5 must remain compatible.
 
 `lib/data/database/` defines tables and migrations. `drift_schemas/` contains
@@ -29,6 +29,13 @@ original payload so the same visit can be imported again. Migration and
 restore also clean up mappings left by previously deleted visits.
 
 The optional freezing reminder belongs to its lot. Existing lots start with reminders off. Backups preserve the choice and the phone rebuilds future notifications from the restored journal.
+
+Schema 46 and backup 44 add optional espresso maintenance reminders and
+their dated completion records. Earlier journals start without reminders.
+Each reminder uses the latest completion or its initial starting point.
+Archived brews count. Day intervals use local calendar days. Changing the
+method to another category hides its reminders until it is espresso again.
+Meticulous piston history remains separate.
 
 Schema 45 and backup 43 record the personal percentage consumed on each
 home brew, robusta and decaf percentages on coffees, and an optional daily

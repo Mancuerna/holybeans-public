@@ -52,6 +52,11 @@ part of '../journal_backup.dart';
           data['equipmentPresetTools'] is List)) {
     throw const FormatException('Missing equipment presets');
   }
+  if ((decoded['version'] as int) >= 44 &&
+      !(data['maintenanceReminders'] is List &&
+          data['maintenanceEvents'] is List)) {
+    throw const FormatException('Missing maintenance data');
+  }
   const keys = JournalBackup._collections;
   if (data.keys.toSet().difference(keys).isNotEmpty) {
     throw const FormatException('Unknown backup collection');
@@ -109,6 +114,8 @@ List<T> _decode<T>(
       final CoffeeLot row => row.toJson().keys.toSet(),
       final FrozenPortion row => row.toJson().keys.toSet(),
       final Recipient row => row.toJson().keys.toSet(),
+      final MaintenanceReminder row => row.toJson().keys.toSet(),
+      final MaintenanceEvent row => row.toJson().keys.toSet(),
       final EquipmentPreset row => row.toJson().keys.toSet(),
       final EquipmentPresetTool row => row.toJson().keys.toSet(),
       final BrewMethod row => row.toJson().keys.toSet(),

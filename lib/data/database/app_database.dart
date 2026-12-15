@@ -19,6 +19,7 @@ part 'brew_equipment_names.dart';
 part 'cafe_tables.dart';
 part 'cupping_tables.dart';
 part 'favorite_brews_migration.dart';
+part 'maintenance_tables.dart';
 part 'piston_tables.dart';
 part 'preference_table.dart';
 part 'recipient_migration.dart';
@@ -518,6 +519,8 @@ class ExtractionProfiles extends Table {
     StockAdjustments,
     CuppingSessions,
     CuppingSessionCups,
+    MaintenanceReminders,
+    MaintenanceEvents,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -536,7 +539,7 @@ class AppDatabase extends _$AppDatabase {
   late final $BrewsTable displayBrews = _BrewDisplayRows(this);
 
   /// The schema this version of the app writes.
-  static const currentSchema = 45;
+  static const currentSchema = 46;
 
   /// Where the journal lives.
   static Future<File> file() async {
@@ -623,6 +626,10 @@ class AppDatabase extends _$AppDatabase {
                 schema.waterProfiles,
                 schema.waterProfiles.recipeJson,
               );
+            },
+            from45To46: (m, schema) async {
+              await m.createTable(schema.maintenanceReminders);
+              await m.createTable(schema.maintenanceEvents);
             },
             from44To45: (m, schema) async {
               await m.addColumn(schema.brews, schema.brews.consumedPercent);

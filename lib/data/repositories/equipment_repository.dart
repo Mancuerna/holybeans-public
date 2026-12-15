@@ -459,6 +459,12 @@ class EquipmentRepository {
       if (toolLink != null || legacyTool != null)
         EquipmentDeletionBlocker.tools,
       if (machineLink != null) EquipmentDeletionBlocker.machine,
+      if (await (database.select(database.maintenanceReminders)
+                ..where((r) => r.methodId.equals(id))
+                ..limit(1))
+              .getSingleOrNull() !=
+          null)
+        EquipmentDeletionBlocker.maintenance,
       if (method.defaultRecipientId != null) EquipmentDeletionBlocker.recipient,
     ];
   }

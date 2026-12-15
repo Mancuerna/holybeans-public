@@ -20,6 +20,7 @@ import 'package:holybeans/data/repositories/freezer_repository.dart';
 import 'package:holybeans/data/repositories/journal_inputs.dart';
 import 'package:holybeans/data/repositories/journal_read_queries.dart';
 import 'package:holybeans/data/repositories/journal_record_queries.dart';
+import 'package:holybeans/data/repositories/maintenance_repository.dart';
 import 'package:holybeans/data/repositories/photos_repository.dart';
 import 'package:holybeans/data/repositories/piston_repository.dart';
 import 'package:holybeans/data/repositories/recipients_repository.dart';
@@ -176,6 +177,7 @@ class JournalRepository with BrewCommands, CoffeeCommands {
   final AppDatabase database;
   late final presets = EquipmentPresetRepository(database);
   late final extractionProfiles = ExtractionProfileRepository(database);
+  late final maintenance = MaintenanceRepository(database);
   late final PistonRepository piston = PistonRepository(database);
   late final _recipeQueries = BrewRecipeQueries(
     database,

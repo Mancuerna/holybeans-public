@@ -18446,6 +18446,954 @@ class CuppingSessionCupsCompanion extends UpdateCompanion<CuppingSessionCup> {
   }
 }
 
+class $MaintenanceRemindersTable extends MaintenanceReminders
+    with TableInfo<$MaintenanceRemindersTable, MaintenanceReminder> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MaintenanceRemindersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _methodIdMeta = const VerificationMeta(
+    'methodId',
+  );
+  @override
+  late final GeneratedColumn<String> methodId = GeneratedColumn<String>(
+    'method_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES brew_methods (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _brewIntervalMeta = const VerificationMeta(
+    'brewInterval',
+  );
+  @override
+  late final GeneratedColumn<int> brewInterval = GeneratedColumn<int>(
+    'brew_interval',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dayIntervalMeta = const VerificationMeta(
+    'dayInterval',
+  );
+  @override
+  late final GeneratedColumn<int> dayInterval = GeneratedColumn<int>(
+    'day_interval',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _brewWarningMeta = const VerificationMeta(
+    'brewWarning',
+  );
+  @override
+  late final GeneratedColumn<int> brewWarning = GeneratedColumn<int>(
+    'brew_warning',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayWarningMeta = const VerificationMeta(
+    'dayWarning',
+  );
+  @override
+  late final GeneratedColumn<int> dayWarning = GeneratedColumn<int>(
+    'day_warning',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startMsMeta = const VerificationMeta(
+    'startMs',
+  );
+  @override
+  late final GeneratedColumn<int> startMs = GeneratedColumn<int>(
+    'start_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdMsMeta = const VerificationMeta(
+    'createdMs',
+  );
+  @override
+  late final GeneratedColumn<int> createdMs = GeneratedColumn<int>(
+    'created_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _enabledMeta = const VerificationMeta(
+    'enabled',
+  );
+  @override
+  late final GeneratedColumn<bool> enabled = GeneratedColumn<bool>(
+    'enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("enabled" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    methodId,
+    name,
+    brewInterval,
+    dayInterval,
+    brewWarning,
+    dayWarning,
+    startMs,
+    createdMs,
+    enabled,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'maintenance_reminders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MaintenanceReminder> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('method_id')) {
+      context.handle(
+        _methodIdMeta,
+        methodId.isAcceptableOrUnknown(data['method_id']!, _methodIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_methodIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('brew_interval')) {
+      context.handle(
+        _brewIntervalMeta,
+        brewInterval.isAcceptableOrUnknown(
+          data['brew_interval']!,
+          _brewIntervalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('day_interval')) {
+      context.handle(
+        _dayIntervalMeta,
+        dayInterval.isAcceptableOrUnknown(
+          data['day_interval']!,
+          _dayIntervalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('brew_warning')) {
+      context.handle(
+        _brewWarningMeta,
+        brewWarning.isAcceptableOrUnknown(
+          data['brew_warning']!,
+          _brewWarningMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_brewWarningMeta);
+    }
+    if (data.containsKey('day_warning')) {
+      context.handle(
+        _dayWarningMeta,
+        dayWarning.isAcceptableOrUnknown(data['day_warning']!, _dayWarningMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayWarningMeta);
+    }
+    if (data.containsKey('start_ms')) {
+      context.handle(
+        _startMsMeta,
+        startMs.isAcceptableOrUnknown(data['start_ms']!, _startMsMeta),
+      );
+    }
+    if (data.containsKey('created_ms')) {
+      context.handle(
+        _createdMsMeta,
+        createdMs.isAcceptableOrUnknown(data['created_ms']!, _createdMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdMsMeta);
+    }
+    if (data.containsKey('enabled')) {
+      context.handle(
+        _enabledMeta,
+        enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_enabledMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MaintenanceReminder map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MaintenanceReminder(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      methodId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}method_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      brewInterval: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}brew_interval'],
+      ),
+      dayInterval: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day_interval'],
+      ),
+      brewWarning: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}brew_warning'],
+      )!,
+      dayWarning: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day_warning'],
+      )!,
+      startMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}start_ms'],
+      ),
+      createdMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_ms'],
+      )!,
+      enabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}enabled'],
+      )!,
+    );
+  }
+
+  @override
+  $MaintenanceRemindersTable createAlias(String alias) {
+    return $MaintenanceRemindersTable(attachedDatabase, alias);
+  }
+}
+
+class MaintenanceReminder extends DataClass
+    implements Insertable<MaintenanceReminder> {
+  final String id;
+  final String methodId;
+  final String name;
+  final int? brewInterval;
+  final int? dayInterval;
+  final int brewWarning;
+  final int dayWarning;
+
+  /// Null includes the full history, even brews imported later.
+  final int? startMs;
+  final int createdMs;
+  final bool enabled;
+  const MaintenanceReminder({
+    required this.id,
+    required this.methodId,
+    required this.name,
+    this.brewInterval,
+    this.dayInterval,
+    required this.brewWarning,
+    required this.dayWarning,
+    this.startMs,
+    required this.createdMs,
+    required this.enabled,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['method_id'] = Variable<String>(methodId);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || brewInterval != null) {
+      map['brew_interval'] = Variable<int>(brewInterval);
+    }
+    if (!nullToAbsent || dayInterval != null) {
+      map['day_interval'] = Variable<int>(dayInterval);
+    }
+    map['brew_warning'] = Variable<int>(brewWarning);
+    map['day_warning'] = Variable<int>(dayWarning);
+    if (!nullToAbsent || startMs != null) {
+      map['start_ms'] = Variable<int>(startMs);
+    }
+    map['created_ms'] = Variable<int>(createdMs);
+    map['enabled'] = Variable<bool>(enabled);
+    return map;
+  }
+
+  MaintenanceRemindersCompanion toCompanion(bool nullToAbsent) {
+    return MaintenanceRemindersCompanion(
+      id: Value(id),
+      methodId: Value(methodId),
+      name: Value(name),
+      brewInterval: brewInterval == null && nullToAbsent
+          ? const Value.absent()
+          : Value(brewInterval),
+      dayInterval: dayInterval == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dayInterval),
+      brewWarning: Value(brewWarning),
+      dayWarning: Value(dayWarning),
+      startMs: startMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startMs),
+      createdMs: Value(createdMs),
+      enabled: Value(enabled),
+    );
+  }
+
+  factory MaintenanceReminder.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MaintenanceReminder(
+      id: serializer.fromJson<String>(json['id']),
+      methodId: serializer.fromJson<String>(json['methodId']),
+      name: serializer.fromJson<String>(json['name']),
+      brewInterval: serializer.fromJson<int?>(json['brewInterval']),
+      dayInterval: serializer.fromJson<int?>(json['dayInterval']),
+      brewWarning: serializer.fromJson<int>(json['brewWarning']),
+      dayWarning: serializer.fromJson<int>(json['dayWarning']),
+      startMs: serializer.fromJson<int?>(json['startMs']),
+      createdMs: serializer.fromJson<int>(json['createdMs']),
+      enabled: serializer.fromJson<bool>(json['enabled']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'methodId': serializer.toJson<String>(methodId),
+      'name': serializer.toJson<String>(name),
+      'brewInterval': serializer.toJson<int?>(brewInterval),
+      'dayInterval': serializer.toJson<int?>(dayInterval),
+      'brewWarning': serializer.toJson<int>(brewWarning),
+      'dayWarning': serializer.toJson<int>(dayWarning),
+      'startMs': serializer.toJson<int?>(startMs),
+      'createdMs': serializer.toJson<int>(createdMs),
+      'enabled': serializer.toJson<bool>(enabled),
+    };
+  }
+
+  MaintenanceReminder copyWith({
+    String? id,
+    String? methodId,
+    String? name,
+    Value<int?> brewInterval = const Value.absent(),
+    Value<int?> dayInterval = const Value.absent(),
+    int? brewWarning,
+    int? dayWarning,
+    Value<int?> startMs = const Value.absent(),
+    int? createdMs,
+    bool? enabled,
+  }) => MaintenanceReminder(
+    id: id ?? this.id,
+    methodId: methodId ?? this.methodId,
+    name: name ?? this.name,
+    brewInterval: brewInterval.present ? brewInterval.value : this.brewInterval,
+    dayInterval: dayInterval.present ? dayInterval.value : this.dayInterval,
+    brewWarning: brewWarning ?? this.brewWarning,
+    dayWarning: dayWarning ?? this.dayWarning,
+    startMs: startMs.present ? startMs.value : this.startMs,
+    createdMs: createdMs ?? this.createdMs,
+    enabled: enabled ?? this.enabled,
+  );
+  MaintenanceReminder copyWithCompanion(MaintenanceRemindersCompanion data) {
+    return MaintenanceReminder(
+      id: data.id.present ? data.id.value : this.id,
+      methodId: data.methodId.present ? data.methodId.value : this.methodId,
+      name: data.name.present ? data.name.value : this.name,
+      brewInterval: data.brewInterval.present
+          ? data.brewInterval.value
+          : this.brewInterval,
+      dayInterval: data.dayInterval.present
+          ? data.dayInterval.value
+          : this.dayInterval,
+      brewWarning: data.brewWarning.present
+          ? data.brewWarning.value
+          : this.brewWarning,
+      dayWarning: data.dayWarning.present
+          ? data.dayWarning.value
+          : this.dayWarning,
+      startMs: data.startMs.present ? data.startMs.value : this.startMs,
+      createdMs: data.createdMs.present ? data.createdMs.value : this.createdMs,
+      enabled: data.enabled.present ? data.enabled.value : this.enabled,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MaintenanceReminder(')
+          ..write('id: $id, ')
+          ..write('methodId: $methodId, ')
+          ..write('name: $name, ')
+          ..write('brewInterval: $brewInterval, ')
+          ..write('dayInterval: $dayInterval, ')
+          ..write('brewWarning: $brewWarning, ')
+          ..write('dayWarning: $dayWarning, ')
+          ..write('startMs: $startMs, ')
+          ..write('createdMs: $createdMs, ')
+          ..write('enabled: $enabled')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    methodId,
+    name,
+    brewInterval,
+    dayInterval,
+    brewWarning,
+    dayWarning,
+    startMs,
+    createdMs,
+    enabled,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MaintenanceReminder &&
+          other.id == this.id &&
+          other.methodId == this.methodId &&
+          other.name == this.name &&
+          other.brewInterval == this.brewInterval &&
+          other.dayInterval == this.dayInterval &&
+          other.brewWarning == this.brewWarning &&
+          other.dayWarning == this.dayWarning &&
+          other.startMs == this.startMs &&
+          other.createdMs == this.createdMs &&
+          other.enabled == this.enabled);
+}
+
+class MaintenanceRemindersCompanion
+    extends UpdateCompanion<MaintenanceReminder> {
+  final Value<String> id;
+  final Value<String> methodId;
+  final Value<String> name;
+  final Value<int?> brewInterval;
+  final Value<int?> dayInterval;
+  final Value<int> brewWarning;
+  final Value<int> dayWarning;
+  final Value<int?> startMs;
+  final Value<int> createdMs;
+  final Value<bool> enabled;
+  final Value<int> rowid;
+  const MaintenanceRemindersCompanion({
+    this.id = const Value.absent(),
+    this.methodId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.brewInterval = const Value.absent(),
+    this.dayInterval = const Value.absent(),
+    this.brewWarning = const Value.absent(),
+    this.dayWarning = const Value.absent(),
+    this.startMs = const Value.absent(),
+    this.createdMs = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MaintenanceRemindersCompanion.insert({
+    required String id,
+    required String methodId,
+    required String name,
+    this.brewInterval = const Value.absent(),
+    this.dayInterval = const Value.absent(),
+    required int brewWarning,
+    required int dayWarning,
+    this.startMs = const Value.absent(),
+    required int createdMs,
+    required bool enabled,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       methodId = Value(methodId),
+       name = Value(name),
+       brewWarning = Value(brewWarning),
+       dayWarning = Value(dayWarning),
+       createdMs = Value(createdMs),
+       enabled = Value(enabled);
+  static Insertable<MaintenanceReminder> custom({
+    Expression<String>? id,
+    Expression<String>? methodId,
+    Expression<String>? name,
+    Expression<int>? brewInterval,
+    Expression<int>? dayInterval,
+    Expression<int>? brewWarning,
+    Expression<int>? dayWarning,
+    Expression<int>? startMs,
+    Expression<int>? createdMs,
+    Expression<bool>? enabled,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (methodId != null) 'method_id': methodId,
+      if (name != null) 'name': name,
+      if (brewInterval != null) 'brew_interval': brewInterval,
+      if (dayInterval != null) 'day_interval': dayInterval,
+      if (brewWarning != null) 'brew_warning': brewWarning,
+      if (dayWarning != null) 'day_warning': dayWarning,
+      if (startMs != null) 'start_ms': startMs,
+      if (createdMs != null) 'created_ms': createdMs,
+      if (enabled != null) 'enabled': enabled,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MaintenanceRemindersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? methodId,
+    Value<String>? name,
+    Value<int?>? brewInterval,
+    Value<int?>? dayInterval,
+    Value<int>? brewWarning,
+    Value<int>? dayWarning,
+    Value<int?>? startMs,
+    Value<int>? createdMs,
+    Value<bool>? enabled,
+    Value<int>? rowid,
+  }) {
+    return MaintenanceRemindersCompanion(
+      id: id ?? this.id,
+      methodId: methodId ?? this.methodId,
+      name: name ?? this.name,
+      brewInterval: brewInterval ?? this.brewInterval,
+      dayInterval: dayInterval ?? this.dayInterval,
+      brewWarning: brewWarning ?? this.brewWarning,
+      dayWarning: dayWarning ?? this.dayWarning,
+      startMs: startMs ?? this.startMs,
+      createdMs: createdMs ?? this.createdMs,
+      enabled: enabled ?? this.enabled,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (methodId.present) {
+      map['method_id'] = Variable<String>(methodId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (brewInterval.present) {
+      map['brew_interval'] = Variable<int>(brewInterval.value);
+    }
+    if (dayInterval.present) {
+      map['day_interval'] = Variable<int>(dayInterval.value);
+    }
+    if (brewWarning.present) {
+      map['brew_warning'] = Variable<int>(brewWarning.value);
+    }
+    if (dayWarning.present) {
+      map['day_warning'] = Variable<int>(dayWarning.value);
+    }
+    if (startMs.present) {
+      map['start_ms'] = Variable<int>(startMs.value);
+    }
+    if (createdMs.present) {
+      map['created_ms'] = Variable<int>(createdMs.value);
+    }
+    if (enabled.present) {
+      map['enabled'] = Variable<bool>(enabled.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MaintenanceRemindersCompanion(')
+          ..write('id: $id, ')
+          ..write('methodId: $methodId, ')
+          ..write('name: $name, ')
+          ..write('brewInterval: $brewInterval, ')
+          ..write('dayInterval: $dayInterval, ')
+          ..write('brewWarning: $brewWarning, ')
+          ..write('dayWarning: $dayWarning, ')
+          ..write('startMs: $startMs, ')
+          ..write('createdMs: $createdMs, ')
+          ..write('enabled: $enabled, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MaintenanceEventsTable extends MaintenanceEvents
+    with TableInfo<$MaintenanceEventsTable, MaintenanceEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MaintenanceEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _reminderIdMeta = const VerificationMeta(
+    'reminderId',
+  );
+  @override
+  late final GeneratedColumn<String> reminderId = GeneratedColumn<String>(
+    'reminder_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES maintenance_reminders (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _timeMsMeta = const VerificationMeta('timeMs');
+  @override
+  late final GeneratedColumn<int> timeMs = GeneratedColumn<int>(
+    'time_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, reminderId, timeMs, notes];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'maintenance_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MaintenanceEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('reminder_id')) {
+      context.handle(
+        _reminderIdMeta,
+        reminderId.isAcceptableOrUnknown(data['reminder_id']!, _reminderIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reminderIdMeta);
+    }
+    if (data.containsKey('time_ms')) {
+      context.handle(
+        _timeMsMeta,
+        timeMs.isAcceptableOrUnknown(data['time_ms']!, _timeMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timeMsMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_notesMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MaintenanceEvent map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MaintenanceEvent(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      reminderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reminder_id'],
+      )!,
+      timeMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}time_ms'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+    );
+  }
+
+  @override
+  $MaintenanceEventsTable createAlias(String alias) {
+    return $MaintenanceEventsTable(attachedDatabase, alias);
+  }
+}
+
+class MaintenanceEvent extends DataClass
+    implements Insertable<MaintenanceEvent> {
+  final String id;
+  final String reminderId;
+  final int timeMs;
+  final String notes;
+  const MaintenanceEvent({
+    required this.id,
+    required this.reminderId,
+    required this.timeMs,
+    required this.notes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['reminder_id'] = Variable<String>(reminderId);
+    map['time_ms'] = Variable<int>(timeMs);
+    map['notes'] = Variable<String>(notes);
+    return map;
+  }
+
+  MaintenanceEventsCompanion toCompanion(bool nullToAbsent) {
+    return MaintenanceEventsCompanion(
+      id: Value(id),
+      reminderId: Value(reminderId),
+      timeMs: Value(timeMs),
+      notes: Value(notes),
+    );
+  }
+
+  factory MaintenanceEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MaintenanceEvent(
+      id: serializer.fromJson<String>(json['id']),
+      reminderId: serializer.fromJson<String>(json['reminderId']),
+      timeMs: serializer.fromJson<int>(json['timeMs']),
+      notes: serializer.fromJson<String>(json['notes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'reminderId': serializer.toJson<String>(reminderId),
+      'timeMs': serializer.toJson<int>(timeMs),
+      'notes': serializer.toJson<String>(notes),
+    };
+  }
+
+  MaintenanceEvent copyWith({
+    String? id,
+    String? reminderId,
+    int? timeMs,
+    String? notes,
+  }) => MaintenanceEvent(
+    id: id ?? this.id,
+    reminderId: reminderId ?? this.reminderId,
+    timeMs: timeMs ?? this.timeMs,
+    notes: notes ?? this.notes,
+  );
+  MaintenanceEvent copyWithCompanion(MaintenanceEventsCompanion data) {
+    return MaintenanceEvent(
+      id: data.id.present ? data.id.value : this.id,
+      reminderId: data.reminderId.present
+          ? data.reminderId.value
+          : this.reminderId,
+      timeMs: data.timeMs.present ? data.timeMs.value : this.timeMs,
+      notes: data.notes.present ? data.notes.value : this.notes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MaintenanceEvent(')
+          ..write('id: $id, ')
+          ..write('reminderId: $reminderId, ')
+          ..write('timeMs: $timeMs, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, reminderId, timeMs, notes);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MaintenanceEvent &&
+          other.id == this.id &&
+          other.reminderId == this.reminderId &&
+          other.timeMs == this.timeMs &&
+          other.notes == this.notes);
+}
+
+class MaintenanceEventsCompanion extends UpdateCompanion<MaintenanceEvent> {
+  final Value<String> id;
+  final Value<String> reminderId;
+  final Value<int> timeMs;
+  final Value<String> notes;
+  final Value<int> rowid;
+  const MaintenanceEventsCompanion({
+    this.id = const Value.absent(),
+    this.reminderId = const Value.absent(),
+    this.timeMs = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MaintenanceEventsCompanion.insert({
+    required String id,
+    required String reminderId,
+    required int timeMs,
+    required String notes,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       reminderId = Value(reminderId),
+       timeMs = Value(timeMs),
+       notes = Value(notes);
+  static Insertable<MaintenanceEvent> custom({
+    Expression<String>? id,
+    Expression<String>? reminderId,
+    Expression<int>? timeMs,
+    Expression<String>? notes,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (reminderId != null) 'reminder_id': reminderId,
+      if (timeMs != null) 'time_ms': timeMs,
+      if (notes != null) 'notes': notes,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MaintenanceEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? reminderId,
+    Value<int>? timeMs,
+    Value<String>? notes,
+    Value<int>? rowid,
+  }) {
+    return MaintenanceEventsCompanion(
+      id: id ?? this.id,
+      reminderId: reminderId ?? this.reminderId,
+      timeMs: timeMs ?? this.timeMs,
+      notes: notes ?? this.notes,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (reminderId.present) {
+      map['reminder_id'] = Variable<String>(reminderId.value);
+    }
+    if (timeMs.present) {
+      map['time_ms'] = Variable<int>(timeMs.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MaintenanceEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('reminderId: $reminderId, ')
+          ..write('timeMs: $timeMs, ')
+          ..write('notes: $notes, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -18502,6 +19450,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $CuppingSessionCupsTable cuppingSessionCups =
       $CuppingSessionCupsTable(this);
+  late final $MaintenanceRemindersTable maintenanceReminders =
+      $MaintenanceRemindersTable(this);
+  late final $MaintenanceEventsTable maintenanceEvents =
+      $MaintenanceEventsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -18540,6 +19492,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     stockAdjustments,
     cuppingSessions,
     cuppingSessionCups,
+    maintenanceReminders,
+    maintenanceEvents,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -18661,6 +19615,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('cupping_session_cups', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'maintenance_reminders',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('maintenance_events', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -19717,6 +20678,31 @@ final class $$BrewMethodsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $MaintenanceRemindersTable,
+    List<MaintenanceReminder>
+  >
+  _maintenanceRemindersRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.maintenanceReminders,
+        aliasName: 'brew_methods__id__maintenance_reminders__method_id',
+      );
+
+  $$MaintenanceRemindersTableProcessedTableManager
+  get maintenanceRemindersRefs {
+    final manager = $$MaintenanceRemindersTableTableManager(
+      $_db,
+      $_db.maintenanceReminders,
+    ).filter((f) => f.methodId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _maintenanceRemindersRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$BrewMethodsTableFilterComposer
@@ -19922,6 +20908,31 @@ class $$BrewMethodsTableFilterComposer
           }) => $$BrewsTableFilterComposer(
             $db: $db,
             $table: $db.brews,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> maintenanceRemindersRefs(
+    Expression<bool> Function($$MaintenanceRemindersTableFilterComposer f) f,
+  ) {
+    final $$MaintenanceRemindersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.maintenanceReminders,
+      getReferencedColumn: (t) => t.methodId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MaintenanceRemindersTableFilterComposer(
+            $db: $db,
+            $table: $db.maintenanceReminders,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -20222,6 +21233,32 @@ class $$BrewMethodsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> maintenanceRemindersRefs<T extends Object>(
+    Expression<T> Function($$MaintenanceRemindersTableAnnotationComposer a) f,
+  ) {
+    final $$MaintenanceRemindersTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.maintenanceReminders,
+          getReferencedColumn: (t) => t.methodId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MaintenanceRemindersTableAnnotationComposer(
+                $db: $db,
+                $table: $db.maintenanceReminders,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$BrewMethodsTableTableManager
@@ -20244,6 +21281,7 @@ class $$BrewMethodsTableTableManager
             bool toolMethodLinksRefs,
             bool equipmentPresetsRefs,
             bool brewsRefs,
+            bool maintenanceRemindersRefs,
           })
         > {
   $$BrewMethodsTableTableManager(_$AppDatabase db, $BrewMethodsTable table)
@@ -20333,6 +21371,7 @@ class $$BrewMethodsTableTableManager
                 toolMethodLinksRefs = false,
                 equipmentPresetsRefs = false,
                 brewsRefs = false,
+                maintenanceRemindersRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -20342,6 +21381,7 @@ class $$BrewMethodsTableTableManager
                     if (toolMethodLinksRefs) db.toolMethodLinks,
                     if (equipmentPresetsRefs) db.equipmentPresets,
                     if (brewsRefs) db.brews,
+                    if (maintenanceRemindersRefs) db.maintenanceReminders,
                   ],
                   addJoins:
                       <
@@ -20480,6 +21520,27 @@ class $$BrewMethodsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (maintenanceRemindersRefs)
+                        await $_getPrefetchedData<
+                          BrewMethod,
+                          $BrewMethodsTable,
+                          MaintenanceReminder
+                        >(
+                          currentTable: table,
+                          referencedTable: $$BrewMethodsTableReferences
+                              ._maintenanceRemindersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$BrewMethodsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).maintenanceRemindersRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.methodId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -20507,6 +21568,7 @@ typedef $$BrewMethodsTableProcessedTableManager =
         bool toolMethodLinksRefs,
         bool equipmentPresetsRefs,
         bool brewsRefs,
+        bool maintenanceRemindersRefs,
       })
     >;
 typedef $$PistonMethodLinksTableCreateCompanionBuilder =
@@ -36148,6 +37210,856 @@ typedef $$CuppingSessionCupsTableProcessedTableManager =
       CuppingSessionCup,
       PrefetchHooks Function({bool sessionId, bool brewId})
     >;
+typedef $$MaintenanceRemindersTableCreateCompanionBuilder =
+    MaintenanceRemindersCompanion Function({
+      required String id,
+      required String methodId,
+      required String name,
+      Value<int?> brewInterval,
+      Value<int?> dayInterval,
+      required int brewWarning,
+      required int dayWarning,
+      Value<int?> startMs,
+      required int createdMs,
+      required bool enabled,
+      Value<int> rowid,
+    });
+typedef $$MaintenanceRemindersTableUpdateCompanionBuilder =
+    MaintenanceRemindersCompanion Function({
+      Value<String> id,
+      Value<String> methodId,
+      Value<String> name,
+      Value<int?> brewInterval,
+      Value<int?> dayInterval,
+      Value<int> brewWarning,
+      Value<int> dayWarning,
+      Value<int?> startMs,
+      Value<int> createdMs,
+      Value<bool> enabled,
+      Value<int> rowid,
+    });
+
+final class $$MaintenanceRemindersTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $MaintenanceRemindersTable,
+          MaintenanceReminder
+        > {
+  $$MaintenanceRemindersTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $BrewMethodsTable _methodIdTable(_$AppDatabase db) => db.brewMethods
+      .createAlias('maintenance_reminders__method_id__brew_methods__id');
+
+  $$BrewMethodsTableProcessedTableManager get methodId {
+    final $_column = $_itemColumn<String>('method_id')!;
+
+    final manager = $$BrewMethodsTableTableManager(
+      $_db,
+      $_db.brewMethods,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_methodIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$MaintenanceEventsTable, List<MaintenanceEvent>>
+  _maintenanceEventsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.maintenanceEvents,
+        aliasName: 'maintenance_reminders__id__maintenance_events__reminder_id',
+      );
+
+  $$MaintenanceEventsTableProcessedTableManager get maintenanceEventsRefs {
+    final manager = $$MaintenanceEventsTableTableManager(
+      $_db,
+      $_db.maintenanceEvents,
+    ).filter((f) => f.reminderId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _maintenanceEventsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$MaintenanceRemindersTableFilterComposer
+    extends Composer<_$AppDatabase, $MaintenanceRemindersTable> {
+  $$MaintenanceRemindersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get brewInterval => $composableBuilder(
+    column: $table.brewInterval,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dayInterval => $composableBuilder(
+    column: $table.dayInterval,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get brewWarning => $composableBuilder(
+    column: $table.brewWarning,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dayWarning => $composableBuilder(
+    column: $table.dayWarning,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get startMs => $composableBuilder(
+    column: $table.startMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdMs => $composableBuilder(
+    column: $table.createdMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$BrewMethodsTableFilterComposer get methodId {
+    final $$BrewMethodsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.methodId,
+      referencedTable: $db.brewMethods,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BrewMethodsTableFilterComposer(
+            $db: $db,
+            $table: $db.brewMethods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> maintenanceEventsRefs(
+    Expression<bool> Function($$MaintenanceEventsTableFilterComposer f) f,
+  ) {
+    final $$MaintenanceEventsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.maintenanceEvents,
+      getReferencedColumn: (t) => t.reminderId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MaintenanceEventsTableFilterComposer(
+            $db: $db,
+            $table: $db.maintenanceEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$MaintenanceRemindersTableOrderingComposer
+    extends Composer<_$AppDatabase, $MaintenanceRemindersTable> {
+  $$MaintenanceRemindersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get brewInterval => $composableBuilder(
+    column: $table.brewInterval,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dayInterval => $composableBuilder(
+    column: $table.dayInterval,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get brewWarning => $composableBuilder(
+    column: $table.brewWarning,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dayWarning => $composableBuilder(
+    column: $table.dayWarning,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get startMs => $composableBuilder(
+    column: $table.startMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdMs => $composableBuilder(
+    column: $table.createdMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$BrewMethodsTableOrderingComposer get methodId {
+    final $$BrewMethodsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.methodId,
+      referencedTable: $db.brewMethods,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BrewMethodsTableOrderingComposer(
+            $db: $db,
+            $table: $db.brewMethods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MaintenanceRemindersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MaintenanceRemindersTable> {
+  $$MaintenanceRemindersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get brewInterval => $composableBuilder(
+    column: $table.brewInterval,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get dayInterval => $composableBuilder(
+    column: $table.dayInterval,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get brewWarning => $composableBuilder(
+    column: $table.brewWarning,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get dayWarning => $composableBuilder(
+    column: $table.dayWarning,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get startMs =>
+      $composableBuilder(column: $table.startMs, builder: (column) => column);
+
+  GeneratedColumn<int> get createdMs =>
+      $composableBuilder(column: $table.createdMs, builder: (column) => column);
+
+  GeneratedColumn<bool> get enabled =>
+      $composableBuilder(column: $table.enabled, builder: (column) => column);
+
+  $$BrewMethodsTableAnnotationComposer get methodId {
+    final $$BrewMethodsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.methodId,
+      referencedTable: $db.brewMethods,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BrewMethodsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.brewMethods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> maintenanceEventsRefs<T extends Object>(
+    Expression<T> Function($$MaintenanceEventsTableAnnotationComposer a) f,
+  ) {
+    final $$MaintenanceEventsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.maintenanceEvents,
+          getReferencedColumn: (t) => t.reminderId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MaintenanceEventsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.maintenanceEvents,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$MaintenanceRemindersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MaintenanceRemindersTable,
+          MaintenanceReminder,
+          $$MaintenanceRemindersTableFilterComposer,
+          $$MaintenanceRemindersTableOrderingComposer,
+          $$MaintenanceRemindersTableAnnotationComposer,
+          $$MaintenanceRemindersTableCreateCompanionBuilder,
+          $$MaintenanceRemindersTableUpdateCompanionBuilder,
+          (MaintenanceReminder, $$MaintenanceRemindersTableReferences),
+          MaintenanceReminder,
+          PrefetchHooks Function({bool methodId, bool maintenanceEventsRefs})
+        > {
+  $$MaintenanceRemindersTableTableManager(
+    _$AppDatabase db,
+    $MaintenanceRemindersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MaintenanceRemindersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MaintenanceRemindersTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$MaintenanceRemindersTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> methodId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int?> brewInterval = const Value.absent(),
+                Value<int?> dayInterval = const Value.absent(),
+                Value<int> brewWarning = const Value.absent(),
+                Value<int> dayWarning = const Value.absent(),
+                Value<int?> startMs = const Value.absent(),
+                Value<int> createdMs = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MaintenanceRemindersCompanion(
+                id: id,
+                methodId: methodId,
+                name: name,
+                brewInterval: brewInterval,
+                dayInterval: dayInterval,
+                brewWarning: brewWarning,
+                dayWarning: dayWarning,
+                startMs: startMs,
+                createdMs: createdMs,
+                enabled: enabled,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String methodId,
+                required String name,
+                Value<int?> brewInterval = const Value.absent(),
+                Value<int?> dayInterval = const Value.absent(),
+                required int brewWarning,
+                required int dayWarning,
+                Value<int?> startMs = const Value.absent(),
+                required int createdMs,
+                required bool enabled,
+                Value<int> rowid = const Value.absent(),
+              }) => MaintenanceRemindersCompanion.insert(
+                id: id,
+                methodId: methodId,
+                name: name,
+                brewInterval: brewInterval,
+                dayInterval: dayInterval,
+                brewWarning: brewWarning,
+                dayWarning: dayWarning,
+                startMs: startMs,
+                createdMs: createdMs,
+                enabled: enabled,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MaintenanceRemindersTable, MaintenanceReminder>(
+                    table,
+                  ),
+                  $$MaintenanceRemindersTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({methodId = false, maintenanceEventsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (maintenanceEventsRefs) db.maintenanceEvents,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (methodId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.methodId,
+                            referencedTable:
+                                $$MaintenanceRemindersTableReferences
+                                    ._methodIdTable(db),
+                            referencedColumn:
+                                $$MaintenanceRemindersTableReferences
+                                    ._methodIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (maintenanceEventsRefs)
+                        await $_getPrefetchedData<
+                          MaintenanceReminder,
+                          $MaintenanceRemindersTable,
+                          MaintenanceEvent
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MaintenanceRemindersTableReferences
+                              ._maintenanceEventsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MaintenanceRemindersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).maintenanceEventsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.reminderId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$MaintenanceRemindersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MaintenanceRemindersTable,
+      MaintenanceReminder,
+      $$MaintenanceRemindersTableFilterComposer,
+      $$MaintenanceRemindersTableOrderingComposer,
+      $$MaintenanceRemindersTableAnnotationComposer,
+      $$MaintenanceRemindersTableCreateCompanionBuilder,
+      $$MaintenanceRemindersTableUpdateCompanionBuilder,
+      (MaintenanceReminder, $$MaintenanceRemindersTableReferences),
+      MaintenanceReminder,
+      PrefetchHooks Function({bool methodId, bool maintenanceEventsRefs})
+    >;
+typedef $$MaintenanceEventsTableCreateCompanionBuilder =
+    MaintenanceEventsCompanion Function({
+      required String id,
+      required String reminderId,
+      required int timeMs,
+      required String notes,
+      Value<int> rowid,
+    });
+typedef $$MaintenanceEventsTableUpdateCompanionBuilder =
+    MaintenanceEventsCompanion Function({
+      Value<String> id,
+      Value<String> reminderId,
+      Value<int> timeMs,
+      Value<String> notes,
+      Value<int> rowid,
+    });
+
+final class $$MaintenanceEventsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $MaintenanceEventsTable,
+          MaintenanceEvent
+        > {
+  $$MaintenanceEventsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $MaintenanceRemindersTable _reminderIdTable(_$AppDatabase db) =>
+      db.maintenanceReminders.createAlias(
+        'maintenance_events__reminder_id__maintenance_reminders__id',
+      );
+
+  $$MaintenanceRemindersTableProcessedTableManager get reminderId {
+    final $_column = $_itemColumn<String>('reminder_id')!;
+
+    final manager = $$MaintenanceRemindersTableTableManager(
+      $_db,
+      $_db.maintenanceReminders,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_reminderIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$MaintenanceEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $MaintenanceEventsTable> {
+  $$MaintenanceEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get timeMs => $composableBuilder(
+    column: $table.timeMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MaintenanceRemindersTableFilterComposer get reminderId {
+    final $$MaintenanceRemindersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reminderId,
+      referencedTable: $db.maintenanceReminders,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MaintenanceRemindersTableFilterComposer(
+            $db: $db,
+            $table: $db.maintenanceReminders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MaintenanceEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MaintenanceEventsTable> {
+  $$MaintenanceEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get timeMs => $composableBuilder(
+    column: $table.timeMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MaintenanceRemindersTableOrderingComposer get reminderId {
+    final $$MaintenanceRemindersTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.reminderId,
+          referencedTable: $db.maintenanceReminders,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MaintenanceRemindersTableOrderingComposer(
+                $db: $db,
+                $table: $db.maintenanceReminders,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$MaintenanceEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MaintenanceEventsTable> {
+  $$MaintenanceEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get timeMs =>
+      $composableBuilder(column: $table.timeMs, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  $$MaintenanceRemindersTableAnnotationComposer get reminderId {
+    final $$MaintenanceRemindersTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.reminderId,
+          referencedTable: $db.maintenanceReminders,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MaintenanceRemindersTableAnnotationComposer(
+                $db: $db,
+                $table: $db.maintenanceReminders,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$MaintenanceEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MaintenanceEventsTable,
+          MaintenanceEvent,
+          $$MaintenanceEventsTableFilterComposer,
+          $$MaintenanceEventsTableOrderingComposer,
+          $$MaintenanceEventsTableAnnotationComposer,
+          $$MaintenanceEventsTableCreateCompanionBuilder,
+          $$MaintenanceEventsTableUpdateCompanionBuilder,
+          (MaintenanceEvent, $$MaintenanceEventsTableReferences),
+          MaintenanceEvent,
+          PrefetchHooks Function({bool reminderId})
+        > {
+  $$MaintenanceEventsTableTableManager(
+    _$AppDatabase db,
+    $MaintenanceEventsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MaintenanceEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MaintenanceEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MaintenanceEventsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> reminderId = const Value.absent(),
+                Value<int> timeMs = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MaintenanceEventsCompanion(
+                id: id,
+                reminderId: reminderId,
+                timeMs: timeMs,
+                notes: notes,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String reminderId,
+                required int timeMs,
+                required String notes,
+                Value<int> rowid = const Value.absent(),
+              }) => MaintenanceEventsCompanion.insert(
+                id: id,
+                reminderId: reminderId,
+                timeMs: timeMs,
+                notes: notes,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MaintenanceEventsTable, MaintenanceEvent>(table),
+                  $$MaintenanceEventsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({reminderId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (reminderId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.reminderId,
+                        referencedTable: $$MaintenanceEventsTableReferences
+                            ._reminderIdTable(db),
+                        referencedColumn: $$MaintenanceEventsTableReferences
+                            ._reminderIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MaintenanceEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MaintenanceEventsTable,
+      MaintenanceEvent,
+      $$MaintenanceEventsTableFilterComposer,
+      $$MaintenanceEventsTableOrderingComposer,
+      $$MaintenanceEventsTableAnnotationComposer,
+      $$MaintenanceEventsTableCreateCompanionBuilder,
+      $$MaintenanceEventsTableUpdateCompanionBuilder,
+      (MaintenanceEvent, $$MaintenanceEventsTableReferences),
+      MaintenanceEvent,
+      PrefetchHooks Function({bool reminderId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -36218,4 +38130,8 @@ class $AppDatabaseManager {
       $$CuppingSessionsTableTableManager(_db, _db.cuppingSessions);
   $$CuppingSessionCupsTableTableManager get cuppingSessionCups =>
       $$CuppingSessionCupsTableTableManager(_db, _db.cuppingSessionCups);
+  $$MaintenanceRemindersTableTableManager get maintenanceReminders =>
+      $$MaintenanceRemindersTableTableManager(_db, _db.maintenanceReminders);
+  $$MaintenanceEventsTableTableManager get maintenanceEvents =>
+      $$MaintenanceEventsTableTableManager(_db, _db.maintenanceEvents);
 }

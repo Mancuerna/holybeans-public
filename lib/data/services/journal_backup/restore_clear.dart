@@ -3,6 +3,8 @@ part of '../journal_backup.dart';
 /// Empties every table, children before the rows they reference.
 Future<void> _clearJournal(AppDatabase database) async {
   await database.delete(database.extractionProfiles).go();
+  await database.delete(database.maintenanceEvents).go();
+  await database.delete(database.maintenanceReminders).go();
   await _PistonBackup.clear(database);
   await _CafeBackup.clear(database);
   await database.delete(database.stockAdjustments).go();

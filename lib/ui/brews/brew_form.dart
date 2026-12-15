@@ -6,6 +6,7 @@ import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/equipment_presets.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
+import 'package:holybeans/data/repositories/maintenance_repository.dart';
 import 'package:holybeans/data/services/device_feedback.dart';
 import 'package:holybeans/domain/frozen_brew.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
@@ -30,6 +31,7 @@ import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/motion.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/equipment/equipment_forms.dart';
+import 'package:holybeans/ui/equipment/maintenance/maintenance_progress.dart';
 import 'package:holybeans/ui/equipment/method_tools_sheet.dart';
 import 'package:holybeans/ui/equipment/water_profile_form.dart';
 
@@ -104,6 +106,7 @@ class _BrewFormState extends State<BrewForm> {
   final _liveChartKey = GlobalKey();
   bool _timerWasRunning = false;
   late final BrewFormModel model;
+  late DateTime _defaultBrewTime;
   late bool fullForm = !widget.adjust;
   BrewFormChanges? _changes;
 
@@ -127,6 +130,7 @@ class _BrewFormState extends State<BrewForm> {
       initialPreset: widget.initialPreset,
       savedPhotos: widget.savedPhotos,
     );
+    _defaultBrewTime = model.brewedAt;
     model.timer.addListener(_timerChanged);
     // Long brews must not lose the screen halfway.
     unawaited(const DeviceFeedback().keepScreenOn(true));
@@ -138,6 +142,16 @@ class _BrewFormState extends State<BrewForm> {
     model.timer.removeListener(_timerChanged);
     model.dispose();
     super.dispose();
+  }
+
+  // A task completed before brewing belongs before this new brew. Preserve
+  // explicit dates and timestamps imported from a machine.
+  void _maintenanceRecorded(DateTime date) {
+    if (model.brewedAt != _defaultBrewTime || date.isBefore(_defaultBrewTime)) {
+      return;
+    }
+    _defaultBrewTime = DateTime.now();
+    model.setBrewedAt(_defaultBrewTime);
   }
 
   void _timerChanged() {
@@ -431,75 +445,93 @@ class _BrewFormState extends State<BrewForm> {
               // to the first section and preserves field state off screen.
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 20,
                 children: [
-                  if (model.loadingMethods && !fullForm)
-                    const LinearProgressIndicator()
-                  else if (!fullForm) ...[
-                    ...brewHelpCards(model, actions),
-                    ListenableBuilder(
-                      listenable: recipeInputs,
-                      builder: (_, _) =>
-                          BrewAdjustSection(model: model, seed: widget.seed),
+                  if (model.selectedMethod case final method?
+                      when widget.existing == null &&
+                          supportsMaintenance(method))
+                    BrewMaintenanceNotice(
+                      methodId: method.id,
+                      repository: services.repository.maintenance,
+                      onRecorded: _maintenanceRecorded,
                     ),
-                    ListTile(
-                      key: const ValueKey('brew-full-form'),
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.unfold_more_rounded),
-                      title: Text(s.adjustFullForm),
-                      subtitle: Text(s.adjustFullFormHint),
-                      onTap: () => setState(() => fullForm = true),
-                    ),
-                    BrewTimingSection(
-                      model: model,
-                      liveChartKey: _liveChartKey,
-                      previousDuration: _previousBrewDurationReference(s),
-                    ),
-                    result(),
-                  ] else ...[
-                    BrewDateTimeChips(
-                      value: model.brewedAt,
-                      onChanged: model.setBrewedAt,
-                    ),
-                    BrewChoiceSection(
-                      model: model,
-                      coffees: widget.coffees,
-                      isNew: widget.existing == null && !widget.repeat,
-                      actions: actions,
-                    ),
-                    if (!model.loadingMethods)
-                      ListenableBuilder(
-                        listenable: recipeInputs,
-                        builder: (_, _) =>
-                            BrewRecipeSection(model: model, actions: actions),
-                      ),
-                    BrewEquipmentSection(
-                      model: model,
-                      actions: actions,
-                      existingWaterProfileId: widget.existing?.waterProfileId,
-                      repeatedWaterProfileName:
-                          repeatedWaterProfile?.archivedAtMs == null
-                          ? null
-                          : widget.seed?.waterProfileName ??
-                                repeatedWaterProfile!.name,
-                    ),
-                    if (!model.loadingMethods) ...[
-                      BrewTimingSection(
-                        model: model,
-                        liveChartKey: _liveChartKey,
-                        previousDuration: _previousBrewDurationReference(s),
-                      ),
-                      result(),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 20,
+                    children: [
+                      if (model.loadingMethods && !fullForm)
+                        const LinearProgressIndicator()
+                      else if (!fullForm) ...[
+                        ...brewHelpCards(model, actions),
+                        ListenableBuilder(
+                          listenable: recipeInputs,
+                          builder: (_, _) => BrewAdjustSection(
+                            model: model,
+                            seed: widget.seed,
+                          ),
+                        ),
+                        ListTile(
+                          key: const ValueKey('brew-full-form'),
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.unfold_more_rounded),
+                          title: Text(s.adjustFullForm),
+                          subtitle: Text(s.adjustFullFormHint),
+                          onTap: () => setState(() => fullForm = true),
+                        ),
+                        BrewTimingSection(
+                          model: model,
+                          liveChartKey: _liveChartKey,
+                          previousDuration: _previousBrewDurationReference(s),
+                        ),
+                        result(),
+                      ] else ...[
+                        BrewDateTimeChips(
+                          value: model.brewedAt,
+                          onChanged: model.setBrewedAt,
+                        ),
+                        BrewChoiceSection(
+                          model: model,
+                          coffees: widget.coffees,
+                          isNew: widget.existing == null && !widget.repeat,
+                          actions: actions,
+                        ),
+                        if (!model.loadingMethods)
+                          ListenableBuilder(
+                            listenable: recipeInputs,
+                            builder: (_, _) => BrewRecipeSection(
+                              model: model,
+                              actions: actions,
+                            ),
+                          ),
+                        BrewEquipmentSection(
+                          model: model,
+                          actions: actions,
+                          existingWaterProfileId:
+                              widget.existing?.waterProfileId,
+                          repeatedWaterProfileName:
+                              repeatedWaterProfile?.archivedAtMs == null
+                              ? null
+                              : widget.seed?.waterProfileName ??
+                                    repeatedWaterProfile!.name,
+                        ),
+                        if (!model.loadingMethods) ...[
+                          BrewTimingSection(
+                            model: model,
+                            liveChartKey: _liveChartKey,
+                            previousDuration: _previousBrewDurationReference(s),
+                          ),
+                          result(),
+                        ],
+                      ],
+                      if (!model.loadingMethods)
+                        PercentageTile(
+                          key: const ValueKey('brew-consumption'),
+                          title: s.caffeineShare,
+                          percent: draft.consumedPercent,
+                          onChanged: (value) =>
+                              setState(() => draft.consumedPercent = value),
+                        ),
                     ],
-                  ],
-                  if (!model.loadingMethods)
-                    PercentageTile(
-                      key: const ValueKey('brew-consumption'),
-                      title: s.caffeineShare,
-                      percent: draft.consumedPercent,
-                      onChanged: (value) =>
-                          setState(() => draft.consumedPercent = value),
-                    ),
+                  ),
                 ],
               ),
           ],

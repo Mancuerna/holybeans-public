@@ -12,6 +12,7 @@ class _RestoredJournal {
     required this.presetTools,
     required this.extractionProfiles,
     required this.cafeData,
+    required this.maintenance,
     required this.pistonData,
     required this.adjustments,
     required this.sessions,
@@ -216,6 +217,7 @@ class _RestoredJournal {
           ? _decode(data, 'cuppingSessionCups', CuppingSessionCup.fromJson)
           : [],
       cafeData: _CafeBackup(data, keepPhoto),
+      maintenance: _MaintenanceBackup(data),
       pistonData: _PistonBackup(data),
       coffees: coffees,
       components: components,
@@ -251,6 +253,7 @@ class _RestoredJournal {
   }
 
   final _CafeBackup cafeData;
+  final _MaintenanceBackup maintenance;
   final _PistonBackup pistonData;
   final bool restoreBrewJugs;
   final bool restoreBagPrices;
@@ -342,6 +345,7 @@ class _RestoredJournal {
     }
 
     cafeData.validate(coffees);
+    maintenance.validate(_methodsById);
     pistonData.validate(methods);
     _checkUniqueIds();
     _checkCupping();
@@ -724,6 +728,8 @@ class _RestoredJournal {
       batch.insertAll(database.stockAdjustments, adjustments);
       batch.insertAll(database.recipients, recipients);
       batch.insertAll(database.brewMethods, methods);
+      batch.insertAll(database.maintenanceReminders, maintenance.reminders);
+      batch.insertAll(database.maintenanceEvents, maintenance.events);
       batch.insertAll(database.grinders, grinders);
       batch.insertAll(database.waterProfiles, waterProfiles);
       batch.insertAll(database.methodTools, [

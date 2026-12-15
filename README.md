@@ -40,6 +40,8 @@ backups and device connections are optional.
   how your habits change through statistics.
 - **Keep your setup together.** Manage grinders, brewers, other tools and water
   recipes. Share coffee and brew cards, or print labels with supported printers.
+  In Equipment → Methods → ⋮ → Maintenance, set reminders by brew count or
+  days for each espresso method and log completed tasks.
 - **Bring your journal along.** Import BeanConqueror exports or a Beanstats backup JSON
   from Settings → Import and export. Export or restore HolyBeans backups with photos.
 

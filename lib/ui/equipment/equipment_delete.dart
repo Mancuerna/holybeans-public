@@ -74,6 +74,8 @@ Future<void> _showBlockers(
               EquipmentDeletionBlocker.brews => s.equipmentUsedByBrews,
               EquipmentDeletionBlocker.tools => s.equipmentUsedByTools,
               EquipmentDeletionBlocker.machine => s.equipmentUsedByMachine,
+              EquipmentDeletionBlocker.maintenance =>
+                s.equipmentUsedByMaintenance,
               EquipmentDeletionBlocker.recipient => s.equipmentUsedByRecipient,
               EquipmentDeletionBlocker.cupping => s.equipmentUsedByCupping,
               EquipmentDeletionBlocker.presets => s.equipmentUsedByPreset,
