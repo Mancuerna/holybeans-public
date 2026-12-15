@@ -72,7 +72,36 @@ void main() {
       expect(overview.previews.every((row) => row.notes == null), isTrue);
       expect(overview.doses[coffee], 157);
       expect(overview.latestActive.single.id, 'brew-159');
+      expect(overview.latestActive.single, same(overview.previews.first));
+      expect(overview.seeds[coffee], same(overview.previews.first));
       expect((await repo.brew('brew-159'))!.notes, contains('Cítrico'));
+    },
+  );
+
+  test(
+    'older active and favourite picks stay outside archived previews',
+    () async {
+      await db.customStatement(
+        'UPDATE brews SET archived_at_ms = 1, dose_grams = NULL WHERE created_at_ms >= 155',
+      );
+      await db.customStatement(
+        'UPDATE brews SET is_favorite = 1 WHERE created_at_ms IN (42, 159)',
+      );
+      final overview = await repo.reads.overview();
+      expect(overview.previews.map((b) => b.id), [
+        'brew-159',
+        'brew-158',
+        'brew-157',
+      ]);
+      expect(overview.latestActive.single.id, 'brew-154');
+      expect(overview.seeds[coffee]!.id, 'brew-042');
+      expect(overview.doses[coffee], 152);
+      await db.customStatement('UPDATE brews SET archived_at_ms = 1');
+      final archived = await repo.reads.overview();
+      expect(archived.seeds, isEmpty);
+      expect(archived.latestActive, isEmpty);
+      expect(archived.previews, overview.previews);
+      expect(archived.doses, overview.doses);
     },
   );
 

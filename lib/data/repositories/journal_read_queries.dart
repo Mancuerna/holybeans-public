@@ -111,11 +111,11 @@ class JournalReadQueries {
         for (final entry in values.entries)
           if (!changed.contains(entry.key)) entry.key: entry.value,
     };
-    List<Brew> previews(List<QueryRow> rows, List<Brew>? old) =>
+    List<Brew> previews(List<Brew> rows, List<Brew>? old) =>
         [
           if (changed != null && old != null)
             ...old.where((brew) => !changed.contains(brew.coffeeId)),
-          ...rows.map((row) => database.brews.map(row.data)),
+          ...rows,
         ]..sort((a, b) {
           final date = b.brewedAtMs.compareTo(a.brewedAtMs);
           if (date != 0) return date;
@@ -144,33 +144,47 @@ class JournalReadQueries {
       SELECT coffee_id, min(brewed_at_ms) AS at_ms FROM brews WHERE ${affected('coffee_id')}
       GROUP BY coffee_id, strftime('%Y', brewed_at_ms / 1000, 'unixepoch', 'localtime')
     ''').get();
-    // The covering coffee/date index makes these bounded lookups independent
-    // of the number or size of historical notes.
-    final recent = await database.customSelect('''
-      SELECT ${brewPreviewColumns(database)} FROM coffees c CROSS JOIN display_brews b
-      WHERE b.id IN (
-        SELECT id FROM brews recent WHERE recent.coffee_id = c.id
-        ORDER BY brewed_at_ms DESC, created_at_ms DESC, id ASC LIMIT 3
-      ) AND ${affected('c.id')} ORDER BY b.brewed_at_ms DESC, b.created_at_ms DESC, b.id ASC
+    // Group the bounded ID lookups before resolving display names. A recent
+    // brew can also be the active recipe and the last active brew.
+    final rows = await database.customSelect('''
+      WITH picks(id, recent, seed, latest) AS (
+        SELECT r.id, 1, 0, 0 FROM coffees c CROSS JOIN brews r
+        WHERE ${affected('c.id')} AND r.id IN (
+          SELECT id FROM brews WHERE coffee_id = c.id
+          ORDER BY brewed_at_ms DESC, created_at_ms DESC, id ASC LIMIT 3
+        )
+        UNION ALL
+        SELECT (
+          SELECT id FROM brews WHERE coffee_id = c.id AND archived_at_ms IS NULL
+          ORDER BY is_favorite DESC, brewed_at_ms DESC, created_at_ms DESC, id ASC LIMIT 1
+        ), 0, 1, 0 FROM coffees c WHERE ${affected('c.id')}
+        UNION ALL
+        SELECT (
+          SELECT id FROM brews WHERE coffee_id = c.id AND archived_at_ms IS NULL
+          ORDER BY brewed_at_ms DESC, created_at_ms DESC, id ASC LIMIT 1
+        ), 0, 0, 1 FROM coffees c WHERE ${affected('c.id')}
+      )
+      SELECT ${brewPreviewColumns(database)}, p.recent, p.seed, p.latest
+      FROM (
+        SELECT id, max(recent) AS recent, max(seed) AS seed, max(latest) AS latest
+        FROM picks GROUP BY id
+      ) p CROSS JOIN display_brews b WHERE b.id = p.id
     ''').get();
-    final seeds = await database.customSelect('''
-      SELECT ${brewPreviewColumns(database)} FROM coffees c JOIN display_brews b ON b.id = (
-        SELECT id FROM brews WHERE coffee_id = c.id AND archived_at_ms IS NULL
-        ORDER BY is_favorite DESC, brewed_at_ms DESC, created_at_ms DESC, id ASC LIMIT 1
-      ) WHERE ${affected('c.id')}
-    ''').get();
-    final latest = await database.customSelect('''
-      SELECT ${brewPreviewColumns(database)} FROM coffees c CROSS JOIN display_brews b
-      WHERE b.id = (SELECT id FROM brews WHERE coffee_id = c.id AND archived_at_ms IS NULL
-        ORDER BY brewed_at_ms DESC, created_at_ms DESC, id ASC LIMIT 1)
-      AND ${affected('c.id')} ORDER BY b.brewed_at_ms DESC, b.created_at_ms DESC, b.id ASC
-    ''').get();
+    final recent = <Brew>[];
+    final latest = <Brew>[];
+    final seeds = retained(previous?.seeds);
+    for (final row in rows) {
+      final brew = database.brews.map(row.data);
+      if (row.read<int>('recent') == 1) recent.add(brew);
+      if (row.read<int>('latest') == 1) latest.add(brew);
+      if (row.read<int>('seed') == 1) seeds[brew.coffeeId] = brew;
+    }
     final doses = await database.customSelect('''
-      SELECT coffee_id, dose_grams FROM (
-        SELECT coffee_id, dose_grams,
-          row_number() OVER (PARTITION BY coffee_id ORDER BY brewed_at_ms DESC, created_at_ms DESC, id ASC) AS position
-        FROM brews WHERE dose_grams IS NOT NULL AND ${affected('coffee_id')}
-      ) WHERE position <= 5
+      SELECT b.coffee_id, b.dose_grams FROM coffees c CROSS JOIN brews b
+      WHERE ${affected('c.id')} AND b.id IN (
+        SELECT id FROM brews WHERE coffee_id = c.id AND dose_grams IS NOT NULL
+        ORDER BY brewed_at_ms DESC, created_at_ms DESC, id ASC LIMIT 5
+      )
     ''').get();
     final doseGroups = <String, List<double>>{};
     for (final row in doses) {
@@ -237,12 +251,7 @@ class JournalReadQueries {
       byCoffee: Map.unmodifiable(byCoffee),
       previews: List.unmodifiable(previews(recent, previous?.previews)),
       latestActive: List.unmodifiable(previews(latest, previous?.latestActive)),
-      seeds: Map.unmodifiable(
-        retained(previous?.seeds)..addAll({
-          for (final row in seeds)
-            row.read<String>('coffee_id'): database.brews.map(row.data),
-        }),
-      ),
+      seeds: Map.unmodifiable(seeds),
       doses: Map.unmodifiable(
         retained(previous?.doses)..addAll({
           for (final entry in doseGroups.entries)
