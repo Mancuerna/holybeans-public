@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.39.0](https://github.com/Mancuerna/holybeans-public/compare/v1.38.0...v1.39.0) (2026-12-15)
+
+
+### Features
+
+* **beans:** group stock actions and simplify coffee details ([#273](https://github.com/Mancuerna/holybeans-public/issues/273)) ([8c0ea2c](https://github.com/Mancuerna/holybeans-public/commit/8c0ea2cb3cdfd079e655f2caa748478136bb2378))
+* **brews:** choose which fields to copy when repeating a brew ([#275](https://github.com/Mancuerna/holybeans-public/issues/275)) ([cca9413](https://github.com/Mancuerna/holybeans-public/commit/cca94130f57383fe8dfdf6555c0f057b7bc85b65))
+* **caffeine:** shade the range of caffeine half-life estimates ([#277](https://github.com/Mancuerna/holybeans-public/issues/277)) ([d615d0c](https://github.com/Mancuerna/holybeans-public/commit/d615d0cb7f11489d35256963fd972f5cde934796))
+
+
+### Bug Fixes
+
+* **beans:** restore tasting note chips in coffee details ([#274](https://github.com/Mancuerna/holybeans-public/issues/274)) ([de6f68e](https://github.com/Mancuerna/holybeans-public/commit/de6f68e79f17d9234d4751bc38cfffab73744c9f))
+* **caffeine:** keep the time slider in sync with the chart ([#271](https://github.com/Mancuerna/holybeans-public/issues/271)) ([07719e7](https://github.com/Mancuerna/holybeans-public/commit/07719e7dc48495aa42d71968fd9a54b8d7fb515d))
+
+
+### Performance Improvements
+
+* **ui:** reduce repeated journal queries and live chart work ([#276](https://github.com/Mancuerna/holybeans-public/issues/276)) ([5285b37](https://github.com/Mancuerna/holybeans-public/commit/5285b37d77fe05b458ee3c5149b10c4423c926b9))
+
 ## [1.38.0](https://github.com/Mancuerna/holybeans-public/compare/v1.37.0...v1.38.0) (2026-12-15)
 
 
