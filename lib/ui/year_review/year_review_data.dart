@@ -81,6 +81,7 @@ List<YearPurchase> yearPurchases(
       (
         coffeeId: lot.coffeeId,
         atMs: purchaseDate(lot).millisecondsSinceEpoch,
+        grams: lot.initialGrams,
         euros: switch ((
           prices is BagPrices ? prices.paidCents[lot.id] : null,
           sourcePrice(prices, lot.coffeeId, lot.id),

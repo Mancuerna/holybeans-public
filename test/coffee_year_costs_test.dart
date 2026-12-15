@@ -123,9 +123,10 @@ void main() {
       expect(data.costs.purchasedCoffees, 4);
       expect(data.costs.costedCoffees, 2);
       expect(data.costs.totalEuros, 12);
-      expect(data.costs.cups.single.brew.id, 'free');
-      expect(data.costs.cups.single.euros, 0);
-      expect(moneyStoriesFor(data), contains(YearStory.spending));
+      expect(data.costs.costedCups, 1);
+      expect(data.costs.cups, isEmpty);
+      expect(data.costs.coffeePrices, isEmpty);
+      expect(moneyStoriesFor(data), [YearStory.spending]);
       expect(review(coffees: [yearCoffee('a')]).costs.costedCoffees, 0);
       for (final grams in [double.nan, double.infinity, -1.0]) {
         expect(
@@ -191,10 +192,6 @@ void main() {
     );
     expect(data.count, 0);
     expect(storiesFor(data), [YearStory.intro, YearStory.spending]);
-    expect(moneyStoriesFor(data), [
-      YearStory.expensiveCoffee,
-      YearStory.cheapCoffee,
-      YearStory.spending,
-    ]);
+    expect(moneyStoriesFor(data), [YearStory.spending]);
   });
 }

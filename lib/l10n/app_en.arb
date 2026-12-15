@@ -678,17 +678,17 @@
   "statsRatingByTemperatureHint": "Average rating per 2 °C step, over rated brews.",
   "statsSpent": "Spent on bags",
   "statsBags": "{count, plural, one {1 bag} other {{count} bags}}",
-  "statsAveragePricePerKg": "Average price",
+  "statsAveragePricePerKg": "Average price paid",
   "statsCostVsRating": "Cost per brew and rating",
-  "statsCostVsRatingHint": "Each dot is a coffee: further right, dearer per brew; higher, better rated.",
-  "statsCostVsRatingFew": "Rate brews of at least two coffees with a price to see this chart.",
+  "statsCostVsRatingHint": "Each dot represents a coffee you paid for. Cost per brew increases to the right and ratings increase upwards.",
+  "statsCostVsRatingFew": "Rate brews of at least two coffees you paid for to see this chart.",
   "statsCostAxis": "€ per brew",
   "statsRatingAxis": "Rating",
   "statsBestValue": "Best value",
   "statsBestValueHint": "The cheapest paid coffees per brew with a rating at or above the median for paid coffees.",
   "statsCupCost": "{cost} per brew",
   "statsPricePerKgByRoaster": "Price per kilo by roaster",
-  "statsPricePerKgByRoasterHint": "Average of their bags with a price, by what each one weighed.",
+  "statsPricePerKgByRoasterHint": "Average weighted by the size of the bags you paid for.",
   "statsNoPrices": "Note the price and grams of your coffees to see your spending here.",
   "dialInTitle": "Last time with this coffee",
   "dialInRatedTitle": "Last rated with this coffee",
@@ -2218,8 +2218,8 @@
   "yearMoneySpending": "Your year,\nin euros.",
   "yearMoneyPerKg": "per kilo of coffee purchased",
   "yearMoneyPerCup": "of coffee in this brew",
-  "yearMoneyCoffeeBasis": "Among coffees purchased this year, compared by €/kg using the price paid and total recorded weight.",
-  "yearMoneyPurchaseCoverage": "Costs available for {known} of {total} coffees with purchases dated in this year. Unknown prices are excluded; a recorded €0 price counts.",
+  "yearMoneyCoffeeBasis": "We compare coffees by €/kg using the price and weight of the bags you paid for this year.",
+  "yearMoneyPurchaseCoverage": "Spending is known for {known} of {total} coffees with purchases recorded this year. Free bags count towards spending and are excluded from coffee and cup price comparisons.",
   "@yearMoneyPurchaseCoverage": {
     "placeholders": {
       "known": {
@@ -2254,7 +2254,7 @@
       }
     }
   },
-  "yearMoneyCupBasis": "Estimated coffee-only cost: dose × recorded average price per gram. Excludes water, milk, energy and equipment. Available for {known} of {total} brews this year.",
+  "yearMoneyCupBasis": "We estimate coffee cost by multiplying the dose by the price per gram, excluding water, milk, energy and equipment. Available for {known} of {total} brews this year.",
   "@yearMoneyCupBasis": {
     "placeholders": {
       "known": {

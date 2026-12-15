@@ -161,7 +161,7 @@ class CoffeeValue {
   final double? averageRating;
 }
 
-/// Cost per cup and rating of each coffee brewed in [brews].
+/// Only paid bags contribute to either axis of cost vs rating and best value.
 List<CoffeeValue> coffeeValues(
   Iterable<StatsBrew> brews,
   Iterable<StatsCoffee> coffees,
@@ -169,6 +169,8 @@ List<CoffeeValue> coffeeValues(
 ) {
   final byCoffee = <String, List<StatsBrew>>{};
   for (final brew in brews) {
+    final price = sourcePrice(pricePerKg, brew.coffeeId, brew.lotId);
+    if (price == null || !price.isFinite || price <= 0) continue;
     byCoffee.putIfAbsent(brew.coffeeId, () => []).add(brew);
   }
   return [
@@ -274,33 +276,24 @@ List<RoasterPrice> pricePerKgByRoaster(
   DateTime? from,
 }) {
   final roasterOf = {for (final coffee in coffees) coffee.id: coffee.roaster};
-  final paid = <String, double>{};
-  final grams = <String, double>{};
-  final bags = <String, int>{};
+  final paid = <String, PaidBags>{};
   final names = <String, String>{};
   for (final lot in lots) {
     final roaster = roasterOf[lot.coffeeId]?.trim() ?? '';
     final price = sourcePrice(pricePerKg, lot.coffeeId, lot.id);
     final weight = lot.initialGrams;
-    if (roaster.isEmpty || price == null || weight == null || weight <= 0) {
-      continue;
-    }
+    if (roaster.isEmpty || price == null || weight == null) continue;
     if (from != null && statsDay(purchaseDate(lot)).isBefore(statsDay(from))) {
       continue;
     }
     final key = roaster.toLowerCase();
     names.putIfAbsent(key, () => roaster);
-    paid.update(
-      key,
-      (sum) => sum + price * weight,
-      ifAbsent: () => price * weight,
-    );
-    grams.update(key, (sum) => sum + weight, ifAbsent: () => weight);
-    bags.update(key, (count) => count + 1, ifAbsent: () => 1);
+    paid.putIfAbsent(key, PaidBags.new).add(price * weight / 1000, weight);
   }
   return [
-    for (final key in paid.keys)
-      RoasterPrice(names[key]!, paid[key]! / grams[key]!, bags[key]!),
+    for (final entry in paid.entries)
+      if (entry.value.pricePerKg case final price?)
+        RoasterPrice(names[entry.key]!, price, entry.value.count),
   ]..sort((a, b) => b.pricePerKg.compareTo(a.pricePerKg));
 }
 

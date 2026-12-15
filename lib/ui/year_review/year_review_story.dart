@@ -47,11 +47,11 @@ List<YearStory> storiesFor(CoffeeYear year) => [
 ];
 
 List<YearStory> moneyStoriesFor(CoffeeYear year) => [
-  if (year.costs.coffeePrices.isNotEmpty) ...[
+  if (year.costs.coffeePrices.length >= 2) ...[
     YearStory.expensiveCoffee,
     YearStory.cheapCoffee,
   ],
-  if (year.costs.cups.isNotEmpty) ...[
+  if (year.costs.cups.length >= 2) ...[
     YearStory.expensiveCup,
     YearStory.cheapCup,
   ],
