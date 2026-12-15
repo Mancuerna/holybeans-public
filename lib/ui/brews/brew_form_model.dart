@@ -48,6 +48,7 @@ class BrewFormModel extends ChangeNotifier {
     this.editDoseSource = false,
     this.seed,
     this.repeat = false,
+    this.repeatFields = defaultRepeatParameters,
     String? initialCoffeeId,
     String? initialLotId,
     double? initialDoseGrams,
@@ -59,6 +60,7 @@ class BrewFormModel extends ChangeNotifier {
          existing: existing,
          seed: seed,
          repeat: repeat,
+         repeatFields: repeatFields,
          initialDoseGrams: initialDoseGrams,
        ),
        photoDraft = PhotosDraft(
@@ -66,7 +68,11 @@ class BrewFormModel extends ChangeNotifier {
          services.repository.photoRecords.unreferencedPhotos,
          savedPhotos,
        ),
-       rating = existing?.rating,
+       rating = existing != null
+           ? existing.rating
+           : repeat && repeatFields.contains(BrewParameter.rating)
+           ? seed?.rating
+           : null,
        brewedAt = existing == null
            ? DateTime.now()
            : DateTime.fromMillisecondsSinceEpoch(existing.brewedAtMs) {
@@ -188,7 +194,7 @@ class BrewFormModel extends ChangeNotifier {
     repository: repository,
     methodId: () => methodId,
     existing: existing,
-    selectedBrew: existing ?? (repeat ? seed : null),
+    selectedBrew: existing ?? (repeat ? _seedFor(BrewParameter.tools) : null),
   )..addListener(_notify);
 
   JournalRepository get repository => services.repository;
@@ -202,6 +208,18 @@ class BrewFormModel extends ChangeNotifier {
   /// The brew being repeated, or the one the form starts from.
   final Brew? seed;
   final bool repeat;
+  final Set<BrewParameter> repeatFields;
+
+  // New brews may also have a seed for method memory. Only Repeat filters it.
+  Brew? _seedFor(BrewParameter field) {
+    if (!repeat) return seed;
+    if (!repeatFields.contains(field)) return null;
+    if (field.requiresRepeatMethod &&
+        !repeatFields.contains(BrewParameter.method)) {
+      return null;
+    }
+    return seed;
+  }
 
   final BrewDraft draft;
   late final BrewTimer timer;
@@ -402,7 +420,10 @@ class BrewFormModel extends ChangeNotifier {
 
   /// Name of the chosen method, or the one saved with the brew.
   String get methodName =>
-      selectedMethod?.name ?? existing?.methodName ?? seed?.methodName ?? '';
+      selectedMethod?.name ??
+      existing?.methodName ??
+      _seedFor(BrewParameter.method)?.methodName ??
+      '';
 
   bool get isEspresso => isEspressoMethod(
     category: selectedMethod?.category,
@@ -684,7 +705,8 @@ class BrewFormModel extends ChangeNotifier {
       grinder: grinders.where((row) => row.id == grinderId).firstOrNull,
       previousGrinderName: grinderTouched
           ? null
-          : existing?.grinderName ?? (repeat ? seed?.grinderName : null),
+          : existing?.grinderName ??
+                (repeat ? _seedFor(BrewParameter.grinder)?.grinderName : null),
       isPreGround: isPreGround,
       waterProfileId: waterProfileId,
       recipient: recipient,

@@ -119,7 +119,8 @@ extension BrewFormCatalogs on BrewFormModel {
 
   void _methodsChanged(List<BrewMethod> rows) {
     if (!rows.any((row) => row.id == methodId)) {
-      final name = existing?.methodName ?? seed?.methodName;
+      final name =
+          existing?.methodName ?? _seedFor(BrewParameter.method)?.methodName;
       methodId = rows.where((row) => row.name == name).firstOrNull?.id;
     }
     _defaultRecipient();
@@ -129,7 +130,8 @@ extension BrewFormCatalogs on BrewFormModel {
     if (!isPreGround &&
         !grinderTouched &&
         !rows.any((row) => row.id == grinderId)) {
-      final name = existing?.grinderName ?? seed?.grinderName;
+      final name =
+          existing?.grinderName ?? _seedFor(BrewParameter.grinder)?.grinderName;
       grinderId = rows.where((row) => row.name == name).firstOrNull?.id;
     }
   }

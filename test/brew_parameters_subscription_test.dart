@@ -10,49 +10,55 @@ import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
 
 void main() {
-  testWidgets('rebuilds keep subscriptions; replacing settings releases them', (
-    tester,
-  ) async {
-    final db = memoryDatabase();
-    final first = _Settings(db);
-    final second = _Settings(db);
-    addTearDown(() async {
-      await first.close();
-      await second.close();
-      await db.close();
-    });
+  testWidgets(
+    'only the active tab listens and rebuilds keep its subscription',
+    (tester) async {
+      final db = memoryDatabase();
+      final first = _Settings(db);
+      final second = _Settings(db);
+      addTearDown(() async {
+        await first.close();
+        await second.close();
+        await db.close();
+      });
 
-    Widget app(_Settings settings, {bool dark = false}) => localizedApp(
-      locale: const Locale('en'),
-      theme: dark ? ThemeData.dark() : ThemeData.light(),
-      home: BrewParametersPage(settings: settings),
-    );
+      Widget app(_Settings settings, {bool dark = false}) => localizedApp(
+        locale: const Locale('en'),
+        theme: dark ? ThemeData.dark() : ThemeData.light(),
+        home: BrewParametersPage(settings: settings),
+      );
 
-    await tester.pumpWidget(app(first));
-    first.hidden.add({});
-    first.shared.add({...defaultSharedParameters});
-    await tester.pumpAndSettle();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect((first.hiddenListens, first.sharedListens), (1, 1));
+      await tester.pumpWidget(app(first));
+      first.hidden.add({});
+      await tester.pumpAndSettle();
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect((first.hiddenListens, first.sharedListens), (1, 0));
 
-    await tester.pumpWidget(app(first, dark: true));
-    await tester.pumpAndSettle();
-    first.hidden.add({BrewParameter.tools});
-    await tester.pumpAndSettle();
-    expect((first.hiddenListens, first.sharedListens), (1, 1));
-    expect((first.hiddenCancels, first.sharedCancels), (0, 0));
+      await tester.pumpWidget(app(first, dark: true));
+      await tester.pumpAndSettle();
+      first.hidden.add({BrewParameter.tools});
+      await tester.pumpAndSettle();
+      expect((first.hiddenListens, first.sharedListens), (1, 0));
+      expect((first.hiddenCancels, first.sharedCancels), (0, 0));
 
-    await tester.pumpWidget(app(second));
-    second.hidden.add({});
-    second.shared.add({...defaultSharedParameters});
-    await tester.pumpAndSettle();
-    expect((first.hiddenCancels, first.sharedCancels), (1, 1));
-    expect((second.hiddenListens, second.sharedListens), (1, 1));
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('parameters-share')));
+      await tester.pump();
+      first.shared.add({...defaultSharedParameters});
+      await tester.pumpAndSettle();
+      expect((first.hiddenCancels, first.sharedListens), (1, 1));
+      expect(first.sharedCancels, 0);
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    expect((second.hiddenCancels, second.sharedCancels), (1, 1));
-  });
+      await tester.pumpWidget(app(second));
+      second.shared.add({...defaultSharedParameters});
+      await tester.pumpAndSettle();
+      expect((first.hiddenCancels, first.sharedCancels), (1, 1));
+      expect((second.hiddenListens, second.sharedListens), (0, 1));
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect((second.hiddenCancels, second.sharedCancels), (0, 1));
+    },
+  );
 }
 
 class _Settings extends BrewParameterSettings {

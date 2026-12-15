@@ -9,6 +9,7 @@ import 'package:holybeans/data/repositories/journal_queries.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/repositories/maintenance_repository.dart';
 import 'package:holybeans/data/services/device_feedback.dart';
+import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/domain/frozen_brew.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/brew_adjust_section.dart';
@@ -68,6 +69,7 @@ class BrewForm extends StatefulWidget {
     this.initialMethodId,
     this.initialPreset,
     this.repeat = false,
+    this.repeatFields = defaultRepeatParameters,
     this.adjust = false,
     this.savedPhotos = const [],
   });
@@ -88,6 +90,7 @@ class BrewForm extends StatefulWidget {
   final String? initialMethodId;
   final PresetDetails? initialPreset;
   final bool repeat;
+  final Set<BrewParameter> repeatFields;
 
   /// Opens on what usually changes when tuning [seed] (grind, dose, water,
   /// temperature) with − and +, then the timer and the result; the rest of
@@ -129,6 +132,7 @@ class _BrewFormState extends State<BrewForm> {
       editDoseSource: widget.editDoseSource,
       seed: widget.seed,
       repeat: widget.repeat,
+      repeatFields: widget.repeatFields,
       initialCoffeeId: widget.initialCoffeeId,
       initialLotId: widget.initialLotId,
       initialDoseGrams: widget.initialDoseGrams,
@@ -403,7 +407,9 @@ class _BrewFormState extends State<BrewForm> {
         importShot: _importShot,
         importFreePour: _importFreePour,
       );
-      final repeatedWaterProfile = widget.repeat
+      final repeatedWaterProfile =
+          widget.repeat &&
+              widget.repeatFields.contains(BrewParameter.waterProfile)
           ? model.waterProfiles
                 .where((option) => option.id == widget.seed?.waterProfileId)
                 .firstOrNull

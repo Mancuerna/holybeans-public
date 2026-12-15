@@ -1,19 +1,34 @@
 import 'package:flutter/widgets.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/domain/brew_pours.dart';
 import 'package:holybeans/domain/planned_brew_pours.dart';
 import 'package:holybeans/domain/pour_plan.dart';
 import 'package:holybeans/ui/core/form_widgets.dart';
 
 class BrewPoursDraft extends ChangeNotifier {
-  BrewPoursDraft({Brew? existing, Brew? repeated})
-    : bloomCount = existing?.bloomCount ?? repeated?.bloomCount,
-      pourCount = existing?.pourCount ?? repeated?.pourCount {
+  BrewPoursDraft({
+    Brew? existing,
+    Brew? repeated,
+    Set<BrewParameter> repeatFields = defaultRepeatParameters,
+  }) {
+    if (existing != null || repeatFields.contains(BrewParameter.bloomCount)) {
+      bloomCount = (existing ?? repeated)?.bloomCount;
+    }
+    if (existing != null || repeatFields.contains(BrewParameter.pourCount)) {
+      pourCount = (existing ?? repeated)?.pourCount;
+    }
+    if (existing == null && !repeatFields.contains(BrewParameter.pourDetails)) {
+      return;
+    }
+    final source = existing ?? repeated;
     for (final phase in BrewPours.fromStorage(
-      bloomCount: existing?.bloomCount,
-      pourCount: existing?.pourCount,
-      phasesJson: existing?.pourPhasesJson,
+      bloomCount: source?.bloomCount,
+      pourCount: source?.pourCount,
+      phasesJson: source?.pourPhasesJson,
     ).phases) {
+      final count = phase.kind == BrewPourKind.bloom ? bloomCount : pourCount;
+      if (count == null) continue;
       phaseDraft(phase.kind, phase.number).fill(phase);
     }
   }

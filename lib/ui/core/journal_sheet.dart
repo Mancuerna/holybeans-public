@@ -252,6 +252,29 @@ class JournalSegments extends StatelessWidget {
   final bool second;
   final ValueChanged<bool> onChanged;
   @override
+  Widget build(BuildContext context) => JournalSegmentBar<bool>(
+    labels: {false: labels.$1, true: labels.$2},
+    keys: {false: keys?.$1, true: keys?.$2},
+    selected: second,
+    onChanged: onChanged,
+  );
+}
+
+class JournalSegmentBar<T> extends StatelessWidget {
+  const JournalSegmentBar({
+    super.key,
+    required this.labels,
+    required this.selected,
+    required this.onChanged,
+    this.keys = const {},
+  });
+
+  final Map<T, String> labels;
+  final Map<T, Key?> keys;
+  final T selected;
+  final ValueChanged<T> onChanged;
+
+  @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     return Material(
@@ -261,17 +284,17 @@ class JournalSegments extends StatelessWidget {
         padding: const EdgeInsets.all(4),
         child: Row(
           children: [
-            for (final right in [false, true])
+            for (final option in labels.keys)
               Expanded(
                 child: Semantics(
-                  key: right ? keys?.$2 : keys?.$1,
-                  selected: right == second,
+                  key: keys[option],
+                  selected: option == selected,
                   child: TextButton(
                     style: TextButton.styleFrom(
-                      backgroundColor: right == second
+                      backgroundColor: option == selected
                           ? c.surfaceContainerLowest
                           : Colors.transparent,
-                      foregroundColor: right == second
+                      foregroundColor: option == selected
                           ? c.primary
                           : c.onSurfaceVariant,
                       padding: const EdgeInsets.symmetric(
@@ -280,11 +303,8 @@ class JournalSegments extends StatelessWidget {
                       ),
                       minimumSize: const Size(0, 48),
                     ),
-                    onPressed: () => onChanged(right),
-                    child: Text(
-                      right ? labels.$2 : labels.$1,
-                      textAlign: TextAlign.center,
-                    ),
+                    onPressed: () => onChanged(option),
+                    child: Text(labels[option]!, textAlign: TextAlign.center),
                   ),
                 ),
               ),
