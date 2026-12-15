@@ -152,6 +152,10 @@ void main() {
       tester.widget<YearReviewPage>(find.byType(YearReviewPage)).initialYear,
       year,
     );
+    final services = AppServicesScope.read(
+      tester.element(find.byType(YearReviewPage)),
+    );
+    expect(services.yearReviews.hasSeen(year), isTrue);
     expect(openRate.value, isNull);
     expect(tester.takeException(), isNull);
 

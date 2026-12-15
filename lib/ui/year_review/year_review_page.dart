@@ -125,6 +125,17 @@ class _YearReviewPageState extends State<YearReviewPage> {
     _review = result;
     stories = storiesFor(result);
     page = 0;
+    if (result.count == 0 && result.costs.purchasedCoffees == 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _review != result) return;
+      final history = context
+          .getInheritedWidgetOfExactType<AppServicesScope>()
+          ?.services
+          .yearReviews;
+      if (history != null) {
+        unawaited(history.markSeen(result.year).catchError(reportError));
+      }
+    });
   }
 
   @override

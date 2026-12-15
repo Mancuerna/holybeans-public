@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/app/startup_services.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/preferences/release_notes_settings.dart';
+import 'package:holybeans/data/preferences/year_review_settings.dart';
 import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/data/services/pressure_sensor.dart';
 import 'package:holybeans/data/services/rate_reminders.dart';
@@ -58,6 +59,9 @@ class TestStartup extends StartupServices {
   @override
   Future<DriveSyncModel?> drive(AppDatabase database, PhotoStore photos) =>
       attempt('drive', null);
+  @override
+  Future<YearReviewSettings> yearReviews() =>
+      attempt('year reviews', YearReviewSettings());
   @override
   Future<ReleaseNotesSettings?> releaseNotes(bool existing, String? launch) =>
       attempt('release notes', null);
