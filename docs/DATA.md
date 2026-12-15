@@ -39,7 +39,7 @@ Meticulous piston history remains separate.
 
 Schema 45 and backup 43 record the personal percentage consumed on each
 home brew, robusta and decaf percentages on coffees, and an optional daily
-caffeine goal. Older entries count as fully consumed. A repeat starts at
+caffeine limit. Older entries count as fully consumed. A repeat starts at
 100% even if the original was shared. Inventory always uses the entire dose.
 Archived entries remain in the history. Estimates use the current bean
 composition and method, so corrections apply retrospectively. A missing
@@ -50,7 +50,12 @@ outside journal backups. The simulator previews one additional drink now
 until you clear it or leave the page. It reads favourite recipes and the
 30 most recent non-archived brews with a dose. The chosen share applies
 to a full recipe, independent of how much you drank originally. Simulating
-a drink does not write a brew, consume stock or affect the daily goal.
+a drink does not write a brew, consume stock or affect the daily total.
+
+The brew form previews the selected day's intake with the draft share
+included once. It omits the original entry during edits. Reaching or exceeding
+the optional limit shows a warning without preventing a save. The stored
+preference and backup field remain unchanged.
 
 Each physical bag is a coffee lot. Additional purchases have a separate price
 in cents, including zero for a gift or null for unknown. A single historical

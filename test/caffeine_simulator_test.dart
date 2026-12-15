@@ -67,7 +67,7 @@ void main() {
         tester
             .widgetList<MonochromeEmoji>(find.byType(MonochromeEmoji))
             .map((e) => e.glyph),
-        unorderedEquals(['☕', '⚡', '🌙', '🎯', '🔮']),
+        unorderedEquals(['☕', '⚡', '🌙', '🚦', '🔮']),
       );
       final graph = find.byKey(const ValueKey('caffeine-curve'));
       await tester.drag(graph, const Offset(-75, 0));

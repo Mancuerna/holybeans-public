@@ -330,14 +330,25 @@ class JournalReadQueries {
 
   /// Home only reads a recent window. Archived beans and brews still
   /// count, just as in the journal statistics.
-  Stream<List<CaffeineDrink>> watchCaffeine({DateTime? since}) => database
+  Stream<List<CaffeineDrink>> watchCaffeine({
+    DateTime? since,
+    DateTime? before,
+    String? excludeBrewId,
+  }) => database
       .customSelect(
         '''
     $_caffeineSelect
-    ${since == null ? '' : 'WHERE b.brewed_at_ms >= ?'}
+    WHERE 1 = 1
+    ${since == null ? '' : 'AND b.brewed_at_ms >= ?'}
+    ${before == null ? '' : 'AND b.brewed_at_ms < ?'}
+    ${excludeBrewId == null ? '' : 'AND b.id != ?'}
     ORDER BY b.brewed_at_ms DESC, b.created_at_ms DESC, b.id ASC
     ''',
-        variables: [if (since != null) Variable(since.millisecondsSinceEpoch)],
+        variables: [
+          if (since != null) Variable(since.millisecondsSinceEpoch),
+          if (before != null) Variable(before.millisecondsSinceEpoch),
+          if (excludeBrewId != null) Variable(excludeBrewId),
+        ],
         readsFrom: {database.brews, database.coffees, database.brewMethods},
       )
       .watch()

@@ -67,7 +67,7 @@ void main() {
   });
 
   testWidgets(
-    'home counts more than three brews, saves a goal and opens the history',
+    'home counts more than three brews, saves a limit and opens the history',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
@@ -103,8 +103,11 @@ void main() {
       );
       await tester.tap(tile);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('caffeine-goal')));
+      final limit = find.byKey(const ValueKey('caffeine-goal'));
+      expect(find.text('Límite diario'), findsOneWidget);
+      await tester.tap(limit);
       await tester.pumpAndSettle();
+      expect(find.text('Límite diario de cafeína'), findsOneWidget);
       await tester.enterText(
         find.byKey(const ValueKey('caffeine-goal-input')),
         '230',
@@ -112,6 +115,14 @@ void main() {
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
       expect(find.textContaining('230 mg'), findsOneWidget);
+      final bar = find.descendant(
+        of: limit,
+        matching: find.byType(LinearProgressIndicator),
+      );
+      expect(
+        tester.widget<LinearProgressIndicator>(bar).color,
+        Theme.of(tester.element(limit)).colorScheme.error,
+      );
       final slider = find.byKey(const ValueKey('caffeine-projection'));
       tester.widget<Slider>(slider).onChanged!(240);
       await tester.pump();

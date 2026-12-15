@@ -5,12 +5,14 @@ import 'package:holybeans/core/decimal_format.dart';
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/equipment_presets.dart';
+import 'package:holybeans/data/repositories/journal_queries.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/repositories/maintenance_repository.dart';
 import 'package:holybeans/data/services/device_feedback.dart';
 import 'package:holybeans/domain/frozen_brew.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/brew_adjust_section.dart';
+import 'package:holybeans/ui/brews/brew_caffeine_notice.dart';
 import 'package:holybeans/ui/brews/brew_draft.dart';
 import 'package:holybeans/ui/brews/brew_form_changes.dart';
 import 'package:holybeans/ui/brews/brew_form_fields.dart';
@@ -101,6 +103,8 @@ class BrewForm extends StatefulWidget {
 
 class _BrewFormState extends State<BrewForm> {
   late final services = widget.services ?? AppServicesScope.read(context);
+  late final queries = JournalQueries(services.repository);
+  late final caffeineLimit = queries.watchCaffeineGoal();
   final formKey = GlobalKey<FormState>();
   final _finalWeightKey = GlobalKey();
   final _liveChartKey = GlobalKey();
@@ -111,6 +115,9 @@ class _BrewFormState extends State<BrewForm> {
   BrewFormChanges? _changes;
 
   BrewDraft get draft => model.draft;
+
+  void _setConsumption(int percent) =>
+      setState(() => draft.consumedPercent = percent);
 
   @override
   void initState() {
@@ -446,6 +453,22 @@ class _BrewFormState extends State<BrewForm> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (!model.loadingMethods)
+                    StreamBuilder<int?>(
+                      stream: caffeineLimit,
+                      builder: (context, snapshot) {
+                        if (snapshot.hasError) return Text(s.dataError);
+                        final limit = snapshot.data;
+                        if (limit == null) return const SizedBox.shrink();
+                        return BrewCaffeineNotice(
+                          key: ValueKey(DateUtils.dateOnly(model.brewedAt)),
+                          queries: queries,
+                          model: model,
+                          limit: limit,
+                          onChanged: _setConsumption,
+                        );
+                      },
+                    ),
                   if (model.selectedMethod case final method?
                       when widget.existing == null &&
                           supportsMaintenance(method))
@@ -527,8 +550,7 @@ class _BrewFormState extends State<BrewForm> {
                           key: const ValueKey('brew-consumption'),
                           title: s.caffeineShare,
                           percent: draft.consumedPercent,
-                          onChanged: (value) =>
-                              setState(() => draft.consumedPercent = value),
+                          onChanged: _setConsumption,
                         ),
                     ],
                   ),

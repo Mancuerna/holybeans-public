@@ -64,7 +64,7 @@
   "caffeineBed": "Al acostarme",
   "caffeineBedtime": "Hora de acostarme",
   "caffeineTomorrow": "Mañana",
-  "caffeineGoalShort": "Objetivo diario",
+  "caffeineGoalShort": "Límite diario",
   "caffeineSet": "Fijar",
   "caffeineCurve": "Evolución de la cafeína",
   "caffeineWhatIf": "¿Y si me tomo otro café?",
@@ -92,10 +92,30 @@
   "caffeineDecaf": "Descafeinado en la mezcla",
   "caffeineBlend": "Composición del café",
   "caffeineBlendHint": "Para estimar la cafeína, el resto del café sin descafeinar cuenta como arábica. Para una bolsa totalmente descafeinada, activa el interruptor de descafeinado.",
-  "caffeineGoal": "Objetivo diario personal",
-  "caffeineSetGoal": "Fijar un objetivo diario",
-  "caffeineClear": "Quitar objetivo",
-  "caffeineGoalHint": "Opcional. Elige tu propia referencia en mg. No es una recomendación médica.",
+  "caffeineGoal": "Límite diario de cafeína",
+  "caffeineSetGoal": "Establecer límite diario",
+  "caffeineClear": "Eliminar límite",
+  "caffeineGoalHint": "Opcional. Te avisaremos si con una preparación alcanzas o superas tu límite. No es una recomendación médica.",
+  "caffeineWouldReach": "Alcanzarías tu límite diario de cafeína",
+  "caffeineWouldExceed": "Superarías tu límite diario de cafeína",
+  "caffeineAlreadyReached": "Ya has alcanzado tu límite diario de cafeína",
+  "caffeineAdjustShare": "Ajustar mi consumo",
+  "caffeineBrewShare": "Tu parte aporta {amount}.",
+  "@caffeineBrewShare": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "caffeineExcess": "Superarías el límite en {amount}.",
+  "@caffeineExcess": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "caffeineRemaining": "Cafeína restante estimada",
   "caffeineNow": "Ahora",
   "caffeineProjection": "Si no tomas más café. Incluye las últimas 48 horas, aunque haya cambiado el día.",
