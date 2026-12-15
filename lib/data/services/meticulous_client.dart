@@ -1,13 +1,14 @@
-import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:holybeans/data/services/meticulous_free_pour.dart';
+import 'package:holybeans/data/services/meticulous_http.dart';
 import 'package:holybeans/domain/machine_address.dart';
 import 'package:holybeans/domain/shot_curve.dart';
+
+export 'package:holybeans/data/services/meticulous_http.dart'
+    show MeticulousException, PairingFailure;
 
 /// A shot from a Meticulous espresso machine's history, reduced to what a
 /// brew in HolyBeans can hold.
@@ -210,15 +211,6 @@ num? _number(Object? value) {
   return number?.isFinite == true ? number : null;
 }
 
-class MeticulousException implements Exception {
-  const MeticulousException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => 'MeticulousException: $message';
-}
-
 /// Read-only access to a Meticulous machine's shot history.
 abstract interface class MeticulousSource {
   /// The most recent shots, newest first; with [withCurves] they include
@@ -244,85 +236,24 @@ abstract interface class MeticulousSource {
 }
 
 /// Opens a source for a machine address; tests replace it with a fake.
-MeticulousSource Function(String address) connectMeticulous =
-    MeticulousClient.new;
+MeticulousSource Function(String address, {PairMeticulous? onPair})
+connectMeticulous = MeticulousClient.new;
 
-/// Talks to the machine's HTTP API using only GET requests to history
-/// endpoints (shots and pour overs), which read the history database and
-/// files without changing anything (see docs/DATA.md). No other endpoint is
-/// ever called.
 class MeticulousClient implements MeticulousSource {
-  MeticulousClient(String address, {HttpClient? httpClient})
-    : base = normalizeAddress(address),
-      _http = httpClient ?? HttpClient();
+  MeticulousClient(
+    String address, {
+    HttpClient? httpClient,
+    PairMeticulous? onPair,
+  }) : _http = MeticulousHttp(address, client: httpClient, onPair: onPair);
 
-  final Uri base;
-  final HttpClient _http;
-  bool _closed = false;
-
-  static const _timeout = Duration(seconds: 15);
-  static const _maxResponseBytes = 16 * 1024 * 1024;
+  final MeticulousHttp _http;
+  Uri get base => _http.base;
 
   @override
-  void close() {
-    if (_closed) return;
-    _closed = true;
-    _http.close(force: true);
-  }
+  void close() => _http.close();
 
   /// Accepts "192.168.1.50", "meticulous.local:8080" or a full URL.
   static Uri normalizeAddress(String address) => meticulousAddress(address);
-
-  /// The JSON at [path]; with [missingIsNull], null when the machine
-  /// answers 404 (nothing there, or a firmware without that history).
-  Future<Object?> _get(
-    String path,
-    Map<String, String> query, {
-    bool missingIsNull = false,
-  }) async {
-    if (_closed) throw const MeticulousException('Closed history client');
-    final uri = base.replace(
-      path: path,
-      queryParameters: query.isEmpty ? null : query,
-    );
-    Future<Object?> read() async {
-      final request = await _http.getUrl(uri);
-      request.followRedirects = false;
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      final response = await request.close();
-      if (missingIsNull && response.statusCode == HttpStatus.notFound) {
-        await response.listen(null).cancel();
-        return null;
-      }
-      if (response.statusCode != HttpStatus.ok) {
-        throw MeticulousException('HTTP ${response.statusCode} for $path');
-      }
-      if (response.contentLength > _maxResponseBytes) {
-        throw const FormatException('History response too large');
-      }
-      final bytes = BytesBuilder(copy: false);
-      await for (final chunk in response) {
-        if (bytes.length + chunk.length > _maxResponseBytes) {
-          throw const FormatException('History response too large');
-        }
-        bytes.add(chunk);
-      }
-      return _decodeResponse(bytes.takeBytes());
-    }
-
-    try {
-      return await read().timeout(_timeout);
-    } on MeticulousException {
-      close();
-      rethrow;
-    } on FormatException catch (error) {
-      close();
-      throw MeticulousException('Invalid response: ${error.message}');
-    } on Object catch (error) {
-      close();
-      throw MeticulousException('$error');
-    }
-  }
 
   List<Map<String, Object?>> _history(Object? json) {
     final history = json is Map ? json['history'] : null;
@@ -341,7 +272,7 @@ class MeticulousClient implements MeticulousSource {
     bool withCurves = false,
   }) async {
     final entries = _history(
-      await _get('/api/v1/history', {
+      await _http.get('/api/v1/history', {
         'max_results': '$limit',
         'dump_data': '$withCurves',
       }),
@@ -352,7 +283,7 @@ class MeticulousClient implements MeticulousSource {
   @override
   Future<MeticulousShot> shot(String id) async {
     final entries = _history(
-      await _get('/api/v1/history', {
+      await _http.get('/api/v1/history', {
         'ids': id,
         'max_results': '1',
         'dump_data': 'true',
@@ -365,14 +296,14 @@ class MeticulousClient implements MeticulousSource {
 
   @override
   Future<String?> rating(String id) async {
-    final json = await _get('/api/v1/history/rating/$id', const {});
+    final json = await _http.get('/api/v1/history/rating/$id', const {});
     final rating = json is Map ? json['rating'] : null;
     return rating is String ? rating : null;
   }
 
   @override
   Future<MeticulousFreePour?> lastFreePour() async {
-    final last = await _get(
+    final last = await _http.get(
       '/api/v1/history/pour-over/last',
       const {},
       missingIsNull: true,
@@ -380,7 +311,7 @@ class MeticulousClient implements MeticulousSource {
     if (last is! Map || last['mode'] != 'free_pour') return null;
     final file = last['file'];
     if (file is! String || file.isEmpty) return null;
-    final record = await _get(
+    final record = await _http.get(
       '/api/v1/history/pour-over/files/$file',
       const {},
     );
@@ -394,9 +325,6 @@ class MeticulousClient implements MeticulousSource {
     }
   }
 }
-
-Future<Object?> _decodeResponse(Uint8List bytes) =>
-    Isolate.run(() => jsonDecode(utf8.decode(bytes)));
 
 Future<List<MeticulousShot>> _readShots(List<Map<String, Object?>> entries) =>
     Isolate.run(() => [for (final entry in entries) ?_tryParse(entry)]);

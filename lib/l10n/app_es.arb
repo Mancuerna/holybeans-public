@@ -1162,6 +1162,17 @@
       }
     }
   },
+  "meticulousPairTitle": "Emparejar Meticulous",
+  "meticulousPairRequest": "Solicitar acceso",
+  "meticulousPairIntro": "HolyBeans necesita permiso para leer el historial de esta cafetera.",
+  "meticulousPairHttp": "La conexión HTTP no está cifrada. Usa solo una red de confianza.",
+  "meticulousPairWaiting": "Aprueba la solicitud de HolyBeans en la pantalla de la cafetera.",
+  "meticulousPairRequired": "Empareja la cafetera para leer el historial.",
+  "meticulousPairDenied": "La cafetera ha rechazado la solicitud.",
+  "meticulousPairExpired": "La solicitud ha caducado. Vuelve a intentarlo.",
+  "meticulousPairBusy": "Ya hay una solicitud pendiente o se han hecho demasiados intentos. Espera un minuto.",
+  "meticulousPairStorage": "No se pudo acceder al almacenamiento seguro del teléfono.",
+  "meticulousPairFailed": "No se pudo completar el emparejamiento. Comprueba la conexión e inténtalo de nuevo.",
   "meticulousAddress": "Dirección de la máquina",
   "meticulousAddressHint": "p. ej., meticulous.local",
   "meticulousInvalidAddress": "Eso no parece una dirección.",

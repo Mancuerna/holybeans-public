@@ -144,7 +144,7 @@ Future<void> checkBetaFixes(
   expect((await repository.coffee(bean.id))!.archivedAtMs, isNull);
 
   final original = connectMeticulous;
-  connectMeticulous = (_) => _FixtureMachine();
+  connectMeticulous = (_, {onPair}) => _FixtureMachine();
   try {
     await _brewBean($, 'Alpha fixture', 'Meticulous');
     final importButton = find.byKey(const ValueKey('brew-import-shot'));

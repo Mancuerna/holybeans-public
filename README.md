@@ -64,6 +64,9 @@ Android allows HTTP connections for Meticulous and Gaggimate machines on the
 local network. Optional Loffee Labs coffee search uses HTTPS and your API key;
 see [integration data and credentials](docs/DEVICES.md#loffee-labs-coffee-catalog).
 
+If Meticulous asks for authorization, select **Request access** and approve
+HolyBeans on the machine. See [pairing and older firmware](docs/DEVICES.md#meticulous-pairing).
+
 In the **Add bean** menu, choose **Import from link** and paste an English or Spanish roaster product page. Choose a bag size when available and review the details before saving. The app fetches the page over HTTPS and processes it on the device.
 
 ## Your data

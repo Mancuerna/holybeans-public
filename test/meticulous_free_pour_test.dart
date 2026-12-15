@@ -176,7 +176,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final machine = _FakeMachine();
     final previous = connectMeticulous;
-    connectMeticulous = (address) {
+    connectMeticulous = (address, {onPair}) {
       machine.addresses.add(address);
       return machine;
     };

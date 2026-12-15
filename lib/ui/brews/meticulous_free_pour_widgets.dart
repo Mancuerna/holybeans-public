@@ -5,6 +5,7 @@ import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/extraction_chart.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
+import 'package:holybeans/ui/equipment/meticulous_pairing.dart';
 import 'package:intl/intl.dart';
 
 /// Shows the latest free pour on the scale of the Meticulous at [address]
@@ -51,7 +52,10 @@ class _FreePourPickerState extends State<_FreePourPicker> {
       error = null;
     });
     try {
-      source = connectMeticulous(widget.address);
+      source = connectMeticulous(
+        widget.address,
+        onPair: meticulousPairingPrompt(context),
+      );
       final last = await source.lastFreePour();
       if (mounted) {
         setState(() {
@@ -63,6 +67,10 @@ class _FreePourPickerState extends State<_FreePourPicker> {
       if (!mounted) return;
       final s = AppLocalizations.of(context);
       setState(() => error = s.meticulousInvalidAddress);
+    } on PairingFailure catch (failure) {
+      if (!mounted) return;
+      final s = AppLocalizations.of(context);
+      setState(() => error = pairingMessage(s, failure));
     } on MeticulousException catch (failure) {
       if (!mounted) return;
       final s = AppLocalizations.of(context);

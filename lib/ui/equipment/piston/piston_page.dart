@@ -3,6 +3,7 @@ import 'package:holybeans/data/repositories/piston_repository.dart';
 import 'package:holybeans/domain/meticulous/piston_analysis.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
+import 'package:holybeans/ui/equipment/meticulous_pairing.dart';
 import 'package:holybeans/ui/equipment/piston/piston_chart.dart';
 import 'package:holybeans/ui/equipment/piston/piston_credits.dart';
 import 'package:holybeans/ui/equipment/piston/piston_model.dart';
@@ -31,6 +32,7 @@ class _PistonPageState extends State<PistonPage> {
     widget.repository,
     widget.methodId,
     widget.address,
+    onPair: meticulousPairingPrompt(context),
   )..open();
   int days = 90;
   bool speed = false;
@@ -125,11 +127,18 @@ class _PistonPageState extends State<PistonPage> {
                       const SizedBox(height: 8),
                       Text('${s.pistonProgress}: ${model.processed}'),
                     ],
-                    if (model.failed || model.loadFailed)
+                    if (model.failed ||
+                        model.loadFailed ||
+                        model.pairingFailure != null)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Text(
-                          model.loadFailed ? s.dataError : s.pistonOffline,
+                          model.loadFailed
+                              ? s.dataError
+                              : switch (model.pairingFailure) {
+                                  final failure? => pairingMessage(s, failure),
+                                  null => s.pistonOffline,
+                                },
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                           ),

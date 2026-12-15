@@ -60,6 +60,10 @@ Android permite conexiones HTTP con máquinas Meticulous y Gaggimate en la red
 local. La búsqueda opcional de cafés en Loffee Labs usa HTTPS y tu clave de API;
 consulta los [datos y credenciales de la integración](docs/DEVICES.md#loffee-labs-coffee-catalog).
 
+Si la Meticulous pide autorización, pulsa **Solicitar acceso** y acepta la
+solicitud de HolyBeans en la cafetera. Los firmwares antiguos siguen funcionando
+sin [emparejamiento](docs/DEVICES.md#meticulous-pairing).
+
 En el menú de **Añadir grano**, elige **Importar desde enlace** y pega la ficha del tostador en español o inglés. Si hay varias bolsas, elige el tamaño y revisa los datos antes de guardar. La app lee la página por HTTPS y procesa los datos en el dispositivo.
 
 ## Privacidad y copias

@@ -30,7 +30,7 @@ void main() {
             machineAddress: 'meticulous.local',
           );
           final source = FakePistonSource(pistonFixture());
-          connectPistonHistory = (_) => source;
+          connectPistonHistory = (_, {onPair}) => source;
           $.tester.platformDispatcher.platformBrightnessTestValue =
               language == 'es' ? Brightness.dark : Brightness.light;
           await $.pumpWidgetAndSettle(
@@ -70,7 +70,8 @@ void main() {
           );
           await $.takeNativeScreenshot('piston-maintenance-$language');
           await $.platform.android.pressBack();
-          connectPistonHistory = (_) => FakePistonSource([], offline: true);
+          connectPistonHistory = (_, {onPair}) =>
+              FakePistonSource([], offline: true);
           await $.tap(entry);
           await $.waitUntilVisible(find.text(s.pistonOffline));
           await $.takeNativeScreenshot('piston-offline-$language');
