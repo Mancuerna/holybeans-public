@@ -7,10 +7,91 @@ import 'package:holybeans/ui/profiles/profile_guide_chart.dart';
 import 'package:holybeans/ui/profiles/profile_guide_page.dart';
 import 'package:holybeans/ui/profiles/profile_guide_summary.dart';
 
+import 'helpers/chart_paints.dart';
 import 'helpers/fake_pressure_sensor.dart';
+import 'helpers/manual_stopwatch.dart';
 import 'helpers/ui_test_support.dart';
+import 'helpers/widget_build_counts.dart';
 
 void main() {
+  testWidgets('sensor readings retain controls, instructions and axes', (
+    tester,
+  ) async {
+    final sensor = FakePressureSensor(connected: true);
+    final watch = ManualStopwatch();
+    final pressure = BrewPressureSession(sensor, stopwatch: watch);
+    final minutes = TextEditingController();
+    final seconds = TextEditingController();
+    final timer = BrewTimer(
+      minutes: minutes,
+      seconds: seconds,
+      onStart: pressure.timerStarted,
+      onStop: pressure.timerStopped,
+      onReset: pressure.timerReset,
+    );
+    addTearDown(() {
+      timer.dispose();
+      minutes.dispose();
+      seconds.dispose();
+      pressure.dispose();
+      sensor.dispose();
+    });
+    await tester.pumpWidget(
+      localizedApp(
+        home: ProfileGuidePage(
+          timer: timer,
+          pressure: pressure,
+          profile: ExtractionProfile.example(
+            'p',
+            'Example',
+          ).copyWith(smartSync: false),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    timer.toggle();
+    await tester.pump();
+    final chart = find.byType(ProfileGuideChart);
+    final builds = await countWidgetRebuilds(
+      {
+        'info': tester.element(find.byType(ExpansionTile).first),
+        'mode': tester.element(
+          find.byKey(const ValueKey('profile-guide-mode')),
+        ),
+        'toggle': tester.element(
+          find.byKey(const ValueKey('profile-guide-toggle')),
+        ),
+      },
+      () async {
+        final paints = await countChartPaints(tester, chart, () async {
+          for (var i = 0; i < 100; i++) {
+            watch.elapsed = Duration(milliseconds: 50 * (i + 1));
+            sensor.emit(i / 10);
+            await tester.pump(const Duration(milliseconds: 50));
+          }
+        });
+        expect(paints, (background: 0, live: 100));
+      },
+    );
+    expect(builds, {'info': 0, 'mode': 0, 'toggle': 0});
+    final trace = tester.widget<ProfileGuideChart>(chart).pressureTrace;
+    expect(trace.last.value, 9.9);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.widget<ProfileGuideChart>(chart).pressureTrace, same(trace));
+    final changed = await countChartPaints(tester, chart, () async {
+      sensor.emit(20);
+      await tester.pump();
+    });
+    expect(changed, (background: 1, live: 1));
+    timer.stop();
+    await tester.pump();
+    expect(find.byIcon(Icons.play_arrow), findsOneWidget);
+    timer.reset();
+    await tester.pump();
+    expect(tester.widget<ProfileGuideChart>(chart).pressureTrace, isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   test('combined axes share time but scale each channel independently', () {
     final profile = ExtractionProfile.example('p', 'Both');
     final chart = ProfileGuideChart(
