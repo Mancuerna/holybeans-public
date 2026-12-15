@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,8 @@ import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/caffeine/caffeine_view.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
+
+const _timeAxisInsets = EdgeInsets.only(left: 36, right: 6);
 
 class CaffeineChart extends StatefulWidget {
   const CaffeineChart(this.timeline, {super.key});
@@ -17,6 +20,8 @@ class CaffeineChart extends StatefulWidget {
 
 class _CaffeineChartState extends State<CaffeineChart> {
   DateTime? selection;
+  bool _pointerDown = false;
+  bool _stepping = false;
 
   @override
   void didUpdateWidget(CaffeineChart oldWidget) {
@@ -42,13 +47,24 @@ class _CaffeineChartState extends State<CaffeineChart> {
         : DateUtils.isSameDay(at, t.now)
         ? formatRegionalTime(at, regionalLocale)
         : formatRegionalDateTime(at, regionalLocale);
-    DateTime fromSlider(double minutes) =>
-        t.now.add(Duration(minutes: minutes.round()));
     void select(DateTime at) => setState(() {
       selection = at == t.now ? null : at;
     });
     final min = t.start.difference(t.now).inMinutes.toDouble();
     final max = t.end.difference(t.now).inMinutes.toDouble();
+    final value = time.difference(t.now).inMinutes.toDouble().clamp(min, max);
+    const step = 5.0;
+    DateTime fromSlider(double minutes) =>
+        t.now.add(Duration(minutes: minutes.clamp(min, max).round()));
+    // Continuous sliders use a percentage of the range for keyboard and
+    // screen-reader actions. Keep these at five minutes in both directions.
+    DateTime adjusted(double v) {
+      final direction = (v - value).round().sign;
+      return direction == 0 ? time : fromSlider(value + direction * step);
+    }
+
+    DateTime scrubbed(double v) =>
+        fromSlider(v == min || v == max ? v : (v / step).round() * step);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -104,27 +120,37 @@ class _CaffeineChartState extends State<CaffeineChart> {
                 },
               ),
             ),
-            // Also expose precise keyboard and screen-reader navigation.
-            Slider(
-              key: const ValueKey('caffeine-projection'),
-              min: min,
-              max: max,
-              divisions: ((max - min) / 5).round(),
-              value: time
-                  .difference(t.now)
-                  .inMinutes
-                  .toDouble()
-                  .clamp(min, max),
-              semanticFormatterCallback: (v) {
-                final at = fromSlider(v);
-                return [
-                  label(at),
-                  remainingMg(t, at),
-                  if (t.extraMg > 0 && !at.isBefore(t.now))
-                    '${s.caffeineScenario} ${caffeineMg(t.at(at, simulated: true))}',
-                ].join(' · ');
-              },
-              onChanged: (v) => select(fromSlider(v)),
+            SizedBox(
+              height: kMinInteractiveDimension,
+              child: Listener(
+                onPointerDown: (_) => _pointerDown = true,
+                onPointerCancel: (_) => _pointerDown = false,
+                // A quick tap can be recognized while dispatching pointer-up.
+                onPointerUp: (_) =>
+                    scheduleMicrotask(() => _pointerDown = false),
+                child: Slider(
+                  key: const ValueKey('caffeine-projection'),
+                  padding: _timeAxisInsets,
+                  min: min,
+                  max: max,
+                  value: value,
+                  semanticFormatterCallback: (v) {
+                    final at = adjusted(v);
+                    return [
+                      label(at),
+                      remainingMg(t, at),
+                      if (t.extraMg > 0 && !at.isBefore(t.now))
+                        '${s.caffeineScenario} ${caffeineMg(t.at(at, simulated: true))}',
+                    ].join(' · ');
+                  },
+                  // Flutter animates the thumb between divisions. Snap the time
+                  // ourselves so the thumb and cursor move in the same frame.
+                  onChangeStart: (_) => _stepping = !_pointerDown,
+                  onChangeEnd: (_) => _stepping = false,
+                  onChanged: (v) =>
+                      select(_stepping ? adjusted(v) : scrubbed(v)),
+                ),
+              ),
             ),
             if (selection != null)
               Align(
@@ -160,8 +186,12 @@ class _CurvePainter extends CustomPainter {
   final String bedLabel;
   final TextStyle style;
 
-  Rect _plot(Size size) =>
-      Rect.fromLTRB(36, 31, size.width - 6, size.height - 24);
+  Rect _plot(Size size) => Rect.fromLTRB(
+    _timeAxisInsets.left,
+    31,
+    size.width - _timeAxisInsets.right,
+    size.height - 24,
+  );
   double get _span => t.end.difference(t.start).inMilliseconds.toDouble();
 
   DateTime timeAt(double x, Size size) {
