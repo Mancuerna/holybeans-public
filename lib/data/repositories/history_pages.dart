@@ -41,6 +41,16 @@ class HistoryPages {
       row.read<String>('method_name'),
   ];
 
+  Future<List<String>> grinders() async => [
+    for (final row
+        in await reads.database
+            .customSelect(
+              "SELECT DISTINCT grinder_name FROM display_brews WHERE trim(grinder_name) <> '' ORDER BY lower(grinder_name)",
+            )
+            .get())
+      row.read<String>('grinder_name'),
+  ];
+
   Future<HistoryPage> page(
     HistoryQuery query,
     List<Coffee> coffees, {
@@ -95,6 +105,9 @@ class HistoryPages {
           ]);
         } else if (query.methodName != null) {
           where('b.method_name = ?', query.methodName!);
+        }
+        if (query.grinderName case final grinder?) {
+          where('b.grinder_name = ?', grinder);
         }
         if (query.startMs != null) where('b.brewed_at_ms >= ?', query.startMs!);
         if (query.endMs != null) where('b.brewed_at_ms < ?', query.endMs!);

@@ -394,6 +394,9 @@
     }
   },
   "anyBean": "Cualquier grano",
+  "anyGrinder": "Cualquier molino",
+  "searchGrinderHint": "Buscar molino",
+  "grinderNoMatch": "No hay molinos que coincidan.",
   "anyMethod": "Cualquier método",
   "dateRange": "Intervalo de fechas",
   "selectStartDate": "Seleccionar fecha inicial",

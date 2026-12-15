@@ -12,6 +12,7 @@ import 'helpers/test_database.dart';
 HistoryQuery selection({
   List<String> tools = const [],
   String? method,
+  String? grinder,
   String text = '',
   bool archived = false,
   bool ascending = false,
@@ -23,6 +24,7 @@ HistoryQuery selection({
   coffeeId: null,
   methodId: null,
   methodName: method,
+  grinderName: grinder,
   toolIds: tools,
   startMs: null,
   endMs: null,
@@ -48,6 +50,37 @@ void main() {
     tools: await db.select(db.methodTools).get(),
     toolSelections: await db.select(db.brewToolSelections).get(),
   );
+
+  test('grinders follow current names, including archived equipment, in both history queries', () async {
+    final grinder = await repo.createGrinder(name: 'Old');
+    final match = await repo.createBrew(
+      coffeeId: coffee,
+      methodName: 'V60',
+      grinderId: grinder,
+      grinderName: 'Old',
+    );
+    await repo.createBrew(
+      coffeeId: coffee,
+      methodName: 'Espresso',
+      grinderId: grinder,
+      grinderName: 'Old',
+    );
+    await repo.createBrew(coffeeId: coffee, methodName: 'V60', notes: 'C40');
+    await repo.updateGrinder(id: grinder, name: 'C40');
+    await repo.setGrinderArchived(grinder, archived: true);
+    final data = await snapshot();
+    final model = HistoryViewModel();
+    addTearDown(model.dispose);
+    final pages = HistoryPages(repo.reads);
+    final query = selection(grinder: 'C40', method: 'V60');
+    model.update(data, query);
+    expect(model.grinders, ['C40']);
+    expect(await pages.grinders(), model.grinders);
+    expect(model.visible.map((row) => row.id), [match]);
+    expect((await pages.page(query, data.coffees)).rows.map((row) => row.id), [
+      match,
+    ]);
+  });
 
   test(
     'accessories work alone, intersect and retain merged and archived history',

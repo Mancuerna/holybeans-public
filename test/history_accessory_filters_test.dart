@@ -42,6 +42,7 @@ void main() {
           methodId: method,
           methodName: name,
           methodToolIds: tools,
+          grinderName: method == v60 ? 'C40' : 'K6',
         );
       }
       await repo.setMethodToolArchived(paper, archived: true);
@@ -79,6 +80,22 @@ void main() {
 
       await openFilters();
       expect(find.text('Any method'), findsOneWidget);
+      expect(find.text('Any grinder'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('history-grinder-filter')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('history-grinder-search')),
+        'c40',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('C40').last);
+      await tester.pumpAndSettle();
+      await closeSheet();
+      expect(find.byType(Card), findsOneWidget);
+      await tester.tap(find.byTooltip('Clear filter: C40'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Card), findsNWidgets(3));
+      await openFilters();
       await openAccessories();
       final search = find.byKey(const ValueKey('history-tool-search'));
       await tester.enterText(search, 'abaca');

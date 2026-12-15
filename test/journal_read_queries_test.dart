@@ -17,6 +17,7 @@ const HistoryQuery query = (
   methodName: null,
   startMs: null,
   endMs: null,
+  grinderName: null,
   toolIds: <String>[],
   minimumRating: null,
 );
@@ -102,6 +103,7 @@ void main() {
         methodName: null,
         startMs: null,
         endMs: null,
+        grinderName: null,
         toolIds: <String>[],
         minimumRating: null,
       ), await repo.allCoffees());
@@ -121,6 +123,7 @@ void main() {
         methodName: null as String?,
         startMs: null as int?,
         endMs: null as int?,
+        grinderName: null,
         toolIds: <String>[],
         minimumRating: null as double?,
       );
@@ -157,6 +160,7 @@ void main() {
         methodName: null,
         startMs: null,
         endMs: null,
+        grinderName: null,
         toolIds: <String>[],
         minimumRating: null,
       );

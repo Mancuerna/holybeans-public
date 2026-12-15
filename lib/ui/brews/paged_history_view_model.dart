@@ -99,11 +99,11 @@ class PagedHistoryViewModel extends HistoryViewModel {
     notifyListeners();
     final generation = _generation;
     unawaited(
-      pages
-          .methods()
+      (pages.methods(), pages.grinders()).wait
           .then((value) {
             if (_closed || generation != _generation) return;
-            methods = value;
+            methods = value.$1;
+            grinders = value.$2;
             notifyListeners();
           })
           .catchError(reportError),

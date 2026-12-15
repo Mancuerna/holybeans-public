@@ -377,6 +377,9 @@
     }
   },
   "anyBean": "Any bean",
+  "anyGrinder": "Any grinder",
+  "searchGrinderHint": "Search grinders",
+  "grinderNoMatch": "No matching grinders.",
   "anyMethod": "Any method",
   "dateRange": "Date range",
   "selectStartDate": "Select start date",

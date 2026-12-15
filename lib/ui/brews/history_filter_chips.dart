@@ -56,6 +56,14 @@ class HistoryFilterChips extends StatelessWidget {
                     filters.methodName = null;
                   }),
                 ),
+              if (filters.grinderName case final grinder?)
+                _ActiveFilter(
+                  maxLabelWidth: (constraints.maxWidth - 88).clamp(48, 220),
+                  id: 'grinder',
+                  label: grinder,
+                  clearLabel: s.historyClearFilter,
+                  onDeleted: () => clear(() => filters.grinderName = null),
+                ),
               for (final id in filters.toolIds)
                 _ActiveFilter(
                   maxLabelWidth: (constraints.maxWidth - 88).clamp(48, 220),

@@ -22,6 +22,7 @@ class HistoryViewModel extends ChangeNotifier {
   Object? error;
   List<Brew> visible = const [];
   List<Coffee> coffeeOptions = const [];
+  List<String> grinders = const [];
   List<String> methods = const [];
   List<MethodTool> toolOptions = const [];
   List<MethodTool>? _tools;
@@ -83,6 +84,11 @@ class HistoryViewModel extends ChangeNotifier {
         ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     }
     if (!sameBrews) {
+      grinders = {
+        for (final brew in data.brews)
+          if (brew.grinderName case final name? when name.trim().isNotEmpty)
+            name,
+      }.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
       methods = {...data.brews.map((brew) => brew.methodName)}.toList()
         ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
       _large =

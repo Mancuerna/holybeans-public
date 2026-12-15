@@ -19,6 +19,7 @@ const HistoryQuery empty = (
   methodName: null,
   startMs: null,
   endMs: null,
+  grinderName: null,
   toolIds: <String>[],
   minimumRating: null,
 );
@@ -31,6 +32,7 @@ HistoryQuery query(String text) => (
   methodName: null,
   startMs: null,
   endMs: null,
+  grinderName: null,
   toolIds: const <String>[],
   minimumRating: null,
 );
@@ -111,6 +113,7 @@ void main() {
       methodName: 'V60',
       startMs: 100,
       endMs: 101,
+      grinderName: null,
       toolIds: const <String>[],
       minimumRating: 4.0,
     );
@@ -135,6 +138,7 @@ void main() {
       methodName: null,
       startMs: null,
       endMs: null,
+      grinderName: null,
       toolIds: <String>[],
       minimumRating: null,
     );
