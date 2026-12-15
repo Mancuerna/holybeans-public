@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.38.0](https://github.com/Mancuerna/holybeans-public/compare/v1.37.0...v1.38.0) (2026-12-15)
+
+
+### Features
+
+* **caffeine:** warn when a brew reaches the daily limit ([#269](https://github.com/Mancuerna/holybeans-public/issues/269)) ([b24ab30](https://github.com/Mancuerna/holybeans-public/commit/b24ab30d4dcb55764e6e0cc3ebcc6d552b344c6d))
+* **equipment:** add maintenance reminders for espresso methods ([#268](https://github.com/Mancuerna/holybeans-public/issues/268)) ([3a345ce](https://github.com/Mancuerna/holybeans-public/commit/3a345ce2af56cb90f7d88111d90775bd50cc7f6b))
+* filter brews by grinder and repeat bag freezing reminders ([#270](https://github.com/Mancuerna/holybeans-public/issues/270)) ([cd48f4e](https://github.com/Mancuerna/holybeans-public/commit/cd48f4e4c7e1ac6fd0838f3862f6e30c6e7d9610))
+* **share:** add estimated caffeine to brew templates ([#265](https://github.com/Mancuerna/holybeans-public/issues/265)) ([8819142](https://github.com/Mancuerna/holybeans-public/commit/88191423d353c9986765c5b642dc9a0e44cf6416))
+
+
+### Bug Fixes
+
+* **stats:** exclude free bags from price comparisons and hide viewed recaps ([#267](https://github.com/Mancuerna/holybeans-public/issues/267)) ([1bedbe7](https://github.com/Mancuerna/holybeans-public/commit/1bedbe75ebde1d896dcb92c4350ff2ff35a0e67a))
+
 ## [1.37.0](https://github.com/Mancuerna/holybeans-public/compare/v1.36.0...v1.37.0) (2026-12-14)
 
 
