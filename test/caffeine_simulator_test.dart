@@ -1,8 +1,13 @@
+import 'dart:ui' show SemanticsAction;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/preferences/caffeine_settings.dart';
 import 'package:holybeans/data/repositories/journal_queries.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
+import 'package:holybeans/domain/caffeine.dart';
+import 'package:holybeans/domain/caffeine_timeline.dart';
 import 'package:holybeans/ui/caffeine/caffeine_chart.dart';
 import 'package:holybeans/ui/caffeine/caffeine_page.dart';
 import 'package:holybeans/ui/caffeine/caffeine_view.dart';
@@ -21,6 +26,60 @@ class _Settings implements CaffeineSettings {
 }
 
 void main() {
+  testWidgets('the time slider and curve follow each drag in the same frame', (
+    tester,
+  ) async {
+    final now = DateTime(2026, 12, 14, 12);
+    final timeline = CaffeineTimeline(CaffeineLog([], now), 22 * 60);
+    await tester.pumpWidget(
+      localizedApp(home: Scaffold(body: CaffeineChart(timeline))),
+    );
+    final slider = find.byKey(const ValueKey('caffeine-projection'));
+    final curve = find.byKey(const ValueKey('caffeine-curve'));
+    final plot = tester.getRect(curve);
+    final center = tester.getCenter(slider);
+    // The timeline spans midnight to midnight, with noon at its midpoint.
+    final start = plot.left + 36;
+    final width = plot.right - 6 - start;
+    final gesture = await tester.startGesture(
+      Offset(start + width / 2, center.dy),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    for (final fraction in [.75, .25]) {
+      final x = start + width * fraction;
+      await gesture.moveTo(Offset(x, center.dy));
+      await tester.pump();
+      expect(tester.widget<Slider>(slider).value, (fraction - .5) * 1440);
+      // Slider paints in track coordinates. The curve includes its axis labels.
+      expect(
+        tester.renderObject<RenderBox>(slider),
+        paints..circle(x: width * fraction),
+      );
+      expect(
+        tester.renderObject<RenderBox>(curve),
+        paints..something(
+          (method, arguments) =>
+              method == #drawCircle &&
+              (arguments.first as Offset).dx == x - plot.left,
+        ),
+      );
+    }
+    await gesture.up();
+    await tester.tapAt(Offset(start + width * .75, center.dy));
+    await tester.pump();
+    expect(tester.widget<Slider>(slider).value, 360);
+    tester.semantics.increase(
+      find.semantics.byAction(SemanticsAction.increase),
+    );
+    await tester.pump();
+    expect(tester.widget<Slider>(slider).value, 365);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    expect(tester.widget<Slider>(slider).value, 360);
+  });
+
   testWidgets(
     'compare a favourite, change it and clear without writing a brew',
     (tester) async {
