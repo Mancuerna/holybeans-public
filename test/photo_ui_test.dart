@@ -32,6 +32,7 @@ void main() {
     final repository = JournalRepository(database);
     final coffeeId = await repository.createCoffee(
       name: 'Pictured bean',
+      initialGrams: 125,
       roaster: 'Test roaster',
     );
     final name = (await tester.runAsync(
@@ -55,7 +56,13 @@ void main() {
 
     await tester.tap(find.text('Pictured bean'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('detail-photo')), findsOneWidget);
+    final photo = find.byKey(const ValueKey('detail-photo'));
+    final weight = find.text('125 of 125 g');
+    expect(tester.getRect(photo).right, lessThan(tester.getRect(weight).left));
+    expect(
+      tester.getRect(photo).bottom,
+      lessThan(tester.getRect(find.byKey(const ValueKey('adjust-stock'))).top),
+    );
     await tester.tap(find.byTooltip('Edit bean'));
     await tester.pumpAndSettle();
 

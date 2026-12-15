@@ -12,3 +12,12 @@ String bagLabel(CoffeeLot lot, AppLocalizations s) {
     if (roast != null) formatRegionalDate(roast, regionalLocale),
   ].join(' · ');
 }
+
+/// Keep the code visible even when two bags share their roast date.
+String detailBagLabel(CoffeeLot lot, AppLocalizations s) {
+  final bag = '${s.bag} ${bagCode(lot.id)}';
+  final roast = DateTime.tryParse(lot.roastDate ?? '');
+  return roast == null
+      ? bag
+      : '$bag (${formatRegionalDate(roast, regionalLocale)})';
+}

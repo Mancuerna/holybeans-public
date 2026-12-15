@@ -232,7 +232,10 @@ Future<void> checkHomeAndBrewDetails(
   await $.tap(
     find.descendant(of: homeBean, matching: find.text(coffees.single.name)),
   );
-  await $.waitUntilVisible(find.text('Price per kg'));
+  await $.scrollUntilVisible(
+    finder: find.textContaining('/kg)'),
+    view: verticalScrollable(find.byType(BottomSheet)),
+  );
   await $.platformAutomator.android.pressBack();
   await $.tester.pumpAndSettle();
 

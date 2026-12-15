@@ -17,11 +17,15 @@ class StockAdjustmentSection extends StatelessWidget {
     required this.coffee,
     required this.stock,
     required this.adjustments,
+    this.onAddBag,
+    this.onFreeze,
   });
   final StockAdjustmentRepository repository;
   final Coffee coffee;
   final CoffeeStock stock;
   final List<StockAdjustment> adjustments;
+  final VoidCallback? onAddBag;
+  final VoidCallback? onFreeze;
 
   @override
   Widget build(BuildContext context) {
@@ -30,25 +34,57 @@ class StockAdjustmentSection extends StatelessWidget {
     for (final row in adjustments) {
       operations.putIfAbsent(row.operationId, () => []).add(row);
     }
+    final buttons = <Widget>[
+      if (coffee.archivedAtMs == null)
+        _action(
+          context,
+          'adjust-stock',
+          s.coffeeAdjustWeight,
+          () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => StockAdjustmentForm(
+                repository: repository,
+                coffee: coffee,
+                stock: stock,
+              ),
+            ),
+          ),
+        ),
+      if (onAddBag != null)
+        _action(context, 'add-coffee-bag', s.addBag, onAddBag!),
+      if (onFreeze != null)
+        _action(context, 'freeze-coffee-button', s.coffeeFreeze, onFreeze!),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (coffee.archivedAtMs == null)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              key: const ValueKey('adjust-stock'),
-              icon: const Icon(Icons.balance_rounded),
-              label: Text(s.stockAdjustTitle),
-              onPressed: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (_) => StockAdjustmentForm(
-                    repository: repository,
-                    coffee: coffee,
-                    stock: stock,
-                  ),
-                ),
-              ),
+        if (buttons.isNotEmpty)
+          Material(
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(10),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final minWidth = MediaQuery.textScalerOf(context).scale(100);
+                if (box.maxWidth < minWidth * buttons.length) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: buttons,
+                  );
+                }
+                return Row(
+                  children: [
+                    for (final (index, button) in buttons.indexed) ...[
+                      if (index > 0)
+                        Container(
+                          width: 1,
+                          height: 20,
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                      Expanded(child: button),
+                    ],
+                  ],
+                );
+              },
             ),
           ),
         if (operations.isNotEmpty)
@@ -71,6 +107,21 @@ class StockAdjustmentSection extends StatelessWidget {
       ],
     );
   }
+
+  Widget _action(
+    BuildContext context,
+    String key,
+    String label,
+    VoidCallback onPressed,
+  ) => TextButton(
+    key: ValueKey(key),
+    style: TextButton.styleFrom(
+      foregroundColor: Theme.of(context).colorScheme.primary,
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+    ),
+    onPressed: onPressed,
+    child: Text(label, textAlign: TextAlign.center),
+  );
 }
 
 class _AdjustmentRow extends StatefulWidget {
@@ -144,13 +195,22 @@ class _AdjustmentRowState extends State<_AdjustmentRow> {
       0,
       (sum, r) => sum + r.resultingGrams - (r.previousGrams ?? 0),
     );
+    final locale = regionalLocale.toString();
+    final amount = unknown
+        ? s.stockAdjustCurrent(
+            formatGrams(
+              widget.rows.fold<double>(0, (sum, r) => sum + r.resultingGrams),
+              locale,
+            ),
+          )
+        : '${delta > 0 ? '+' : ''}${formatGrams(delta, locale)}';
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${stockAdjustmentReason(s, row.reason)} · ${unknown ? s.stockAdjustCurrent(formatGrams(widget.rows.fold<double>(0, (sum, r) => sum + r.resultingGrams), regionalLocale.toString())) : '${delta > 0 ? '+' : ''}${formatGrams(delta, regionalLocale.toString())}'}',
+            '${stockAdjustmentReason(s, row.reason)}, $amount',
             style: Theme.of(context).textTheme.titleSmall,
           ),
           Text(
@@ -162,7 +222,7 @@ class _AdjustmentRowState extends State<_AdjustmentRow> {
           if (widget.showBag)
             for (final allocation in widget.rows)
               Text(
-                '${s.bag} · ${bagCode(allocation.lotId)} · ${formatGrams(allocation.resultingGrams, regionalLocale.toString())}',
+                '${s.bag} ${bagCode(allocation.lotId)}, ${formatGrams(allocation.resultingGrams, locale)}',
               ),
           if (row.frozenPortionId != null) Text(s.frozen),
           if (row.notes != null) Text(row.notes!),

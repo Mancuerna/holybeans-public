@@ -65,6 +65,25 @@ class FreshnessSection extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
+    final day = freshness.day;
+    final windows = freshness.windows;
+    final forecasts = {
+      for (final style in BrewStyle.values)
+        style: _forecast(s, windows[style]!, day),
+    };
+    final sameForecast = forecasts.values.toSet().length == 1;
+    final age = [
+      if (freshness.restDays == null &&
+          freshness.pausedDays == 0 &&
+          freshness.openedDays == null)
+        s.coffeeAgeByRoast(day)
+      else ...[
+        s.freshnessDay(day),
+        if (freshness.restDays == null) s.freshnessBasisRoast,
+        if (freshness.pausedDays > 0) s.freshnessPaused(freshness.pausedDays),
+        if (freshness.openedDays case final days?) s.freshnessOpened(days),
+      ],
+    ].join('. ');
     return Column(
       key: const ValueKey('freshness-section'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,15 +112,9 @@ class FreshnessSection extends StatelessWidget {
           ],
         ),
         if (freshness.restDays case final days?)
-          Container(
+          Padding(
             key: const ValueKey('freshness-roaster-rest'),
-            width: double.infinity,
-            margin: const EdgeInsets.only(bottom: 16),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(12),
-            ),
+            padding: const EdgeInsets.only(bottom: 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -116,23 +129,36 @@ class FreshnessSection extends StatelessWidget {
               ],
             ),
           ),
+        if (sameForecast) ...[
+          Text(forecasts.values.first, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: 14),
+        ],
         for (final style in BrewStyle.values)
           _FreshnessRow(
             style: style,
-            day: freshness.day,
-            window: freshness.windows[style]!,
+            day: day,
+            window: windows[style]!,
+            forecast: sameForecast ? null : forecasts[style],
           ),
         const _FreshnessLegend(),
-        const SizedBox(height: 12),
-        Text(
-          [
-            s.freshnessDay(freshness.day),
-            if (freshness.restDays == null) s.freshnessBasisRoast,
-            if (freshness.pausedDays > 0)
-              s.freshnessPaused(freshness.pausedDays),
-            if (freshness.openedDays case final days?) s.freshnessOpened(days),
-          ].join('. '),
-          style: muted,
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 12,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const _TodayMarker(),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(s.today, style: theme.textTheme.labelMedium),
+                ),
+              ],
+            ),
+            Text(age, style: muted),
+          ],
         ),
         if (freshness.ratedDays.length >= 2) ...[
           const SizedBox(height: 14),
@@ -184,13 +210,23 @@ class FreshnessSection extends StatelessWidget {
   }
 }
 
+String _forecast(AppLocalizations s, FreshnessWindow window, int day) {
+  final phase = window.phaseAt(day);
+  if (phase == FreshnessPhase.good) {
+    return s.coffeeFreshGood(window.daysLeftInPhase(day)!);
+  }
+  return freshnessTimeLabel(s, window, day) ?? freshnessPhaseLabel(s, phase);
+}
+
 class _FreshnessRow extends StatelessWidget {
   const _FreshnessRow({
     required this.style,
     required this.day,
     required this.window,
+    required this.forecast,
   });
 
+  final String? forecast;
   final BrewStyle style;
   final int day;
   final FreshnessWindow window;
@@ -211,46 +247,15 @@ class _FreshnessRow extends StatelessWidget {
       excludeSemantics: true,
       child: Padding(
         key: ValueKey('freshness-${style.name}'),
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.only(bottom: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      style == BrewStyle.espresso
-                          ? Icons.coffee_rounded
-                          : Icons.water_drop_outlined,
-                      size: 18,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      brewStyleLabel(s, style),
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-                FreshnessPhaseChip(phase: phase),
-                if (timing != null)
-                  Text(
-                    timing,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-              ],
-            ),
+            Text(brewStyleLabel(s, style), style: theme.textTheme.titleSmall),
+            if (forecast case final text?)
+              Text(text, style: theme.textTheme.bodyMedium),
             const SizedBox(height: 5),
-            FreshnessBar(day: day, window: window, showToday: true),
+            FreshnessBar(day: day, window: window),
           ],
         ),
       ),
@@ -291,48 +296,52 @@ class _FreshnessLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
-    return Wrap(
-      spacing: 12,
-      runSpacing: 6,
-      children: [
-        for (final phase in FreshnessPhase.values)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.circle,
-                size: 8,
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          for (final phase in FreshnessPhase.values)
+            Text(
+              freshnessPhaseLabel(s, phase),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w600,
                 color: freshnessPhaseColor(context, phase),
               ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  freshnessPhaseLabel(s, phase),
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-              ),
-            ],
-          ),
-      ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TodayMarker extends StatelessWidget {
+  const _TodayMarker();
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: 14,
+      height: 14,
+      decoration: BoxDecoration(
+        color: colors.surface,
+        shape: BoxShape.circle,
+        border: Border.all(color: colors.onSurface, width: 2),
+      ),
     );
   }
 }
 
 class FreshnessBar extends StatelessWidget {
-  const FreshnessBar({
-    super.key,
-    required this.day,
-    required this.window,
-    this.showToday = false,
-  });
+  const FreshnessBar({super.key, required this.day, required this.window});
 
   final int day;
   final FreshnessWindow window;
-  final bool showToday;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final segments = [
       (window.primeStart, FreshnessPhase.degassing),
       (window.primeEnd - window.primeStart + 1, FreshnessPhase.prime),
@@ -349,7 +358,7 @@ class FreshnessBar extends StatelessWidget {
           7.0,
           width - 7,
         );
-        final bar = SizedBox(
+        return SizedBox(
           height: 14,
           child: Stack(
             clipBehavior: Clip.none,
@@ -374,36 +383,9 @@ class FreshnessBar extends StatelessWidget {
                   ],
                 ),
               ),
-              Positioned(
-                left: marker - 7,
-                top: 0,
-                child: Container(
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: colors.onSurface, width: 2),
-                  ),
-                ),
-              ),
+              Positioned(left: marker - 7, top: 0, child: const _TodayMarker()),
             ],
           ),
-        );
-        if (!showToday) return bar;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Align(
-              alignment: Alignment(marker / width * 2 - 1, 0),
-              child: Text(
-                AppLocalizations.of(context).today,
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
-            ),
-            const SizedBox(height: 2),
-            bar,
-          ],
         );
       },
     );

@@ -68,11 +68,14 @@ class _CoffeeDetailsHeaderState extends State<CoffeeDetailsHeader> {
     return DetailHeader(
       leading: coffee.roaster.trim().isEmpty
           ? null
-          : TextButton.icon(
+          : TextButton(
               key: const ValueKey('bean-detail-roaster'),
-              style: TextButton.styleFrom(padding: EdgeInsets.zero),
-              icon: const Icon(Icons.storefront_outlined, size: 18),
-              label: Text(coffee.roaster),
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 48),
+                foregroundColor: Theme.of(context).colorScheme.primary,
+              ),
+              child: Text(coffee.roaster),
               onPressed: () =>
                   widget.navigation.showRoasters(roaster: coffee.roaster),
             ),

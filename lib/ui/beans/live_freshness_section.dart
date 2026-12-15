@@ -108,7 +108,11 @@ class _LiveFreshnessSectionState extends State<LiveFreshnessSection> {
                 for (final lot in widget.lots)
                   DropdownMenuItem(
                     value: lot.id,
-                    child: Text(bagLabel(lot, s)),
+                    child: Text(
+                      detailBagLabel(lot, s),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
               ],
               onChanged: (id) => setState(() => selectedBagId = id),
@@ -162,15 +166,7 @@ class _CalculatedFreshnessState extends State<_CalculatedFreshness> {
 
   Widget _section(CoffeeFreshness? freshness) => freshness == null
       ? const SizedBox.shrink()
-      : Container(
-          margin: const EdgeInsets.only(top: 6),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
-          child: FreshnessSection(freshness: freshness),
-        );
+      : FreshnessSection(freshness: freshness);
   @override
   Widget build(BuildContext context) => future == null
       ? _section(value)
