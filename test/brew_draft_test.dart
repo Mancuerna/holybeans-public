@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/services/meticulous_client.dart';
+import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/domain/brew_pours.dart';
 import 'package:holybeans/ui/brews/brew_draft.dart';
 
@@ -92,6 +93,65 @@ void main() {
     expect(thawed.dose.text, '17.5');
     thawed.dispose();
   });
+
+  test(
+    'Repeat copies selected readings and only phases with their count',
+    () async {
+      final saved = (await brew(dose: 15, beverage: 220, notes: 'Juicy'))
+          .copyWith(
+            brix: const Value(2),
+            brixFactor: const Value(0.8),
+            consumedPercent: const Value(50),
+            bloomCount: const Value(1),
+            pourCount: const Value(1),
+            pourPhasesJson: Value(
+              BrewPours(
+                bloomCount: 1,
+                pourCount: 1,
+                phases: const [
+                  BrewPourPhase(
+                    kind: BrewPourKind.bloom,
+                    number: 1,
+                    waterGrams: 30,
+                  ),
+                  BrewPourPhase(
+                    kind: BrewPourKind.pour,
+                    number: 1,
+                    waterGrams: 210,
+                  ),
+                ],
+              ).phasesJson,
+            ),
+          );
+      final draft = BrewDraft(
+        seed: saved,
+        repeat: true,
+        repeatFields: const {
+          BrewParameter.pourCount,
+          BrewParameter.pourDetails,
+          BrewParameter.beverage,
+          BrewParameter.tds,
+          BrewParameter.consumedPercent,
+        },
+      );
+      addTearDown(draft.dispose);
+      expect(draft.dose.text, isEmpty);
+      expect(draft.beverage.text, '220');
+      expect(draft.consumedPercent, 50);
+      expect(draft.brixMode, isTrue);
+      expect(draft.reading.brixFactor, 0.8);
+      expect(draft.reading.brix, 2);
+      expect(draft.notes.text, isEmpty);
+      expect(draft.pours.bloomCount, isNull);
+      expect(draft.pours.value.phases.single.waterGrams, 210);
+      expect(draft.hasValidPourDetails, isTrue);
+      final edit = BrewDraft(existing: saved, repeatFields: const {});
+      addTearDown(edit.dispose);
+      expect(edit.pours.value.phases, hasLength(2));
+      expect(edit.dose.text, '15');
+      expect(edit.notes.text, 'Juicy');
+    },
+  );
 
   test('method memory fills the recipe and spares typed fields', () async {
     final last = await brew(dose: 15, water: 250, beverage: 220);

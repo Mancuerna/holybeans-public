@@ -29,6 +29,8 @@ extension BrewParameterLabels on BrewParameter {
     BrewParameter.feederRpm => s.feederRpm,
     BrewParameter.tools => s.methodTools,
     BrewParameter.waterProfile => s.waterProfile,
+    BrewParameter.recipient => s.repeatRecipient,
+    BrewParameter.consumedPercent => s.caffeineShare,
     BrewParameter.profile => s.profileName,
     BrewParameter.time => s.extractionDuration,
     BrewParameter.preinfusion => s.preinfusion,

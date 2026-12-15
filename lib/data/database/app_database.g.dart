@@ -16029,7 +16029,7 @@ class AppPreference extends DataClass implements Insertable<AppPreference> {
   final int id;
   final String shareFieldsJson;
 
-  /// Optional brew form fields the user chose to hide, as a JSON name list.
+  /// Hidden and repeated brew fields. Older rows contain only a hidden list.
   final String? hiddenBrewFieldsJson;
 
   /// Minutes after saving an unrated brew to remind the user to rate it;

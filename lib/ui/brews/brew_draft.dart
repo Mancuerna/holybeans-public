@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/services/meticulous_client.dart';
 import 'package:holybeans/data/services/meticulous_free_pour.dart';
+import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/domain/brix.dart';
 import 'package:holybeans/domain/gaggimate/shot.dart';
 import 'package:holybeans/domain/pour_detection.dart';
@@ -15,74 +16,82 @@ typedef BrewReading = ({double? tdsPercent, double? brix, double? brixFactor});
 typedef BrewProfile = ({String name, String? json});
 
 /// The brew form's text fields. They start from the brew being edited, or
-/// the one being repeated (recipe and notes), and can later be filled from the
+/// the fields chosen for Repeat, and can later be filled from the
 /// method memory or from a machine's shot.
 class BrewDraft {
   BrewDraft({
     Brew? existing,
     Brew? seed,
     bool repeat = false,
+    Set<BrewParameter> repeatFields = defaultRepeatParameters,
     double? initialDoseGrams,
   }) {
-    consumedPercent = existing?.consumedPercent ?? 100;
-    final repeated = repeat ? seed : null;
-    pours = BrewPoursDraft(existing: existing, repeated: repeated);
-    final preGround = existing?.isPreGround ?? seed?.isPreGround ?? false;
+    Brew? source(BrewParameter field) =>
+        existing ?? (repeat && repeatFields.contains(field) ? seed : null);
+
+    consumedPercent =
+        source(BrewParameter.consumedPercent)?.consumedPercent ?? 100;
+    pours = BrewPoursDraft(
+      existing: existing,
+      repeated: repeat ? seed : null,
+      repeatFields: repeatFields,
+    );
+    final preGround =
+        source(BrewParameter.grinder)?.isPreGround ??
+        (!repeat && seed?.isPreGround == true);
     grindSetting = TextEditingController(
-      text: preGround ? null : existing?.grindSetting ?? repeated?.grindSetting,
+      text: preGround ? null : source(BrewParameter.grindSetting)?.grindSetting,
     );
     dose = TextEditingController(
       text: _number(
-        existing?.doseGrams ?? repeated?.doseGrams,
+        source(BrewParameter.dose)?.doseGrams,
       ).ifEmpty(initialDoseGrams == null ? '' : fieldNumber(initialDoseGrams)),
     );
     water = TextEditingController(
-      text: _number(existing?.waterGrams ?? repeated?.waterGrams),
+      text: _number(source(BrewParameter.water)?.waterGrams),
     );
     temperature = TextEditingController(
-      text: _number(existing?.temperatureC ?? repeated?.temperatureC),
+      text: _number(source(BrewParameter.temperature)?.temperatureC),
     );
-    beverage = TextEditingController(text: _number(existing?.beverageGrams));
-    final seconds = existing?.timeSeconds;
+    beverage = TextEditingController(
+      text: _number(source(BrewParameter.beverage)?.beverageGrams),
+    );
+    final seconds = source(BrewParameter.time)?.timeSeconds;
     durationMinutes = TextEditingController(
       text: seconds == null ? '' : '${seconds ~/ 60}',
     );
     durationSeconds = TextEditingController(
       text: seconds == null ? '' : _twoDigits(seconds % 60),
     );
-    brixMode = existing?.brix != null;
-    brix = TextEditingController(text: _number(existing?.brix));
+    final reading = source(BrewParameter.tds);
+    brixMode = reading?.brix != null;
+    brix = TextEditingController(text: _number(reading?.brix));
     brixFactor = TextEditingController(
-      text: _number(existing?.brixFactor ?? 0.85),
+      text: _number(reading?.brixFactor ?? 0.85),
     );
-    tds = TextEditingController(text: _number(existing?.tdsPercent));
+    tds = TextEditingController(text: _number(reading?.tdsPercent));
     grindRpm = TextEditingController(
-      text: _integer(existing?.grindRpm ?? repeated?.grindRpm),
+      text: _integer(source(BrewParameter.grindRpm)?.grindRpm),
     );
-
     feederRpm = TextEditingController(
-      text: _integer(existing?.feederRpm ?? repeated?.feederRpm),
+      text: _integer(source(BrewParameter.feederRpm)?.feederRpm),
     );
     pressure = TextEditingController(
-      text: _number(existing?.pressureBar ?? repeated?.pressureBar),
+      text: _number(source(BrewParameter.pressure)?.pressureBar),
     );
     preinfusion = TextEditingController(
-      text: _integer(
-        existing?.preinfusionSeconds ?? repeated?.preinfusionSeconds,
-      ),
+      text: _integer(source(BrewParameter.preinfusion)?.preinfusionSeconds),
     );
     bloom = TextEditingController(
-      text: _integer(existing?.bloomSeconds ?? repeated?.bloomSeconds),
+      text: _integer(source(BrewParameter.bloom)?.bloomSeconds),
     );
     firstDrip = TextEditingController(
-      text: _integer(existing?.firstDripSeconds),
+      text: _integer(source(BrewParameter.firstDrip)?.firstDripSeconds),
     );
-    notes = TextEditingController(text: existing?.notes ?? repeated?.notes);
-    extractionProfileJson =
-        existing?.extractionProfileJson ?? repeated?.extractionProfileJson;
-    profile = TextEditingController(
-      text: existing?.profileName ?? repeated?.profileName,
-    );
+    notes = TextEditingController(text: source(BrewParameter.notes)?.notes);
+    final recipe = source(BrewParameter.profile);
+    extractionProfileJson = recipe?.extractionProfileJson;
+    profile = TextEditingController(text: recipe?.profileName);
   }
 
   late int consumedPercent;

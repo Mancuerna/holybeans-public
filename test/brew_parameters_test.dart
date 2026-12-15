@@ -8,6 +8,8 @@ import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/l10n/app_localizations_en.dart';
 import 'package:holybeans/main.dart';
+import 'package:holybeans/ui/brews/brew_form_model.dart';
+import 'package:holybeans/ui/brews/brew_recipe_header.dart';
 import 'package:holybeans/ui/brews/brew_share_text.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -96,6 +98,35 @@ void main() {
       }
       expect(defaultSharedParameters, isNot(contains(BrewParameter.photos)));
     });
+
+    test(
+      'legacy visibility and explicit empty repeat selections survive edits',
+      () async {
+        final database = memoryDatabase();
+        addTearDown(database.close);
+        final settings = BrewParameterSettings(database);
+        expect(await settings.loadRepeated(), defaultRepeatParameters);
+        await settings.saveShared({BrewParameter.dose});
+        await database.customStatement(
+          'UPDATE app_preferences SET hidden_brew_fields_json = ?',
+          [
+            jsonEncode(['notes', 'unknown']),
+          ],
+        );
+        expect(await settings.loadRepeated(), defaultRepeatParameters);
+        await settings.saveRepeated({});
+        expect(await settings.loadHidden(), {BrewParameter.notes});
+        await settings.saveHidden({BrewParameter.grinder});
+        expect(await BrewParameterSettings(database).loadRepeated(), isEmpty);
+        await Future.wait([
+          settings.saveHidden({BrewParameter.temperature}),
+          settings.saveRepeated({BrewParameter.time, BrewParameter.date}),
+        ]);
+        expect(await settings.loadRepeated(), {BrewParameter.time});
+        expect(await settings.loadHidden(), {BrewParameter.temperature});
+        expect(await settings.loadShared(), {BrewParameter.dose});
+      },
+    );
 
     test('settings keep both lists in the preferences row', () async {
       final database = memoryDatabase();
@@ -262,6 +293,110 @@ void main() {
       await stop(tester);
     });
 
+    testWidgets(
+      'empty Repeat stays blank after catalogs and method selection',
+      (tester) async {
+        final (database, _) = await journal();
+        final original = await database.select(database.brews).getSingle();
+        await BrewParameterSettings(database).saveRepeated({});
+        await tester.pumpWidget(
+          HolyBeansApp(
+            services: AppServices(database: database),
+            initialLocale: const Locale('en'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tapBottomDestination(tester, 2);
+        await tester.tap(find.text('Hidden coffee').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('brew-detail-repeat')));
+        await tester.pumpAndSettle();
+        final model = tester
+            .widget<BrewRecipeHeader>(find.byType(BrewRecipeHeader))
+            .model;
+        expect(model.coffeeId, isNull);
+        expect(model.methodId, isNull);
+        expect(model.methodName, isEmpty);
+        expect(model.espressoTargetRatio, 2);
+        model.selectCoffee(original.coffeeId);
+        await model.selectMethod(original.methodId);
+        await tester.pumpAndSettle();
+        expect(model.draft.dose.text, isEmpty);
+        expect(model.draft.notes.text, isEmpty);
+        expect(model.draft.timeSeconds, isNull);
+        expect(model.memoryMethodName, isNull);
+        await stop(tester);
+      },
+    );
+
+    testWidgets(
+      'Repeat saves only selected fields and leaves the original intact',
+      (tester) async {
+        final (database, repository) = await journal();
+        final original = await database.select(database.brews).getSingle();
+        final grinder = await repository.createGrinder(name: 'Manual');
+        final tool = await repository.createMethodTool(
+          methodId: original.methodId!,
+          name: 'Basket',
+        );
+        await repository.saveBrew(
+          id: original.id,
+          coffeeId: original.coffeeId,
+          methodId: original.methodId,
+          methodName: original.methodName,
+          grinderId: grinder,
+          grinderName: 'Manual',
+          grindSetting: '17',
+          methodToolIds: [tool],
+          doseGrams: 17,
+          beverageGrams: 42,
+          timeSeconds: 34,
+          firstDripSeconds: 4,
+          rating: 8,
+          notes: 'Secret note',
+        );
+        final settings = BrewParameterSettings(database);
+        await settings.saveRepeated({
+          BrewParameter.coffee,
+          BrewParameter.method,
+          BrewParameter.dose,
+          BrewParameter.time,
+          BrewParameter.firstDrip,
+          BrewParameter.rating,
+          BrewParameter.grindSetting,
+        });
+        await tester.pumpWidget(
+          HolyBeansApp(
+            services: AppServices(database: database),
+            initialLocale: const Locale('en'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tapBottomDestination(tester, 2);
+        await tester.tap(find.text('Hidden coffee').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('brew-detail-repeat')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Save').last);
+        await tester.pumpAndSettle();
+        final brews = await database.select(database.brews).get();
+        final copy = brews.singleWhere((brew) => brew.id != original.id);
+        expect(copy.grinderId, isNull);
+        expect(copy.grinderName, isNull);
+        expect(copy.grindSetting, '17');
+        expect(await repository.brewToolIds(copy.id), isEmpty);
+        expect(copy.doseGrams, 17);
+        expect(copy.beverageGrams, isNull);
+        expect(copy.timeSeconds, 34);
+        expect(copy.firstDripSeconds, 4);
+        expect(copy.rating, 8);
+        expect(copy.notes, isNull);
+        expect((await repository.brew(original.id))!.notes, 'Secret note');
+        expect(await repository.brewToolIds(original.id), [tool]);
+        await stop(tester);
+      },
+    );
+
     testWidgets('Settings change what shows and what is shared', (
       tester,
     ) async {
@@ -296,14 +431,33 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('parameters-preset-all')), findsNothing);
       await tapRow(find.byKey(const ValueKey('parameter-share-tools')));
+      await tester.tap(find.byKey(const ValueKey('parameters-repeat')));
+      await tester.pumpAndSettle();
+      final repeatDose = find.byKey(const ValueKey('parameter-repeat-dose'));
+      expect(tester.widget<Checkbox>(repeatDose).value, isTrue);
+      await tapRow(repeatDose);
+      await tapRow(find.byKey(const ValueKey('parameter-repeat-beverage')));
       await tester.tap(find.byKey(const ValueKey('parameters-show')));
       await tester.pumpAndSettle();
       await tapRow(find.byKey(const ValueKey('parameter-show-firstDrip')));
       final settings = BrewParameterSettings(database);
       expect(await settings.loadHidden(), {BrewParameter.notes});
       expect(await settings.loadShared(), contains(BrewParameter.tools));
+      expect(
+        await settings.loadRepeated(),
+        {...defaultRepeatParameters, BrewParameter.beverage}
+          ..remove(BrewParameter.dose),
+      );
       // The dose always shows: it has no checkbox to hide it.
       expect(find.byKey(const ValueKey('parameter-show-dose')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('parameters-repeat')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Checkbox>(repeatDose).value, isFalse);
+      await tester.tap(find.byKey(const ValueKey('parameters-repeat-reset')));
+      await tester.pumpAndSettle();
+      expect(await settings.loadRepeated(), defaultRepeatParameters);
+      expect(await settings.loadHidden(), {BrewParameter.notes});
+      expect(await settings.loadShared(), contains(BrewParameter.tools));
       await stop(tester);
     });
   });

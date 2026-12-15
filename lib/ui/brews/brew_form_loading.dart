@@ -7,24 +7,39 @@ extension BrewFormLoading on BrewFormModel {
     String? initialLotId,
     String? initialMethodId,
   }) {
-    _aimAt(existing ?? seed);
+    _aimAt(existing ?? _seedFor(BrewParameter.ratio));
     _repeatedRecipientId = existing == null && repeat
-        ? seed?.recipientId
+        ? _seedFor(BrewParameter.recipient)?.recipientId
         : null;
-    _recipientChosen = existing != null || _repeatedRecipientId != null;
+    _recipientChosen =
+        existing != null ||
+        _repeatedRecipientId != null ||
+        (repeat && !repeatFields.contains(BrewParameter.recipient));
     recipient = historicalRecipient;
     if (recipient != null && !recipient!.isPortafilter) {
       draft.fillJugTotal(recipient!.emptyGrams);
     }
-    methodId = existing?.methodId ?? initialMethodId ?? seed?.methodId;
+    methodId =
+        existing?.methodId ??
+        initialMethodId ??
+        _seedFor(BrewParameter.method)?.methodId;
     waterProfileId =
-        existing?.waterProfileId ?? (repeat ? seed?.waterProfileId : null);
-    isPreGround = existing?.isPreGround ?? seed?.isPreGround ?? false;
-    grinderId = isPreGround ? null : existing?.grinderId ?? seed?.grinderId;
+        existing?.waterProfileId ??
+        (repeat ? _seedFor(BrewParameter.waterProfile)?.waterProfileId : null);
+    isPreGround =
+        existing?.isPreGround ??
+        _seedFor(BrewParameter.grinder)?.isPreGround ??
+        false;
+    grinderId = isPreGround
+        ? null
+        : existing?.grinderId ?? _seedFor(BrewParameter.grinder)?.grinderId;
     if (selectedPreset case final details?) {
       _applyPresetEquipment(details);
     }
-    final preferred = existing?.coffeeId ?? initialCoffeeId ?? seed?.coffeeId;
+    final preferred =
+        existing?.coffeeId ??
+        initialCoffeeId ??
+        _seedFor(BrewParameter.coffee)?.coffeeId;
     coffeeId = coffees.any((coffee) => coffee.id == preferred)
         ? preferred
         : repeat
@@ -51,7 +66,10 @@ extension BrewFormLoading on BrewFormModel {
     if (coffeeId != null) {
       _loadLots(
         coffeeId!,
-        preferred: existing?.lotId ?? initialLotId ?? seed?.lotId,
+        preferred:
+            existing?.lotId ??
+            initialLotId ??
+            _seedFor(BrewParameter.coffee)?.lotId,
       );
     }
   }
@@ -77,7 +95,8 @@ extension BrewFormLoading on BrewFormModel {
         catalogs.prepareLots();
         await _loadLots(
           coffee,
-          preferred: lotId ?? existing?.lotId ?? seed?.lotId,
+          preferred:
+              lotId ?? existing?.lotId ?? _seedFor(BrewParameter.coffee)?.lotId,
         );
       }
       if (_disposed) return;

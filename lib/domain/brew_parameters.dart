@@ -2,7 +2,7 @@
 /// shared text follow.
 enum BrewParameterGroup { coffee, recipe, equipment, timing, pours, result }
 
-/// Everything a brew can show or share. Hiding a parameter only hides it:
+/// Everything a brew can show, share or repeat. Hiding a parameter only hides it:
 /// imports, the machine, the scale and "Repeat" still fill it, and editing
 /// keeps its value.
 ///
@@ -10,7 +10,7 @@ enum BrewParameterGroup { coffee, recipe, equipment, timing, pours, result }
 /// hideable fields (`bloom` is the total bloom time) and of the shared ones,
 /// so existing choices still apply.
 enum BrewParameter {
-  // Coffee: only shared; the brew always shows its coffee and method.
+  // The brew always shows its coffee and method.
   coffee(BrewParameterGroup.coffee, canHide: false),
   roaster(BrewParameterGroup.coffee, canHide: false),
   country(BrewParameterGroup.coffee, canHide: false),
@@ -39,6 +39,7 @@ enum BrewParameter {
   tools(BrewParameterGroup.equipment),
   waterProfile(BrewParameterGroup.equipment),
   profile(BrewParameterGroup.equipment),
+  recipient(BrewParameterGroup.equipment, canHide: false, canShare: false),
   // Timing. The time drives the timer and the scale, so it always shows.
   time(BrewParameterGroup.timing, canHide: false),
   preinfusion(BrewParameterGroup.timing),
@@ -53,6 +54,7 @@ enum BrewParameter {
   tds(BrewParameterGroup.result),
   ey(BrewParameterGroup.result),
   rating(BrewParameterGroup.result),
+  consumedPercent(BrewParameterGroup.result, canHide: false, canShare: false),
   notes(BrewParameterGroup.result),
   cost(BrewParameterGroup.result, canHide: false),
   photos(BrewParameterGroup.result, canShare: false);
@@ -70,9 +72,51 @@ enum BrewParameter {
   /// The coffee's own fields are shared but never part of a brew's view.
   bool get isBrewField => group != BrewParameterGroup.coffee;
 
+  /// These catalog selections are tied to the original brew method.
+  bool get requiresRepeatMethod =>
+      this == BrewParameter.tools || this == BrewParameter.recipient;
+
   static BrewParameter? byName(String name) =>
       values.where((value) => value.name == name).firstOrNull;
 }
+
+/// The recipe, equipment, espresso target and notes that Repeat has always
+/// carried over. The coffee includes its lot when still available.
+const defaultRepeatParameters = {
+  BrewParameter.coffee,
+  BrewParameter.method,
+  BrewParameter.dose,
+  BrewParameter.water,
+  BrewParameter.ratio,
+  BrewParameter.temperature,
+  BrewParameter.grinder,
+  BrewParameter.grindSetting,
+  BrewParameter.grindRpm,
+  BrewParameter.feederRpm,
+  BrewParameter.tools,
+  BrewParameter.waterProfile,
+  BrewParameter.profile,
+  BrewParameter.recipient,
+  BrewParameter.preinfusion,
+  BrewParameter.pressure,
+  BrewParameter.bloomCount,
+  BrewParameter.bloom,
+  BrewParameter.pourCount,
+  BrewParameter.notes,
+};
+
+/// Results are opt-in. Dates, photos, recordings and calculated values
+/// belong to the new brew.
+const repeatableParameters = {
+  ...defaultRepeatParameters,
+  BrewParameter.beverage,
+  BrewParameter.time,
+  BrewParameter.firstDrip,
+  BrewParameter.pourDetails,
+  BrewParameter.tds,
+  BrewParameter.rating,
+  BrewParameter.consumedPercent,
+};
 
 /// What the "Essentials" preset hides from the form, the details and the
 /// history: the finer equipment, timing, pour and measurement fields. The

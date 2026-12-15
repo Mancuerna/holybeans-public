@@ -5,7 +5,7 @@ class AppPreferences extends Table {
   IntColumn get id => integer()();
   TextColumn get shareFieldsJson => text()();
 
-  /// Optional brew form fields the user chose to hide, as a JSON name list.
+  /// Hidden and repeated brew fields. Older rows contain only a hidden list.
   TextColumn get hiddenBrewFieldsJson => text().nullable()();
 
   /// Minutes after saving an unrated brew to remind the user to rate it;

@@ -11,6 +11,7 @@ import 'package:holybeans/data/services/pressure_sensor.dart';
 import 'package:holybeans/data/services/rate_reminders.dart';
 import 'package:holybeans/data/services/refractometer.dart';
 import 'package:holybeans/data/services/scale.dart';
+import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/domain/frozen_brew.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/brew_form.dart';
@@ -63,7 +64,11 @@ class BrewActions {
     bool repeat = false,
     bool adjust = false,
   }) async {
+    var repeatFields = defaultRepeatParameters;
     try {
+      if (repeat && !adjust && existing == null) {
+        repeatFields = await parameterSettings.loadRepeated();
+      }
       if (existing != null) {
         existing = await repository.brew(existing.id) ?? existing;
       }
@@ -107,6 +112,7 @@ class BrewActions {
         initialMethodId: initialMethodId,
         initialPreset: initialPreset,
         repeat: repeat,
+        repeatFields: repeatFields,
         adjust: adjust,
       ),
     );
