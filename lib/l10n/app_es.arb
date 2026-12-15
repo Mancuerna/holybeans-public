@@ -194,6 +194,20 @@
       }
     }
   },
+  "settingsNotifications": "Notificaciones",
+  "freezeNotifications": "Avisos de congelación",
+  "freezeOnce": "Una sola vez",
+  "freezeEveryHours": "Cada {hours} horas",
+  "freezeStop": "No volver a avisar",
+  "freezeFrequencyHint": "Activa el aviso en cada bolsa. El primero llega a partir de las 10:00 al terminar el reposo. Se repite mientras quede café sin congelar. Los avisos entre las 21:00 y las 08:00 se aplazan hasta las 08:00.",
+  "freezeSettingsHint": "Cambia la frecuencia en Ajustes → Notificaciones.",
+  "@freezeEveryHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "freezeReminderPerBag": "Configura el aviso de congelación al editar cada bolsa en la ficha del café.",
   "freezeReminderTitle": "Recordarme que congele esta bolsa",
   "freezeReminderBody": "El reposo de {coffee} ha terminado. {bag}",

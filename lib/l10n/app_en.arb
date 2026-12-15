@@ -177,6 +177,20 @@
       }
     }
   },
+  "settingsNotifications": "Notifications",
+  "freezeNotifications": "Freezing reminders",
+  "freezeOnce": "Remind me once",
+  "freezeEveryHours": "Every {hours} hours",
+  "freezeStop": "Stop reminding me",
+  "freezeFrequencyHint": "Turn reminders on for each bag. The first alert is at 10:00 after resting. Reminders repeat while unfrozen coffee remains. Alerts between 21:00 and 08:00 are postponed until 08:00.",
+  "freezeSettingsHint": "Change how often reminders repeat in Settings → Notifications.",
+  "@freezeEveryHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "freezeReminderPerBag": "To set a freezing reminder, edit a bag in the coffee details.",
   "freezeReminderTitle": "Remind me to freeze this bag",
   "freezeReminderBody": "{coffee} has finished resting. {bag}",

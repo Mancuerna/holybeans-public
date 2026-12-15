@@ -1,92 +1,68 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:holybeans/data/services/reminder_id.dart';
 import 'package:holybeans/domain/freeze_reminder.dart';
-import 'package:timezone/timezone.dart' as tz;
 
-typedef FreezeNotice = ({FreezeTarget target, String title, String body});
+typedef FreezeNotice = ({
+  FreezeTarget target,
+  String title,
+  String body,
+  String stop,
+});
 
 abstract interface class FreezeReminders {
-  Future<void> reconcileFreeze(List<FreezeNotice> wanted);
+  /// Returns bags muted from Android while the journal was closed.
+  Future<List<FreezeTarget>> reconcileFreeze(List<FreezeNotice> wanted);
   Future<bool> requestPermission();
+  Future<int> freezeHours();
+  Future<void> setFreezeHours(int hours);
 }
 
 class AndroidFreezeReminders {
   AndroidFreezeReminders(this.plugin);
   final FlutterLocalNotificationsPlugin plugin;
+  static const channel = MethodChannel('holybeans/freeze');
+  bool _migrated = false;
 
-  Future<void> reconcile(List<FreezeNotice> wanted) async {
-    final pending = {
-      for (final p in await plugin.pendingNotificationRequests())
-        if (p.id < 0 && parseFreezePayload(p.payload) != null) p.id: p,
-    };
-    final active = {
-      for (final p in await plugin.getActiveNotifications())
-        if ((p.id ?? 0) < 0 && parseFreezePayload(p.tag) != null) p.id!: p,
-    };
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final retained = <int>{};
-    // Keep ownership across hash collisions, including already delivered alerts.
-    final owners = <int, String?>{
-      for (final e in active.entries)
-        e.key: parseFreezePayload(e.value.tag)?.lot,
-      for (final e in pending.entries)
-        e.key: parseFreezePayload(e.value.payload)?.lot,
-    };
-    final idsByLot = {
-      for (final entry in owners.entries) entry.value: entry.key,
-    };
-    final schedules = <int, FreezeNotice>{};
-    for (final notice in wanted) {
-      final target = notice.target;
-      var id = idsByLot[target.lot] ?? -1 - reminderIdFor(target.lot);
-      while (id == yearReviewReminderId ||
-          (owners.containsKey(id) && owners[id] != target.lot)) {
-        id = id == -0x80000000 ? -1 : id - 1;
+  static Future<String?> start(void Function(String) onOpen) async {
+    channel.setMethodCallHandler((call) async {
+      if (call.method != 'open') return;
+      if (call.arguments case final String payload) {
+        if (parseFreezePayload(payload) != null) onOpen(payload);
       }
-      owners[id] = target.lot;
-      final payload = freezePayload(target);
-      final previous = pending[id];
-      if (previous?.payload == payload &&
-          previous?.title == notice.title &&
-          previous?.body == notice.body) {
-        retained.add(id);
-        continue;
+    });
+    final launch = await channel.invokeMethod<String>('take');
+    return parseFreezePayload(launch) == null ? null : launch;
+  }
+
+  Future<List<FreezeTarget>> reconcile(List<FreezeNotice> wanted) async {
+    if (!_migrated) {
+      // Retire only old single-shot freezer alarms. Brew and year reminders
+      // still use the plugin and must survive the transition.
+      for (final p in await plugin.pendingNotificationRequests()) {
+        if (p.id < 0 && parseFreezePayload(p.payload) != null) {
+          await plugin.cancel(id: p.id, tag: p.payload);
+        }
       }
-      if (target.due <= now) {
-        if (previous == null && active[id]?.tag == payload) retained.add(id);
-        continue;
+      for (final p in await plugin.getActiveNotifications()) {
+        if ((p.id ?? 0) < 0 && parseFreezePayload(p.tag) != null) {
+          await plugin.cancel(id: p.id!, tag: p.tag);
+        }
       }
-      schedules[id] = notice;
+      _migrated = true;
     }
-    // Remove obsolete alarms before scheduling replacements. Retry from the
-    // platform's actual pending requests after an interrupted reconciliation.
-    for (final id in {...pending.keys, ...active.keys}.difference(retained)) {
-      await plugin.cancel(id: id, tag: active[id]?.tag ?? pending[id]?.payload);
-    }
-    for (final entry in schedules.entries) {
-      final id = entry.key;
-      final notice = entry.value;
-      final target = notice.target;
-      final payload = freezePayload(target);
-      await plugin.zonedSchedule(
-        id: id,
-        title: notice.title,
-        body: notice.body,
-        payload: payload,
-        scheduledDate: tz.TZDateTime.fromMillisecondsSinceEpoch(
-          tz.UTC,
-          target.due,
-        ),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-            'freeze_reminders',
-            'Coffee freezing reminders',
-            tag: payload,
-            icon: 'ic_stat_holybeans',
-          ),
-        ),
-      );
-    }
+    final muted = await channel.invokeListMethod<String>('reconcile', [
+      for (final notice in wanted)
+        {
+          'payload': freezePayload(notice.target),
+          'first': DateTime.fromMillisecondsSinceEpoch(notice.target.due)
+              .toIso8601String(),
+          'title': notice.title,
+          'body': notice.body,
+          'stop': notice.stop,
+        },
+    ]);
+    return [
+      for (final value in muted ?? const <String>[]) ?parseFreezePayload(value),
+    ];
   }
 }

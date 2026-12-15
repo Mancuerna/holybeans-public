@@ -19,6 +19,7 @@ void main() {
           due: now.add(Duration(days: days)).millisecondsSinceEpoch,
         ),
         title: 'Freeze coffee',
+        stop: 'Stop reminding me',
         body: 'Rest complete for $lot',
       );
       // These two lot IDs deliberately collide under the notification ID hash.
@@ -28,11 +29,14 @@ void main() {
       const brew = 'patrol-brew';
       Future<Set<String?>> pending() async => {
         for (final p in await plugin.pendingNotificationRequests())
-          if (p.payload == brew ||
-              parseFreezePayload(p.payload)?.coffee == 'patrol-coffee')
-            p.payload,
+          if (p.payload == brew) p.payload,
+        ...?await AndroidFreezeReminders.channel.invokeListMethod<String>(
+          'pending',
+        ),
       };
+      final previous = await service.freezeHours();
       try {
+        await service.setFreezeHours(24);
         await service.schedule(
           brewId: brew,
           after: const Duration(days: 2),
@@ -49,9 +53,12 @@ void main() {
         await service.reconcileFreeze([edited]);
         expect(await pending(), {brew, freezePayload(edited.target)});
         await service.reconcileFreeze([notice('expired', -1)]);
+        expect(await pending(), hasLength(2));
+        await service.setFreezeHours(0);
         expect(await pending(), {brew});
       } finally {
         await service.reconcileFreeze([]);
+        await service.setFreezeHours(previous);
         await service.cancel(brew);
       }
     },

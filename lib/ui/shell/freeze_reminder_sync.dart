@@ -10,7 +10,11 @@ import 'package:holybeans/ui/beans/bag_label.dart';
 
 /// Serializes Android alarm updates while stock, locale or local time changes.
 class FreezeReminderSync {
-  FreezeReminderSync(this.service, Stream<List<(Coffee, CoffeeLot)>> rows) {
+  FreezeReminderSync(
+    this.service,
+    Stream<List<(Coffee, CoffeeLot)>> rows,
+    this.onMute,
+  ) {
     _subscription = rows.listen((value) {
       _rows = value;
       _refresh();
@@ -18,6 +22,7 @@ class FreezeReminderSync {
     _lifecycle = AppLifecycleListener(onResume: _refresh);
   }
   final FreezeReminders service;
+  final Future<void> Function(FreezeTarget) onMute;
   late final StreamSubscription<List<(Coffee, CoffeeLot)>> _subscription;
   late final AppLifecycleListener _lifecycle;
   List<(Coffee, CoffeeLot)>? _rows;
@@ -56,6 +61,7 @@ class FreezeReminderSync {
                 due: date.millisecondsSinceEpoch,
               ),
               title: labels.freezeCoffee,
+              stop: labels.freezeStop,
               body: labels.freezeReminderBody(
                 coffee.name,
                 bagLabel(lot, labels),
@@ -64,7 +70,11 @@ class FreezeReminderSync {
           }
         }
         try {
-          await service.reconcileFreeze(notices);
+          final muted = await service.reconcileFreeze(notices);
+          for (final target in muted) {
+            if (_disposed) return;
+            await onMute(target);
+          }
         } catch (error, stack) {
           reportError(error, stack);
         }

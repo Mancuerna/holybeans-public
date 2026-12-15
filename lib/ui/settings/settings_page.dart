@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/preferences/rate_reminder_settings.dart';
 import 'package:holybeans/data/services/device_feedback.dart';
+import 'package:holybeans/data/services/freeze_reminders.dart';
 import 'package:holybeans/data/services/scale.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/share_templates_page.dart';
@@ -12,6 +13,7 @@ import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/scale/scale_readout.dart';
 import 'package:holybeans/ui/settings/brew_parameters_page.dart';
 import 'package:holybeans/ui/settings/coffee_corrections_page.dart';
+import 'package:holybeans/ui/settings/freeze_notification_options.dart';
 import 'package:holybeans/ui/settings/optimize_photos_tile.dart';
 import 'package:holybeans/ui/settings/portal_section.dart';
 import 'package:holybeans/ui/settings/pressure_sensor_section.dart';
@@ -162,6 +164,16 @@ class _SettingsPageState extends State<SettingsPage> {
                   () => _openPreparation(s),
                   subtitle: Text(s.settingsFieldsHint),
                 ),
+                if (services.reminders case final FreezeReminders reminders)
+                  entry(
+                    'notifications',
+                    Icons.notifications_outlined,
+                    s.settingsNotifications,
+                    () => _openSection(s.settingsNotifications, [
+                      FreezeNotificationOptions(reminders: reminders),
+                    ]),
+                    subtitle: Text(s.freezeNotifications),
+                  ),
                 if (devices.isNotEmpty)
                   ListenableBuilder(
                     listenable: Listenable.merge(devices),

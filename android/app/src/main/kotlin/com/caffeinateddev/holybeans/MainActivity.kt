@@ -32,9 +32,12 @@ class MainActivity : FlutterActivity() {
     private val loffeeKey = LoffeeKeyBridge(this)
     private val liveUpdate = LiveUpdateBridge(this)
     private val driveSync = DriveSyncBridge(this)
+    private lateinit var freezeChannel: MethodChannel
+    private var freezeLaunch: String? = null
     private val shareClipboard = ShareClipboardBridge(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (savedInstanceState == null) freezeLaunch = intent.freezeTarget()
         super.onCreate(savedInstanceState)
         // A restored activity already handed its launch card over.
         if (savedInstanceState == null) incoming.onLaunch(intent)
@@ -43,6 +46,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        intent.freezeTarget()?.let { freezeChannel.invokeMethod("open", it) }
         incoming.onNewIntent(intent)
     }
 
@@ -52,6 +56,27 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        freezeChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "holybeans/freeze")
+        freezeChannel.setMethodCallHandler { call, result ->
+            val alarms = FreezeAlarms(this)
+            when (call.method) {
+                "take" -> {
+                    result.success(freezeLaunch)
+                    freezeLaunch = null
+                }
+                "reconcile" -> {
+                    val notices = requireNotNull(call.arguments<List<Map<String, String>>>())
+                    result.success(alarms.reconcile(notices))
+                }
+                "pending" -> result.success(alarms.pending())
+                "hours" -> result.success(alarms.hours)
+                "setHours" -> {
+                    alarms.setHours(requireNotNull(call.arguments<Int>()))
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nano = NanoBridge().also { it.install(flutterEngine.dartExecutor.binaryMessenger) }
         }
