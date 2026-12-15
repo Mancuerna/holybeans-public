@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/history_query.dart';
@@ -31,7 +32,87 @@ Future<void> until(bool Function() ready) async {
   }
 }
 
+class _Counter extends QueryInterceptor {
+  int reads = 0;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    if (statement.contains(RegExp('SELECT DISTINCT (method|grinder)_name'))) {
+      reads++;
+    }
+    return executor.runSelect(statement, args);
+  }
+}
+
 void main() {
+  test('typing reuses options until a linked name or brew changes', () async {
+    final counter = _Counter();
+    final db = AppDatabase.forTesting(
+      NativeDatabase.memory().interceptWith(counter),
+    );
+    addTearDown(db.close);
+    final repo = JournalRepository(db);
+    final coffee = await repo.createCoffee(name: 'Coffee', roaster: 'Test');
+    final grinder = await repo.createGrinder(name: 'Old');
+    await repo.createBrew(
+      coffeeId: coffee,
+      methodName: 'V60',
+      grinderId: grinder,
+      grinderName: 'Old',
+      notes: 'cítrico',
+    );
+    final data = JournalData(
+      coffees: await repo.allCoffees(),
+      brews: const [],
+      lots: const [],
+      components: const [],
+    );
+    final model = PagedHistoryViewModel(repo.reads);
+    addTearDown(model.dispose);
+    model.update(data, selection);
+    await until(() => !model.busy && model.grinders.isNotEmpty);
+    expect(model.methods, ['V60']);
+    expect(model.grinders, ['Old']);
+    expect(counter.reads, 2);
+    for (final text in [
+      'c',
+      'ci',
+      'cit',
+      'citr',
+      'citri',
+      'citric',
+      'citrico',
+    ]) {
+      model.update(data, (
+        text: text,
+        archived: true,
+        ascending: false,
+        coffeeId: null,
+        methodId: null,
+        methodName: null,
+        startMs: null,
+        endMs: null,
+        grinderName: null,
+        toolIds: const <String>[],
+        minimumRating: null,
+      ));
+      await until(() => !model.busy);
+      expect(model.length, 1);
+    }
+    expect(counter.reads, 2);
+    await repo.updateGrinder(id: grinder, name: 'New');
+    await until(() => model.grinders.contains('New'));
+    expect(model.grinders, ['New']);
+    await db.delete(db.brews).go();
+    await until(() => !model.busy && model.methods.isEmpty);
+    expect(model.grinders, isEmpty);
+    expect(model.length, 0);
+  });
+
   test(
     'page cache is bounded, reloads evicted rows and follows edits',
     () async {
