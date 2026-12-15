@@ -4,6 +4,7 @@ import 'package:holybeans/data/preferences/brew_parameter_settings.dart';
 import 'package:holybeans/data/preferences/rate_reminder_settings.dart';
 import 'package:holybeans/data/preferences/release_notes_settings.dart';
 import 'package:holybeans/data/preferences/share_template_settings.dart';
+import 'package:holybeans/data/preferences/year_review_settings.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/services/backup_coordinator.dart';
 import 'package:holybeans/data/services/export_folder.dart';
@@ -39,7 +40,9 @@ class AppServices {
     this.backupServices,
     this.driveSync,
     this.releaseNotes,
-  }) : repository = repository ?? JournalRepository(database),
+    YearReviewSettings? yearReviews,
+  }) : yearReviews = yearReviews ?? YearReviewSettings(),
+       repository = repository ?? JournalRepository(database),
        parameterSettings = parameterSettings ?? BrewParameterSettings(database),
        templateSettings = templateSettings ?? ShareTemplateSettings(database),
        reminderSettings = reminderSettings ?? RateReminderSettings(database);
@@ -102,6 +105,7 @@ class AppServices {
   final BackupServices? backupServices;
   final DriveSyncModel? driveSync;
   final ReleaseNotesSettings? releaseNotes;
+  final YearReviewSettings yearReviews;
 }
 
 /// Makes one dependency bundle available above the navigator.

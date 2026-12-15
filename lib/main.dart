@@ -72,6 +72,7 @@ Future<Widget> prepareApp({
   }
   final openRate = ValueNotifier<String?>(null);
   final android = services.android;
+  final yearReviewsReady = optionalStartup(services.yearReviews);
   final backupsReady = optionalStartup(services.backups);
   final remindersReady = optionalStartup(() => services.reminders(openRate));
   final locale = await optionalStartup(() => services.loadLocale(database));
@@ -109,6 +110,7 @@ Future<Widget> prepareApp({
       backupServices: backupServices,
       driveSync: driveSync,
       releaseNotes: releaseNotes,
+      yearReviews: await yearReviewsReady,
     ),
     initialLocale: locale,
   );

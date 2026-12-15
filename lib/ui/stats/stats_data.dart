@@ -90,17 +90,16 @@ class StatsData {
   late final bought = purchases(_purchaseLots, pricePerKg, from: from);
   late final values = coffeeValues(_rangeBrews, coffees, pricePerKg);
   late final spent = bought.fold<double>(0, (sum, bag) => sum + bag.price);
-  late final boughtGrams = bought.fold<double>(
-    0,
-    (sum, bag) => sum + bag.grams,
-  );
-  late final averagePurchasePricePerKg = boughtGrams > 0
-      ? bought
-                .where((bag) => bag.grams > 0)
-                .fold<double>(0, (total, bag) => total + bag.price) *
-            1000 /
-            boughtGrams
-      : null;
+  late final averagePurchasePricePerKg = _paidPricePerKg();
+
+  double? _paidPricePerKg() {
+    final paid = PaidBags();
+    for (final bag in bought) {
+      paid.add(bag.price, bag.grams);
+    }
+    return paid.pricePerKg;
+  }
+
   late final ratedValues = [
     for (final value in values)
       if (value.costPerCup != null && value.averageRating != null) value,
@@ -159,7 +158,6 @@ class StatsData {
     bought,
     values,
     spent,
-    boughtGrams,
     averagePurchasePricePerKg,
     ratedValues,
     bestValues,

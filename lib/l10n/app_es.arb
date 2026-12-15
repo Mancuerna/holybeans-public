@@ -990,10 +990,10 @@
       }
     }
   },
-  "statsAveragePricePerKg": "Precio medio",
+  "statsAveragePricePerKg": "Precio medio pagado",
   "statsCostVsRating": "Coste por preparación y nota",
-  "statsCostVsRatingHint": "Cada punto es un café: más a la derecha, más caro por preparación; más arriba, mejor nota.",
-  "statsCostVsRatingFew": "Valora preparaciones de al menos dos cafés con precio para ver esta gráfica.",
+  "statsCostVsRatingHint": "Cada punto representa un café de pago. A la derecha, mayor coste por preparación. Arriba, mejor nota.",
+  "statsCostVsRatingFew": "Valora preparaciones de al menos dos cafés de pago para ver esta gráfica.",
   "statsCostAxis": "€ por preparación",
   "statsRatingAxis": "Nota",
   "statsBestValue": "Mejor relación calidad-precio",
@@ -1007,7 +1007,7 @@
     }
   },
   "statsPricePerKgByRoaster": "Precio por kilo de cada tostador",
-  "statsPricePerKgByRoasterHint": "Media de sus bolsas con precio, según lo que pesaba cada una.",
+  "statsPricePerKgByRoasterHint": "Media ponderada por el peso de las bolsas de pago.",
   "statsNoPrices": "Apunta el precio y los gramos de tus cafés para ver aquí cuánto gastas.",
   "@statsCostCoverage": {
     "placeholders": {
@@ -3045,8 +3045,8 @@
   "yearMoneySpending": "Tu año,\nen euros.",
   "yearMoneyPerKg": "por kilo de café comprado",
   "yearMoneyPerCup": "de café en esta preparación",
-  "yearMoneyCoffeeBasis": "Entre los cafés comprados este año, comparados por €/kg según el precio pagado y la cantidad total registrada.",
-  "yearMoneyPurchaseCoverage": "Importes calculables para {known} de {total} cafés con compras fechadas en este año. Los precios desconocidos quedan fuera; un precio registrado de 0 € sí cuenta.",
+  "yearMoneyCoffeeBasis": "Comparamos los cafés por €/kg según el importe y el peso de las bolsas de pago de este año.",
+  "yearMoneyPurchaseCoverage": "Conocemos el importe de {known} de los {total} cafés registrados con compras este año. Los regalos de 0 € cuentan para el gasto y quedan fuera de las comparaciones de precios de cafés y tazas.",
   "@yearMoneyPurchaseCoverage": {
     "placeholders": {
       "known": {
@@ -3081,7 +3081,7 @@
       }
     }
   },
-  "yearMoneyCupBasis": "Coste estimado solo del café: dosis × precio medio por gramo registrado. Sin agua, leche, energía ni equipo. Calculable en {known} de {total} preparaciones del año.",
+  "yearMoneyCupBasis": "Estimamos el coste del café multiplicando la dosis por el precio por gramo, sin agua, leche, energía ni equipo. Podemos calcularlo en {known} de {total} preparaciones del año.",
   "@yearMoneyCupBasis": {
     "placeholders": {
       "known": {

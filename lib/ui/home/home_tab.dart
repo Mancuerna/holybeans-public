@@ -7,6 +7,7 @@ import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/backup/backup_cards.dart';
 import 'package:holybeans/ui/caffeine/caffeine_page.dart';
 import 'package:holybeans/ui/caffeine/caffeine_view.dart';
+import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/page_layout.dart';
@@ -46,6 +47,7 @@ class _HomeTabState extends State<HomeTab> {
 
   @override
   Widget build(BuildContext context) {
+    late final history = AppServicesScope.read(context).yearReviews;
     final coffees = data.coffees;
     final brews = data.brews;
     final lots = data.lots;
@@ -71,24 +73,32 @@ class _HomeTabState extends State<HomeTab> {
               ...?data.overview?.yearDates,
               ...yearJournalDates(brews, lots),
             ], now ?? DateTime.now())
-            case final year?) ...[
-          YearReviewEntry(
-            loadBrews: data.reads?.analytics,
-            lots: lots,
-            brews: brews,
-            coffees: coffees,
-            components: data.components,
-            methods: actions.read.methods,
-            year: year,
-            now: now,
-            photos: actions.read.photos,
-            photoOf: (brew) async =>
-                (await actions.read.queries.brewPhotos(brew.id)).firstOrNull ??
-                (await actions.read.queries.coffeePhotos(brew.coffeeId))
-                    .firstOrNull,
+            case final year?)
+          ListenableBuilder(
+            listenable: history,
+            builder: (_, child) => history.hasSeen(year)
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: 18),
+                    child: child,
+                  ),
+            child: YearReviewEntry(
+              loadBrews: data.reads?.analytics,
+              lots: lots,
+              brews: brews,
+              coffees: coffees,
+              components: data.components,
+              methods: actions.read.methods,
+              year: year,
+              now: now,
+              photos: actions.read.photos,
+              photoOf: (brew) async =>
+                  (await actions.read.queries.brewPhotos(brew.id))
+                      .firstOrNull ??
+                  (await actions.read.queries.coffeePhotos(brew.coffeeId))
+                      .firstOrNull,
+            ),
           ),
-          const SizedBox(height: 18),
-        ],
         if (coffees.isNotEmpty) ...[
           Card(
             color: Theme.of(context).colorScheme.surfaceContainerLowest,

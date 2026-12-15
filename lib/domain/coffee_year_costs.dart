@@ -1,17 +1,18 @@
-import 'package:holybeans/domain/brew_stats.dart' show sourcePrice;
+import 'package:holybeans/domain/brew_stats.dart' show PaidBags, sourcePrice;
 import 'package:holybeans/domain/coffee_year_inputs.dart';
 
 typedef YearPurchase = ({
   String coffeeId,
   int atMs,
   double? euros,
+  double? grams,
   bool estimatedDate,
 });
 typedef YearCoffeePrice = ({String coffeeId, double eurosPerKg});
 typedef YearCupCost = ({YearBrew brew, double euros});
 
 /// Recorded purchase spending and estimated coffee-only preparation costs.
-/// Prices are the journal's current weighted price per kilo, as in statistics.
+/// Compare purchases within the year and cups by the bag each brew used.
 class CoffeeYearCosts {
   CoffeeYearCosts({
     required int year,
@@ -26,6 +27,7 @@ class CoffeeYearCosts {
       return date.year == year && !date.isAfter(now);
     }
 
+    final paid = <String, PaidBags>{};
     final bought = <String>{};
     final costed = <String>{};
     final estimated = <String>{};
@@ -35,6 +37,9 @@ class CoffeeYearCosts {
       final amount = purchase.euros;
       if (amount == null || !amount.isFinite || amount < 0) continue;
       costed.add(purchase.coffeeId);
+      paid
+          .putIfAbsent(purchase.coffeeId, PaidBags.new)
+          .add(amount, purchase.grams);
       totalEuros += amount;
       final month = DateTime.fromMillisecondsSinceEpoch(purchase.atMs).month;
       monthlyEuros[month - 1] += amount;
@@ -44,10 +49,9 @@ class CoffeeYearCosts {
     estimatedDateCoffees = estimated.length;
     coffeePrices =
         [
-          for (final id in costed)
-            if (pricePerKg[id] case final price?
-                when price.isFinite && price >= 0)
-              (coffeeId: id, eurosPerKg: price),
+          for (final entry in paid.entries)
+            if (entry.value.pricePerKg case final price? when price.isFinite)
+              (coffeeId: entry.key, eurosPerKg: price),
         ]..sort((a, b) {
           final order = cents(a.eurosPerKg).compareTo(cents(b.eurosPerKg));
           return order == 0 ? a.coffeeId.compareTo(b.coffeeId) : order;
@@ -65,7 +69,9 @@ class CoffeeYearCosts {
         continue;
       }
       final amount = dose * price / 1000;
-      if (amount.isFinite) cups.add((brew: brew, euros: amount));
+      if (!amount.isFinite) continue;
+      costedCups++;
+      if (amount > 0) cups.add((brew: brew, euros: amount));
     }
     cups.sort((a, b) {
       final order = cents(a.euros).compareTo(cents(b.euros));
@@ -82,6 +88,7 @@ class CoffeeYearCosts {
   late final int estimatedDateCoffees;
   late final List<YearCoffeePrice> coffeePrices;
   final List<YearCupCost> cups = [];
+  int costedCups = 0;
   int brewCount = 0;
 
   // Rank and acknowledge ties at the precision shown to the reader.

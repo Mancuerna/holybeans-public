@@ -5,6 +5,7 @@ import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/preferences/language_setting.dart';
 import 'package:holybeans/data/preferences/release_notes_settings.dart';
 import 'package:holybeans/data/preferences/scale_settings.dart';
+import 'package:holybeans/data/preferences/year_review_settings.dart';
 import 'package:holybeans/data/services/backup_coordinator.dart';
 import 'package:holybeans/data/services/backup_folder.dart';
 import 'package:holybeans/data/services/ble_link.dart';
@@ -94,6 +95,8 @@ class StartupServices {
     PhotoStore photos,
   ) async =>
       android ? DriveSyncModel.open(JournalBackup(database), photos) : null;
+
+  Future<YearReviewSettings> yearReviews() => YearReviewSettings.open();
 
   Future<ReleaseNotesSettings?> releaseNotes(
     bool existingInstallation,

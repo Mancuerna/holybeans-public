@@ -78,7 +78,7 @@ class _YearDetails extends StatelessWidget {
           if (year.topRatingTies > 1)
             note(s.yearReviewBestTies(year.topRatingTies)),
         ],
-        if (costs.costedCoffees > 0 || costs.cups.isNotEmpty) ...[
+        if (costs.costedCoffees > 0 || costs.costedCups > 0) ...[
           title(s.yearReviewMoney),
           note(s.yearMoneyCoffeeBasis),
           note(
@@ -89,7 +89,7 @@ class _YearDetails extends StatelessWidget {
           ),
           if (costs.estimatedDateCoffees > 0)
             note(s.yearMoneyDateFallback(costs.estimatedDateCoffees)),
-          note(s.yearMoneyCupBasis(costs.cups.length, costs.brewCount)),
+          note(s.yearMoneyCupBasis(costs.costedCups, costs.brewCount)),
           note(s.yearMoneySpendingBasis),
           title(s.yearMoneyMonthly),
           for (var i = 0; i < (year.isPartial ? year.asOf.month : 12); i++)

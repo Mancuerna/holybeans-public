@@ -44,6 +44,30 @@ double? pricePerKgFor({
   return paidPriceCents * 10 / initialGrams;
 }
 
+/// Weighted purchase price for comparisons. Free bags still count towards
+/// consumption and spending coverage, but contribute no weight here.
+class PaidBags {
+  double _euros = 0;
+  double _grams = 0;
+  int count = 0;
+
+  void add(double? euros, double? grams) {
+    if (euros == null ||
+        !euros.isFinite ||
+        euros <= 0 ||
+        grams == null ||
+        !grams.isFinite ||
+        grams <= 0) {
+      return;
+    }
+    _euros += euros;
+    _grams += grams;
+    count++;
+  }
+
+  double? get pricePerKg => count == 0 ? null : _euros * 1000 / _grams;
+}
+
 /// Price per kilo of each coffee with a known price and purchased weight:
 /// what was paid over the grams bought across all its lots, archived ones
 /// included, so older brews keep their cost.

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/data/preferences/year_review_settings.dart';
 import 'package:holybeans/data/repositories/freezer_repository.dart';
 import 'package:holybeans/data/repositories/journal_mutations.dart';
 import 'package:holybeans/data/repositories/journal_queries.dart';
@@ -13,12 +14,15 @@ import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/domain/freshness.dart';
 import 'package:holybeans/ui/backup/backup_center.dart';
+import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/home/home_tab.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
+import 'package:holybeans/ui/year_review/year_review_page.dart';
 
 import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
+import 'helpers/year_fixture.dart';
 
 class _Reads<T> extends ListBase<T> {
   _Reads(this.source);
@@ -76,6 +80,71 @@ class _Actions extends Fake
 }
 
 void main() {
+  test('seen years persist after reopening and remain independent', () async {
+    final directory = await Directory.systemTemp.createTemp('year-review-');
+    addTearDown(() => directory.delete(recursive: true));
+    final file = File('${directory.path}/years.json');
+    final settings = await YearReviewSettings.open(file: file);
+    await settings.markSeen(2026);
+    await settings.markSeen(2024);
+    final reopened = await YearReviewSettings.open(file: file);
+    expect(reopened.hasSeen(2026), isTrue);
+    expect(reopened.hasSeen(2024), isTrue);
+    expect(reopened.hasSeen(2025), isFalse);
+  });
+
+  testWidgets('opening a recap hides its home invitation through January', (
+    tester,
+  ) async {
+    final db = memoryDatabase();
+    final services = AppServices(database: db);
+    final center = BackupCenter(database: db, photos: null);
+    final actions = _Actions(services.repository, center);
+    addTearDown(() async {
+      center.dispose();
+      await db.close();
+    });
+    final data = JournalData(
+      coffees: [yearCoffee('a')],
+      brews: [
+        yearBrew('holiday', DateTime(2026, 12)),
+        yearBrew('next', DateTime(2027, 2)),
+      ],
+      lots: const [],
+      components: const [],
+    );
+    final entry = find.byKey(const ValueKey('open-year-review'));
+    Future<void> home(DateTime now) async {
+      await tester.pumpWidget(
+        AppServicesScope(
+          services: services,
+          child: localizedApp(
+            locale: const Locale('en'),
+            home: Scaffold(
+              body: HomeTab(data: data, actions: actions.actions, now: now),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await home(DateTime(2026, 12, 15));
+    expect(entry, findsOneWidget);
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(find.byType(YearReviewPage), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(entry, findsNothing);
+    await home(DateTime(2027, 1, 15));
+    expect(entry, findsNothing);
+    await home(DateTime(2027, 12, 15));
+    expect(entry, findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 10));
+  });
+
   testWidgets(
     'home reuses stock work and invalidates journal and freezer inputs',
     (tester) async {
