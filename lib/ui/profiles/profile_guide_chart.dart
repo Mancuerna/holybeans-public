@@ -33,12 +33,24 @@ class ProfileGuideChart extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     height: height,
     width: double.infinity,
-    child: CustomPaint(
-      painter: _ProfileGuidePainter(
-        this,
-        Theme.of(context).colorScheme,
-        profileNumber(context),
-      ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = _ProfileGuidePainter(
+          this,
+          ProfileGuideAxes(this, constraints.biggest),
+          Theme.of(context).colorScheme,
+          profileNumber(context),
+        );
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            RepaintBoundary(
+              child: CustomPaint(painter: _GuideBackground(painter)),
+            ),
+            CustomPaint(painter: painter),
+          ],
+        );
+      },
     ),
   );
 }
@@ -58,12 +70,20 @@ class ProfileGuideAxes {
         chart.pressureActual,
         12,
       ),
-      maximumMs = [
-        chart.profile.durationMs + chart.referenceOffsetMs,
-        chart.elapsedMs,
-        ...chart.flowTrace.map((p) => p.elapsedMs),
-        ...chart.pressureTrace.map((p) => p.elapsedMs),
-      ].reduce(math.max);
+      maximumMs = _duration(chart);
+
+  static int _duration(ProfileGuideChart chart) {
+    var end = math.max(
+      chart.profile.durationMs + chart.referenceOffsetMs,
+      chart.elapsedMs,
+    );
+    for (final trace in [chart.flowTrace, chart.pressureTrace]) {
+      for (final point in trace) {
+        end = math.max(end, point.elapsedMs);
+      }
+    }
+    return end;
+  }
 
   final Rect area;
   final double flowMaximum;
@@ -75,12 +95,16 @@ class ProfileGuideAxes {
     List<GuidePoint> trace,
     double? actual,
     double minimum,
-  ) => [
-    minimum,
-    actual ?? 0,
-    ...reference.map((p) => p.value),
-    ...trace.map((p) => p.value),
-  ].reduce(math.max).ceilToDouble();
+  ) {
+    var peak = math.max(minimum, actual ?? 0.0);
+    for (final point in reference) {
+      peak = math.max(peak, point.value);
+    }
+    for (final point in trace) {
+      peak = math.max(peak, point.value);
+    }
+    return peak.ceilToDouble();
+  }
 
   double x(int ms) => area.left + (ms / maximumMs).clamp(0, 1) * area.width;
   double y(double value, {required bool flow}) =>
@@ -90,14 +114,13 @@ class ProfileGuideAxes {
 }
 
 class _ProfileGuidePainter extends CustomPainter {
-  _ProfileGuidePainter(this.chart, this.colors, this.number);
+  _ProfileGuidePainter(this.chart, this.axes, this.colors, this.number);
+  final ProfileGuideAxes axes;
   final ProfileGuideChart chart;
   final ColorScheme colors;
   final NumberFormat number;
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final axes = ProfileGuideAxes(chart, size);
+  void paintBackground(Canvas canvas, Size size) {
     final area = axes.area;
     void label(String text, Offset at, Color color, {bool right = false}) {
       final p = TextPainter(
@@ -142,6 +165,12 @@ class _ProfileGuidePainter extends CustomPainter {
     }
     label('g/s', Offset.zero, colors.primary);
     label('bar', Offset(size.width, 0), colors.tertiary, right: true);
+    _curves(canvas, background: true);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final area = axes.area;
     final cursor = axes.x(chart.elapsedMs);
     canvas.drawRect(
       Rect.fromLTRB(
@@ -159,6 +188,10 @@ class _ProfileGuidePainter extends CustomPainter {
         ..color = colors.onSurface
         ..strokeWidth = 1.5,
     );
+    _curves(canvas, background: false);
+  }
+
+  void _curves(Canvas canvas, {required bool background}) {
     for (final flow in [true, false]) {
       final color = flow ? colors.primary : colors.tertiary;
       final reference = flow ? chart.profile.flow : chart.profile.pressure;
@@ -184,15 +217,18 @@ class _ProfileGuidePainter extends CustomPainter {
         ..strokeWidth = 2.5
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
-      for (final metric in path(
-        shiftedReference(chart.profile, reference, chart.referenceOffsetMs),
-      ).computeMetrics()) {
-        for (var start = 0.0; start < metric.length; start += 12) {
-          canvas.drawPath(
-            metric.extractPath(start, math.min(start + 7, metric.length)),
-            pen,
-          );
+      if (background) {
+        for (final metric in path(
+          shiftedReference(chart.profile, reference, chart.referenceOffsetMs),
+        ).computeMetrics()) {
+          for (var start = 0.0; start < metric.length; start += 12) {
+            canvas.drawPath(
+              metric.extractPath(start, math.min(start + 7, metric.length)),
+              pen,
+            );
+          }
         }
+        continue;
       }
       canvas.drawPath(path(trace), pen..strokeWidth = 3);
       for (var i = 0; i < trace.length; i++) {
@@ -205,7 +241,7 @@ class _ProfileGuidePainter extends CustomPainter {
         chart.elapsedMs - chart.referenceOffsetMs,
       );
       if (target != null) {
-        final at = Offset(cursor, axes.y(target, flow: flow));
+        final at = Offset(axes.x(chart.elapsedMs), axes.y(target, flow: flow));
         canvas.drawCircle(at, 6, Paint()..color = colors.surface);
         canvas.drawCircle(
           at,
@@ -243,4 +279,24 @@ class _ProfileGuidePainter extends CustomPainter {
       chart.pressureActual != oldDelegate.chart.pressureActual ||
       colors != oldDelegate.colors ||
       number.locale != oldDelegate.number.locale;
+}
+
+class _GuideBackground extends CustomPainter {
+  _GuideBackground(this.frame);
+  final _ProfileGuidePainter frame;
+
+  @override
+  void paint(Canvas canvas, Size size) => frame.paintBackground(canvas, size);
+
+  @override
+  bool shouldRepaint(_GuideBackground oldDelegate) {
+    final old = oldDelegate.frame;
+    return frame.chart.profile != old.chart.profile ||
+        frame.chart.referenceOffsetMs != old.chart.referenceOffsetMs ||
+        frame.axes.flowMaximum != old.axes.flowMaximum ||
+        frame.axes.pressureMaximum != old.axes.pressureMaximum ||
+        frame.axes.maximumMs != old.axes.maximumMs ||
+        frame.colors != old.colors ||
+        frame.number.locale != old.number.locale;
+  }
 }

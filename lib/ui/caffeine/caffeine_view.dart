@@ -30,8 +30,10 @@ class _CaffeineViewState extends State<CaffeineView>
   late DateTime start;
   late Stream<List<CaffeineDrink>> stream;
   Timer? timer;
+  CaffeineLog? _history;
 
   void _subscribe() {
+    _history = null;
     start = DateUtils.dateOnly(now);
     stream = widget.queries.watchCaffeine(
       since: widget.history ? null : start.subtract(CaffeineLog.window),
@@ -62,6 +64,7 @@ class _CaffeineViewState extends State<CaffeineView>
   }
 
   void _refresh() {
+    if (widget.history && (_history?.historyCurrentAt(now) ?? false)) return;
     setState(() {
       if (!widget.history && start != DateUtils.dateOnly(now)) _subscribe();
     });
@@ -77,11 +80,13 @@ class _CaffeineViewState extends State<CaffeineView>
   @override
   Widget build(BuildContext context) => StreamBuilder<List<CaffeineDrink>>(
     stream: stream,
-    builder: (context, snapshot) => widget.builder(
-      context,
-      snapshot.hasData ? CaffeineLog(snapshot.requireData, now) : null,
-      snapshot.hasError,
-    ),
+    builder: (context, snapshot) {
+      final log = snapshot.hasData
+          ? CaffeineLog(snapshot.requireData, now)
+          : null;
+      if (widget.history) _history = log;
+      return widget.builder(context, log, snapshot.hasError);
+    },
   );
 }
 

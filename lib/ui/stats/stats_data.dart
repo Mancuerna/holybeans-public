@@ -61,6 +61,10 @@ class StatsData {
     from: from,
   );
   late final activity = brewsPerDay(allBrews);
+  late final streaks = (
+    current: currentStreak(activity, now),
+    longest: longestStreak(activity),
+  );
   late final firstCup = medianDaysToFirstBrew(allBrews, _rangeBrews, lots);
   late final averages = styleAverages(_rangeBrews, styleOf);
   late final espressoHistogram = histogram([
@@ -148,6 +152,7 @@ class StatsData {
   List<Object?> prepareInsights() => [
     perPeriod,
     activity,
+    streaks,
     firstCup,
     averages,
     espressoHistogram,
@@ -175,30 +180,32 @@ class StatsData {
   DateTime? get from => range.start(now);
 }
 
-/// The name of [period] as the bars over time show it, and as read aloud.
-String statsPeriodLabel(
-  AppLocalizations s,
-  DateTime start,
-  StatsPeriod period, {
-  bool long = false,
-}) => switch (period) {
-  StatsPeriod.day =>
-    (long
-            ? DateFormat.MMMEd(regionalLocale.toString())
-            : DateFormat.E(regionalLocale.toString()))
-        .format(start),
-  StatsPeriod.week =>
-    long
-        ? s.statsWeekOf(
-            DateFormat.MMMd(regionalLocale.toString()).format(start),
-          )
-        : DateFormat.MMMd(regionalLocale.toString()).format(start),
-  StatsPeriod.month =>
-    (long
-            ? DateFormat.yMMMM(regionalLocale.toString())
-            : DateFormat.MMM(regionalLocale.toString()))
-        .format(start),
-};
+/// Reuse the two regional formatters across all bars in one chart.
+class StatsPeriodLabels {
+  StatsPeriodLabels(this.strings, this.period, {this.includeYear = false});
+
+  final AppLocalizations strings;
+  final StatsPeriod period;
+  final bool includeYear;
+  final _locale = regionalLocale.toString();
+  late final _short = switch (period) {
+    StatsPeriod.day => DateFormat.E(_locale),
+    StatsPeriod.week => DateFormat.MMMd(_locale),
+    StatsPeriod.month =>
+      includeYear ? DateFormat('MMM yy', _locale) : DateFormat.MMM(_locale),
+  };
+  late final _long = switch (period) {
+    StatsPeriod.day => DateFormat.MMMEd(_locale),
+    StatsPeriod.week => _short,
+    StatsPeriod.month => DateFormat.yMMMM(_locale),
+  };
+
+  String label(DateTime start) => _short.format(start);
+  String readout(DateTime start) {
+    final date = _long.format(start);
+    return period == StatsPeriod.week ? strings.statsWeekOf(date) : date;
+  }
+}
 
 /// The tab's sections, scrolling, with room at the end.
 class StatsTabList extends StatelessWidget {

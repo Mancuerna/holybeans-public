@@ -133,14 +133,15 @@ class ExtractionProfile {
       if (ms <= a.elapsedMs) break;
       if (b.breakBefore) return null;
       final end = math.min(ms, b.elapsedMs);
-      total +=
-          (end - a.elapsedMs) / 1000 * (a.value + targetAt(flow, end)!) / 2;
+      // Every complete segment ends at an already known knot.
+      final value = end == b.elapsedMs ? b.value : targetAt(flow, end)!;
+      total += (end - a.elapsedMs) / 1000 * (a.value + value) / 2;
       if (end == ms) break;
     }
     return total;
   }
 
-  double? get predictedGrams => weightAt(durationMs);
+  late final double? predictedGrams = weightAt(durationMs);
 
   ExtractionProfile copyWith({
     String? id,

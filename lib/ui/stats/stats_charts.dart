@@ -46,6 +46,30 @@ class StatsBarChart extends StatefulWidget {
 class _StatsBarChartState extends State<StatsBarChart> {
   int? selected;
 
+  Set<String>? _labels;
+  TextStyle? _style;
+  TextScaler? _scaler;
+  double _width = 0;
+
+  double _widestLabel(TextStyle style, TextScaler scaler) {
+    final labels = {for (final bar in widget.bars) bar.label};
+    if (style == _style && scaler == _scaler && setEquals(labels, _labels)) {
+      return _width;
+    }
+    // A single unconstrained paragraph measures its widest line.
+    final painter = TextPainter(
+      text: TextSpan(text: labels.join('\n'), style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout();
+    final widest = painter.width;
+    painter.dispose();
+    _labels = labels;
+    _style = style;
+    _scaler = scaler;
+    return _width = widest;
+  }
+
   @override
   void didUpdateWidget(StatsBarChart oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -153,16 +177,7 @@ class _StatsBarChartState extends State<StatsBarChart> {
           LayoutBuilder(
             builder: (context, constraints) {
               // Every nth label, so they never run into each other.
-              final widest = bars.fold<double>(0, (widest, bar) {
-                final painter = TextPainter(
-                  text: TextSpan(text: bar.label, style: label),
-                  textDirection: TextDirection.ltr,
-                  textScaler: scaler,
-                )..layout();
-                final width = painter.width;
-                painter.dispose();
-                return math.max(widest, width);
-              });
+              final widest = _widestLabel(label, scaler);
               final fit = math.max(
                 1,
                 (constraints.maxWidth / (widest + 12)).floor(),
@@ -186,10 +201,10 @@ class _StatsBarChartState extends State<StatsBarChart> {
               final every = (bars.length / fit).ceil().clamp(1, 1 << 20);
               return Row(
                 children: [
-                  for (final (index, bar) in bars.indexed)
+                  for (var index = 0; index < bars.length; index += every) ...[
                     Expanded(
                       child: Text(
-                        index % every == 0 ? bar.label : '',
+                        bars[index].label,
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.visible,
@@ -197,6 +212,11 @@ class _StatsBarChartState extends State<StatsBarChart> {
                         style: label,
                       ),
                     ),
+                    if (every > 1 && index + 1 < bars.length)
+                      Spacer(
+                        flex: math.min(every - 1, bars.length - index - 1),
+                      ),
+                  ],
                 ],
               );
             },
@@ -256,16 +276,17 @@ class _BarsPainter extends CustomPainter {
         Paint()..color = markBand!,
       );
     }
-    final texts = [
-      for (final text in valueLabels ?? const <String>[])
-        TextPainter(
+    final labels = valueLabels;
+    final texts = {
+      for (final text in labels?.toSet() ?? const <String>{})
+        text: TextPainter(
           text: TextSpan(text: text, style: textStyle),
           textDirection: TextDirection.ltr,
           textScaler: textScaler,
         )..layout(),
-    ];
+    };
     // Room over the highest bar for its value.
-    final headroom = texts.isEmpty ? 0.0 : texts.first.height + 2;
+    final headroom = texts.isEmpty ? 0.0 : texts.values.first.height + 2;
     final room = size.height - headroom;
     for (final (index, value) in values.indexed) {
       if (value <= 0) continue;
@@ -284,8 +305,8 @@ class _BarsPainter extends CustomPainter {
               ? markColor!
               : color,
       );
-      if (index < texts.length && texts[index].width <= slot) {
-        final text = texts[index];
+      final text = labels == null ? null : texts[labels[index]];
+      if (text != null && text.width <= slot) {
         text.paint(
           canvas,
           Offset(
@@ -295,7 +316,7 @@ class _BarsPainter extends CustomPainter {
         );
       }
     }
-    for (final text in texts) {
+    for (final text in texts.values) {
       text.dispose();
     }
   }

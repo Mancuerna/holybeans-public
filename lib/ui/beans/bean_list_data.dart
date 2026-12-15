@@ -23,6 +23,28 @@ class BeanListData {
     data.coffees.where((coffee) => coffee.archivedAtMs != null).toList(),
   ];
 
+  final _stocks = <String, CoffeeStock>{};
+  late final _portionsByLot = _groupPortions(portions);
+
+  CoffeeStock stockOf(String id) => _stocks.putIfAbsent(id, () {
+    final lots = data.activeLotsOf(id);
+    return CoffeeStock(
+      lots: lots,
+      portions: [for (final lot in lots) ...?_portionsByLot[lot.id]],
+      adjustments: data.adjustmentsOf(id),
+    );
+  });
+
+  static Map<String, List<FrozenPortion>> _groupPortions(
+    List<FrozenPortion> rows,
+  ) {
+    final result = <String, List<FrozenPortion>>{};
+    for (final row in rows) {
+      (result[row.lotId] ??= []).add(row);
+    }
+    return result;
+  }
+
   // Build the search index only when a query first needs it.
   late final searchText = _searchText(data);
 

@@ -7,14 +7,23 @@ import 'package:flutter/material.dart';
 ///
 /// It plays once, only for a record created moments ago, only where it is
 /// in view (not in a hidden tab) and never when the system asks for less
-/// motion. Everywhere else [builder] gets the finished state at once.
+/// motion. Everywhere else the builder gets the finished state at once.
 class SettleIn extends StatefulWidget {
   const SettleIn({
     super.key,
     required this.id,
     required this.createdAtMs,
-    required this.builder,
-  });
+    required Widget Function(BuildContext, double, double) this._builder,
+  }) : _card = null;
+
+  /// Keep the card stable while only the figures listen to the fill animation.
+  const SettleIn.card({
+    super.key,
+    required this.id,
+    required this.createdAtMs,
+    required Widget Function(BuildContext, Animation<double>) builder,
+  }) : _card = builder,
+       _builder = null;
 
   /// The record shown; another one in the same place may settle in turn.
   final String id;
@@ -22,10 +31,8 @@ class SettleIn extends StatefulWidget {
   /// When the record was saved, UTC milliseconds since the epoch.
   final int createdAtMs;
 
-  /// Builds the card given how far it has opened (`reveal`) and how far
-  /// its figures have run (`fill`), both from 0 to 1.
-  final Widget Function(BuildContext context, double reveal, double fill)
-  builder;
+  final Widget Function(BuildContext, double reveal, double fill)? _builder;
+  final Widget Function(BuildContext, Animation<double> fill)? _card;
 
   /// How recent a record must be to settle: long enough for the form to
   /// close, short enough that reopening the list later shows it still.
@@ -108,11 +115,20 @@ class _SettleInState extends State<SettleIn>
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _controller,
-    builder: (context, _) =>
-        widget.builder(context, _reveal.value, _fill.value),
-  );
+  Widget build(BuildContext context) {
+    if (widget._card case final card?) {
+      return AnimatedBuilder(
+        animation: _reveal,
+        child: card(context, _fill),
+        builder: (_, child) => SettleIn.open(_reveal.value, child!),
+      );
+    }
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) =>
+          widget._builder!(context, _reveal.value, _fill.value),
+    );
+  }
 }
 
 /// [fill] of [target] with no more decimals than [target] has, so a figure

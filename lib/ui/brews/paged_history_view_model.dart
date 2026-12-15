@@ -14,7 +14,10 @@ class PagedHistoryViewModel extends HistoryViewModel {
   PagedHistoryViewModel(JournalReadQueries reads)
     : pages = HistoryPages(reads) {
     _subscription = reads.watchRevision().listen(
-      (_) => _reset(),
+      (revision) {
+        _reset();
+        unawaited(_loadOptions(revision));
+      },
       onError: (Object failure, StackTrace stack) {
         reportError(failure, stack);
         error = failure;
@@ -45,6 +48,7 @@ class PagedHistoryViewModel extends HistoryViewModel {
   HistoryQuery? _query;
   int _length = 0;
   int? _revision;
+  int? _optionsRevision;
   int _generation = 0;
   bool _more = false;
   bool _draining = false;
@@ -97,18 +101,24 @@ class PagedHistoryViewModel extends HistoryViewModel {
     busy = true;
     error = null;
     notifyListeners();
-    final generation = _generation;
-    unawaited(
-      (pages.methods(), pages.grinders()).wait
-          .then((value) {
-            if (_closed || generation != _generation) return;
-            methods = value.$1;
-            grinders = value.$2;
-            notifyListeners();
-          })
-          .catchError(reportError),
-    );
     _enqueue(0);
+  }
+
+  // Text, sort and accessory filters only change the page. The two DISTINCT
+  // queries depend on the journal revision, including linked equipment names.
+  Future<void> _loadOptions(int revision) async {
+    if (_optionsRevision == revision) return;
+    _optionsRevision = revision;
+    try {
+      final names = await (pages.methods(), pages.grinders()).wait;
+      if (_closed || _optionsRevision != revision) return;
+      methods = names.$1;
+      grinders = names.$2;
+      notifyListeners();
+    } catch (failure, stack) {
+      if (_optionsRevision == revision) _optionsRevision = null;
+      reportError(failure, stack);
+    }
   }
 
   void _enqueue(int page) {
@@ -144,6 +154,7 @@ class PagedHistoryViewModel extends HistoryViewModel {
           );
           if (_closed || generation != _generation) continue;
           _revision = result.revision;
+          unawaited(_loadOptions(result.revision));
           _cache[page] = result.rows;
           while (_cache.length > 6) {
             _cache.remove(_cache.keys.first);

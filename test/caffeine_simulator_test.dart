@@ -14,6 +14,7 @@ import 'package:holybeans/ui/caffeine/caffeine_view.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:holybeans/ui/core/monochrome_emoji.dart';
 
+import 'helpers/chart_paints.dart';
 import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
 
@@ -26,6 +27,76 @@ class _Settings implements CaffeineSettings {
 }
 
 void main() {
+  testWidgets('cursor retains the projection until the scenario changes', (
+    tester,
+  ) async {
+    final log = CaffeineLog([], DateTime(2026, 12, 14, 12));
+    Future<void> show(double extra) async {
+      await tester.pumpWidget(
+        localizedApp(
+          home: Scaffold(
+            body: CaffeineChart(CaffeineTimeline(log, 22 * 60, extraMg: extra)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show(80);
+    final curve = find.byKey(const ValueKey('caffeine-curve'));
+    final slider = find.byKey(const ValueKey('caffeine-projection'));
+    final paints = await countChartPaints(tester, curve, () async {
+      for (var i = 1; i <= 100; i++) {
+        tester.widget<Slider>(slider).onChanged!(i * 5.0);
+        await tester.pump();
+      }
+    });
+    expect(paints, (background: 0, live: 100));
+    expect(tester.widget<Slider>(slider).value, 500);
+    final replacement = await countChartPaints(tester, curve, () => show(0));
+    expect(replacement.background, greaterThan(0));
+    expect(tester.widget<Slider>(slider).value, 0);
+  });
+
+  testWidgets('history skips minute ticks but follows database writes', (
+    tester,
+  ) async {
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    final repo = JournalRepository(db);
+    final coffee = await repo.createCoffee(name: 'Coffee', roaster: 'Test');
+    final now = DateTime(2026, 12, 15, 12);
+    final logs = <CaffeineLog>[];
+    await tester.pumpWidget(
+      localizedApp(
+        home: CaffeineView(
+          queries: JournalQueries(repo),
+          history: true,
+          now: now,
+          builder: (_, log, _) {
+            if (log != null) logs.add(log);
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(logs.last.today.drinks, isEmpty);
+    final before = logs.length;
+    await tester.pump(const Duration(minutes: 3));
+    expect(logs, hasLength(before));
+    await repo.createBrew(
+      coffeeId: coffee,
+      methodName: 'V60',
+      brewedAt: now,
+      doseGrams: 10,
+    );
+    await tester.pumpAndSettle();
+    expect(logs.last.today.total.mg, 90);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 10));
+  });
+
   testWidgets('the time slider and curve follow each drag in the same frame', (
     tester,
   ) async {

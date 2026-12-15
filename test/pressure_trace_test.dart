@@ -13,6 +13,8 @@ void main() {
         ..add(0, 2)
         ..add(100, 3);
       final snapshot = trace.points;
+      final guide = trace.guidePoints;
+      expect(trace.guidePoints, same(guide));
       trace
         ..add(100, 4)
         ..add(99, 8)
@@ -23,6 +25,12 @@ void main() {
       expect(snapshot.map((p) => p.bar), [2, 3]);
       expect(trace.points.map((p) => p.bar), [2, 4, 5]);
       expect(trace.points.last.breakBefore, isTrue);
+      expect(guide.map((p) => p.value), [2, 3]);
+      expect(trace.guidePoints.map((p) => p.value), [2, 4, 5]);
+      expect(trace.guidePoints.last.breakBefore, isTrue);
+      expect(() => trace.guidePoints.clear(), throwsUnsupportedError);
+      trace.clear();
+      expect(trace.guidePoints, isEmpty);
       expect(() => trace.points.clear(), throwsUnsupportedError);
     },
   );

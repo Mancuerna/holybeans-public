@@ -10,6 +10,56 @@ import 'helpers/ui_test_support.dart';
 
 void main() {
   testWidgets(
+    'a dense axis lays out only visible labels at their original slots',
+    (tester) async {
+      final bars = [
+        for (var i = 0; i < 221; i++)
+          (label: 'M$i', value: 18.0, readout: 'Month $i'),
+      ];
+      await tester.pumpWidget(
+        localizedApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 400,
+                child: StatsBarChart(
+                  bars: bars,
+                  summary: 'Consumption',
+                  valueFormat: (v) => v.toStringAsFixed(0),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final chart = find.byType(StatsBarChart);
+      final rect = tester.getRect(chart);
+      final labels = find.descendant(of: chart, matching: find.byType(Text));
+      final visible = tester
+          .widgetList<Text>(labels)
+          .map((text) => text.data!)
+          .where((text) => text.startsWith('M'))
+          .toList();
+      expect(visible.length, greaterThan(1));
+      expect(labels, findsNWidgets(visible.length + 1));
+      for (final label in visible) {
+        final index = int.parse(label.substring(1));
+        expect(
+          tester.getCenter(find.text(label)).dx,
+          closeTo(rect.left + (index + .5) * rect.width / bars.length, .01),
+        );
+      }
+      final paint = find
+          .descendant(of: chart, matching: find.byType(CustomPaint))
+          .first;
+      await tester.tapAt(tester.getCenter(paint));
+      await tester.pump();
+      expect(find.text('Month 110'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'overview follows the latest period until a bar is picked and resets on range change',
     (tester) async {
       Future<void> chart(String period) => tester.pumpWidget(

@@ -116,7 +116,12 @@ class CaffeineLog {
     today = CaffeineDay(_day(now));
     days[today.date] = today;
     for (final drink in drinks) {
-      if (drink.at.isAfter(now)) continue;
+      if (drink.at.isAfter(now)) {
+        if (_nextDrink == null || drink.at.isBefore(_nextDrink!)) {
+          _nextDrink = drink.at;
+        }
+        continue;
+      }
       final date = _day(drink.at);
       (days[date] ??= CaffeineDay(date))._add(drink);
       final elapsed = now.difference(drink.at);
@@ -131,6 +136,15 @@ class CaffeineLog {
   final days = <DateTime, CaffeineDay>{};
   double remaining = 0;
   int missingRecent = 0;
+
+  DateTime? _nextDrink;
+
+  /// Only the history view can skip minute ticks. The live projection still
+  /// needs a fresh estimate of remaining caffeine on every tick.
+  bool historyCurrentAt(DateTime time) =>
+      !time.isBefore(now) &&
+      _day(time) == today.date &&
+      (_nextDrink == null || time.isBefore(_nextDrink!));
 
   static const window = Duration(hours: 48);
 

@@ -40,18 +40,18 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
   double? pressure;
   late ProfileSync sync = ProfileSync(widget.profile);
   bool combined = true;
-  List<GuidePoint> get pressurePoints => [
-    for (final point in widget.pressure?.trace.points ?? <PressureTracePoint>[])
-      (
-        elapsedMs: point.elapsedMs,
-        value: point.bar,
-        breakBefore: point.breakBefore,
-      ),
-  ];
+  final controls = ValueNotifier((running: false, canStart: true));
   int get elapsed =>
       widget.timer.elapsedSeconds * 1000 +
       tick.elapsedMilliseconds.clamp(0, 999);
-  void changed() => updates.value++;
+  void changed() {
+    controls.value = (
+      running: widget.timer.running,
+      canStart: widget.timer.canStart,
+    );
+    updates.value++;
+  }
+
   void clockChanged() {
     if (!widget.timer.running &&
         widget.timer.minutes.text.isEmpty &&
@@ -61,7 +61,16 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
     tick
       ..reset()
       ..stop();
-    if (widget.timer.running) tick.start();
+    if (widget.timer.running) {
+      tick.start();
+      refresh ??= Timer.periodic(
+        const Duration(milliseconds: 100),
+        (_) => changed(),
+      );
+    } else {
+      refresh?.cancel();
+      refresh = null;
+    }
     changed();
   }
 
@@ -87,9 +96,6 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
       });
     });
     clockChanged();
-    refresh = Timer.periodic(const Duration(milliseconds: 100), (_) {
-      if (widget.timer.running) changed();
-    });
   }
 
   @override
@@ -101,6 +107,7 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
     refresh?.cancel();
     stale?.cancel();
     unawaited(subscription?.cancel());
+    controls.dispose();
     updates.dispose();
     super.dispose();
   }
@@ -112,6 +119,40 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
     final notes = p.notesFor(Localizations.localeOf(context).languageCode);
     final both = p.flow.isNotEmpty && p.pressure.isNotEmpty;
 
+    final instructions = <Widget>[
+      ExpansionTile(
+        title: Text(s.shotAssistant),
+        children: [Text(s.profileManual), Text(s.profileClock)],
+      ),
+      if (notes.trim().isNotEmpty)
+        ExpansionTile(
+          title: Text(s.profileInstructions),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          childrenPadding: const EdgeInsets.symmetric(vertical: 12),
+          children: [Text(notes)],
+        ),
+      const SizedBox(height: 12),
+    ];
+    final selector = both
+        ? SegmentedButton<bool>(
+            key: const ValueKey('profile-guide-mode'),
+            segments: [
+              ButtonSegment(
+                value: true,
+                label: Text(s.profileCombined),
+                icon: const Icon(Icons.show_chart),
+              ),
+              ButtonSegment(
+                value: false,
+                label: Text(s.profileSeparate),
+                icon: const Icon(Icons.view_agenda_outlined),
+              ),
+            ],
+            selected: {combined},
+            onSelectionChanged: (value) =>
+                setState(() => combined = value.single),
+          )
+        : null;
     final n = NumberFormat('0.0', Localizations.localeOf(context).toString());
     String value(double? v) => v == null ? '—' : n.format(v);
     return PopScope(
@@ -125,7 +166,29 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
             padding: const EdgeInsets.all(16),
             child: ListenableBuilder(
               listenable: updates,
-              builder: (context, _) => Column(
+              child: ValueListenableBuilder(
+                valueListenable: controls,
+                builder: (context, state, _) => Wrap(
+                  spacing: 12,
+                  children: [
+                    FilledButton.icon(
+                      key: const ValueKey('profile-guide-toggle'),
+                      onPressed: state.running || state.canStart
+                          ? widget.timer.toggle
+                          : null,
+                      icon: Icon(state.running ? Icons.stop : Icons.play_arrow),
+                      label: Text(state.running ? s.stopTimer : s.startTimer),
+                    ),
+                    if (!state.running)
+                      IconButton.outlined(
+                        onPressed: widget.timer.reset,
+                        tooltip: s.resetTimer,
+                        icon: const Icon(Icons.restart_alt),
+                      ),
+                  ],
+                ),
+              ),
+              builder: (context, buttons) => Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
@@ -136,28 +199,7 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
                     Text(
                       '${value(widget.scale?.guideWeightGrams)} / ${value(p.predictedGrams ?? p.targetGrams)} g',
                     ),
-                  Wrap(
-                    spacing: 12,
-                    children: [
-                      FilledButton.icon(
-                        onPressed: widget.timer.running || widget.timer.canStart
-                            ? widget.timer.toggle
-                            : null,
-                        icon: Icon(
-                          widget.timer.running ? Icons.stop : Icons.play_arrow,
-                        ),
-                        label: Text(
-                          widget.timer.running ? s.stopTimer : s.startTimer,
-                        ),
-                      ),
-                      if (!widget.timer.running)
-                        IconButton.outlined(
-                          onPressed: widget.timer.reset,
-                          tooltip: s.resetTimer,
-                          icon: const Icon(Icons.restart_alt),
-                        ),
-                    ],
-                  ),
+                  buttons!,
                 ],
               ),
             ),
@@ -167,7 +209,8 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
           listenable: updates,
           builder: (context, _) {
             final frameMs = elapsed;
-            final bars = pressurePoints;
+            final bars =
+                widget.pressure?.trace.guidePoints ?? const <GuidePoint>[];
             final flow = widget.scale?.flowTrace.points ?? const <GuidePoint>[];
             if (widget.timer.running) {
               sync.observe(
@@ -182,41 +225,14 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ExpansionTile(
-                    title: Text(s.shotAssistant),
-                    children: [Text(s.profileManual), Text(s.profileClock)],
-                  ),
-                  if (notes.trim().isNotEmpty)
-                    ExpansionTile(
-                      title: Text(s.profileInstructions),
-                      expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                      childrenPadding: const EdgeInsets.symmetric(vertical: 12),
-                      children: [Text(notes)],
-                    ),
-                  const SizedBox(height: 12),
+                  ...instructions,
                   if (sync.event case final event?)
                     Text(
                       'Smart Sync · ${event == ProfileSyncEvent.pressure ? s.curvePressure : s.curveFlow} · ${sync.offsetMs >= 0 ? "+" : ""}${n.format(sync.offsetMs / 1000)} s',
                     ),
                   if (guideMs > p.durationMs) Text(s.pressureGuideComplete),
                   if (both) ...[
-                    SegmentedButton<bool>(
-                      segments: [
-                        ButtonSegment(
-                          value: true,
-                          label: Text(s.profileCombined),
-                          icon: const Icon(Icons.show_chart),
-                        ),
-                        ButtonSegment(
-                          value: false,
-                          label: Text(s.profileSeparate),
-                          icon: const Icon(Icons.view_agenda_outlined),
-                        ),
-                      ],
-                      selected: {combined},
-                      onSelectionChanged: (value) =>
-                          setState(() => combined = value.single),
-                    ),
+                    selector!,
                     const SizedBox(height: 12),
                     if (combined) ...[
                       ProfileGuideSummary(

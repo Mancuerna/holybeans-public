@@ -69,13 +69,39 @@ class JournalData {
 
   String? coverOf(String coffeeId) => covers[coffeeId];
 
-  List<CoffeeLot> activeLotsOf(String coffeeId) => [
+  // The lists belong to this immutable snapshot. Build only the indexes
+  // needed by the tabs that the user actually opens.
+  late final _coffeeById = {for (final coffee in coffees) coffee.id: coffee};
+  late final _activeLots = _group(
+    lots.where((lot) => lot.archivedAtMs == null),
+    (lot) => lot.coffeeId,
+  );
+  late final _origins = _group(components, (row) => row.coffeeId);
+  late final _adjustments = _group(adjustments, (row) => row.coffeeId);
+  late final _purchases = {
     for (final lot in lots)
-      if (lot.coffeeId == coffeeId && lot.archivedAtMs == null) lot,
-  ];
+      if (lot.separatePurchase == true) lot.coffeeId,
+  };
 
-  List<CoffeeComponent> componentsOf(String coffeeId) => [
-    for (final component in components)
-      if (component.coffeeId == coffeeId) component,
-  ];
+  Coffee? coffeeById(String id) => _coffeeById[id];
+  bool hasPurchases(String id) => _purchases.contains(id);
+  List<CoffeeLot> activeLotsOf(String coffeeId) =>
+      _activeLots[coffeeId] ?? const [];
+  List<CoffeeComponent> componentsOf(String coffeeId) =>
+      _origins[coffeeId] ?? const [];
+  List<StockAdjustment> adjustmentsOf(String coffeeId) =>
+      _adjustments[coffeeId] ?? const [];
+
+  static Map<String, List<T>> _group<T>(
+    Iterable<T> rows,
+    String Function(T) key,
+  ) {
+    final groups = <String, List<T>>{};
+    for (final row in rows) {
+      (groups[key(row)] ??= []).add(row);
+    }
+    return groups.map(
+      (id, values) => MapEntry(id, List<T>.unmodifiable(values)),
+    );
+  }
 }

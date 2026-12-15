@@ -57,6 +57,8 @@ void main() {
         model.value!.activity.values.fold<int>(0, (sum, count) => sum + count),
         450,
       );
+      expect(model.value!.streaks.current, 0);
+      expect(model.value!.streaks.longest, 450);
       expect(model.value!.consumption.single.brewCount, 450);
     },
   );

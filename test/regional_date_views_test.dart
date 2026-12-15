@@ -128,11 +128,11 @@ void main() {
         expect(rows.singleWhere((row) => row.id == 'date').value, expectedDate);
         final s = lookupAppLocalizations(language);
         expect(
-          statsPeriodLabel(s, time, StatsPeriod.week, long: true),
+          StatsPeriodLabels(s, StatsPeriod.week).readout(time),
           s.statsWeekOf(DateFormat.MMMd(region.toString()).format(time)),
         );
         expect(
-          statsPeriodLabel(s, time, StatsPeriod.month, long: true),
+          StatsPeriodLabels(s, StatsPeriod.month).readout(time),
           DateFormat.yMMMM(region.toString()).format(time),
         );
       },
