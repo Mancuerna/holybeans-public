@@ -232,7 +232,7 @@ class _CaffeinePageState extends State<CaffeinePage> {
                           final goal = snapshot.data;
                           return _Metric(
                             key: const ValueKey('caffeine-goal'),
-                            symbol: '🎯',
+                            symbol: '🚦',
                             label: s.caffeineGoalShort,
                             value: goal == null ? s.caffeineSet : '$goal mg',
                             onTap: () => _editGoal(goal),
@@ -402,6 +402,7 @@ class _Metric extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 8),
                   child: LinearProgressIndicator(
                     value: ratio,
+                    color: ratio >= 1 ? theme.colorScheme.error : null,
                     minHeight: 6,
                     borderRadius: BorderRadius.circular(4),
                   ),

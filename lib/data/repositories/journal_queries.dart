@@ -64,5 +64,15 @@ class JournalQueries {
 
   Stream<List<CaffeineDrink>> watchCaffeine({DateTime? since}) =>
       _repository.reads.watchCaffeine(since: since);
+
+  Stream<List<CaffeineDrink>> watchCaffeineDay(
+    DateTime date, {
+    String? excludeBrewId,
+  }) => _repository.reads.watchCaffeine(
+    since: DateTime(date.year, date.month, date.day),
+    before: DateTime(date.year, date.month, date.day + 1),
+    excludeBrewId: excludeBrewId,
+  );
+
   Stream<List<Brew>> watchAnalytics() => _repository.reads.watchAnalytics();
 }

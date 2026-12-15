@@ -64,8 +64,8 @@
   "caffeineBed": "At bedtime",
   "caffeineBedtime": "Bedtime",
   "caffeineTomorrow": "Tomorrow",
-  "caffeineGoalShort": "Daily goal",
-  "caffeineSet": "Set goal",
+  "caffeineGoalShort": "Daily limit",
+  "caffeineSet": "Set limit",
   "caffeineCurve": "Caffeine over time",
   "caffeineWhatIf": "What if I have another coffee?",
   "caffeineBaseline": "No more coffee",
@@ -92,10 +92,30 @@
   "caffeineDecaf": "Decaf in the blend",
   "caffeineBlend": "Coffee composition",
   "caffeineBlendHint": "For caffeine estimates, the rest of the regular beans count as arabica. Use the decaf switch for a fully decaffeinated bag.",
-  "caffeineGoal": "Personal daily goal",
-  "caffeineSetGoal": "Set a daily goal",
-  "caffeineClear": "Remove goal",
-  "caffeineGoalHint": "Optional. Choose your own reference in mg. This is not a medical recommendation.",
+  "caffeineGoal": "Daily caffeine limit",
+  "caffeineSetGoal": "Set daily limit",
+  "caffeineClear": "Remove limit",
+  "caffeineGoalHint": "Optional. We’ll let you know when a brew would take you to or over your limit. This is not a medical recommendation.",
+  "caffeineWouldReach": "You’d reach your daily caffeine limit",
+  "caffeineWouldExceed": "You’d exceed your daily caffeine limit",
+  "caffeineAlreadyReached": "You’ve already reached your daily caffeine limit",
+  "caffeineAdjustShare": "Adjust my share",
+  "caffeineBrewShare": "Your share adds {amount}.",
+  "@caffeineBrewShare": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "caffeineExcess": "You’d be {amount} over your limit.",
+  "@caffeineExcess": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "caffeineRemaining": "Estimated remaining caffeine",
   "caffeineNow": "Now",
   "caffeineProjection": "Assuming no more coffee. Includes the last 48 hours, even across midnight.",

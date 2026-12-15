@@ -15,63 +15,71 @@ class PercentageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppLocalizations.of(context);
-    final choices = {
-      100: s.caffeineFull,
-      50: s.caffeineHalf,
-      0: s.caffeineNone,
-    };
+    final choices = _shareChoices(context);
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(title),
       subtitle: Text(choices[percent] ?? '$percent%'),
       trailing: const Icon(Icons.edit_outlined),
-      onTap: () async {
-        var selection = percent;
-        final result = await showDialog<int>(
-          context: context,
-          builder: (context) => StatefulBuilder(
-            builder: (context, change) => AlertDialog(
-              scrollable: true,
-              title: Text(title),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final option in choices.entries)
-                        ChoiceChip(
-                          label: Text(option.value),
-                          selected: selection == option.key,
-                          onSelected: (_) =>
-                              change(() => selection = option.key),
-                        ),
-                    ],
-                  ),
-                  _PercentageSlider(
-                    value: selection,
-                    onChanged: (v) => change(() => selection = v),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(s.cancel),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(context, selection),
-                  child: Text(s.save),
-                ),
-              ],
-            ),
-          ),
-        );
-        if (result != null && context.mounted) onChanged(result);
-      },
+      onTap: () => adjustConsumption(context, title, percent, onChanged),
     );
   }
+}
+
+Map<int, String> _shareChoices(BuildContext context) {
+  final s = AppLocalizations.of(context);
+  return {100: s.caffeineFull, 50: s.caffeineHalf, 0: s.caffeineNone};
+}
+
+Future<void> adjustConsumption(
+  BuildContext context,
+  String title,
+  int percent,
+  ValueChanged<int> onChanged,
+) async {
+  final s = AppLocalizations.of(context);
+  final choices = _shareChoices(context);
+  var selection = percent;
+  final result = await showDialog<int>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, change) => AlertDialog(
+        scrollable: true,
+        title: Text(title),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final option in choices.entries)
+                  ChoiceChip(
+                    label: Text(option.value),
+                    selected: selection == option.key,
+                    onSelected: (_) => change(() => selection = option.key),
+                  ),
+              ],
+            ),
+            _PercentageSlider(
+              value: selection,
+              onChanged: (v) => change(() => selection = v),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(s.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, selection),
+            child: Text(s.save),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (result != null && context.mounted) onChanged(result);
 }
 
 class CoffeeCompositionTile extends StatelessWidget {
