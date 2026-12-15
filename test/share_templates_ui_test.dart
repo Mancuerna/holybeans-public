@@ -218,8 +218,10 @@ void main() {
         id: 't',
         name: 'Story',
         style: ShareTemplateStyle.espresso,
-        body: 'My brew <time> at <ratio>\nTDS <tds> / <cost> / <farm>\nRest <days_from_roast>',
+        body: 'My brew <time> at <ratio>\nTDS <tds> / <cost> / <farm>\nRest <days_from_roast> · <caffeine>',
       );
+      const expected =
+          'My brew 0:28 at 1:2\nTDS — / €0.90 / —\nRest 2 · ≈ 144 mg';
       ShareBrewResult? result;
       await tester.pumpWidget(
         localizedApp(
@@ -258,21 +260,18 @@ void main() {
       );
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('My brew 0:28 at 1:2\nTDS — / €0.90 / —\nRest 2'),
-        findsOneWidget,
-      );
+      expect(find.text(expected), findsOneWidget);
       await tester.tap(find.text('Image'));
       await tester.pumpAndSettle();
       expect(
         tester.widget<BrewShareCard>(find.byType(BrewShareCard)).customText,
-        'My brew 0:28 at 1:2\nTDS — / €0.90 / —\nRest 2',
+        expected,
       );
       await tester.tap(find.text('Text'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('share-confirm')));
       await tester.pumpAndSettle();
-      expect(result?.text, 'My brew 0:28 at 1:2\nTDS — / €0.90 / —\nRest 2');
+      expect(result?.text, expected);
       expect(result?.fields, {BrewParameter.notes});
       expect(result?.rememberFields, isFalse);
       expect(tester.takeException(), isNull);

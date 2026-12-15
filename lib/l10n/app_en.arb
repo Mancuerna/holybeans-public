@@ -1840,6 +1840,7 @@
   "shareTemplateBody": "Text with tags",
   "shareTemplateTags": "Insert tag",
   "shareTemplateCountryFlag": "Origin country flag",
+  "shareTemplateCaffeine": "Estimated caffeine",
   "shareTemplateTagSearch": "Search tags",
   "shareTemplateTagEmpty": "No matching tags.",
   "shareTemplateBasics": "Basics",

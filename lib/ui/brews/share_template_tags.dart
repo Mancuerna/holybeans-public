@@ -7,7 +7,14 @@ import 'package:holybeans/ui/core/templates/template_tag_picker.dart';
 String _tagLabel(AppLocalizations s, String tag) => switch (tag) {
   'country_flag' => s.shareTemplateCountryFlag,
   'days_from_roast' => s.daysFromRoast,
+  'caffeine' => s.shareTemplateCaffeine,
   _ => shareTemplateTags[tag]!.label(s),
+};
+
+BrewParameterGroup _tagGroup(String tag) => switch (tag) {
+  'days_from_roast' => BrewParameterGroup.coffee,
+  'caffeine' => BrewParameterGroup.result,
+  _ => shareTemplateTags[tag]!.group,
 };
 
 TemplateFields brewTemplateFields(
@@ -34,9 +41,8 @@ TemplateFields brewTemplateFields(
     ],
     for (final group in BrewParameterGroup.values)
       group.label(s): [
-        for (final entry in shareTemplateTags.entries)
-          if ((entry.value?.group ?? BrewParameterGroup.coffee) == group)
-            entry.key,
+        for (final tag in shareTemplateTags.keys)
+          if (_tagGroup(tag) == group) tag,
       ],
   },
 );

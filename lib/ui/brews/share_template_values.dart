@@ -1,10 +1,12 @@
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/domain/brew_pours.dart';
+import 'package:holybeans/domain/caffeine.dart';
 import 'package:holybeans/domain/coffee_countries.dart';
 import 'package:holybeans/domain/freshness.dart';
 import 'package:holybeans/domain/share_template.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/brew_share_text.dart';
+import 'package:holybeans/ui/caffeine/caffeine_view.dart' show caffeineMg;
 
 String missingTemplateMessage(
   AppLocalizations s,
@@ -44,23 +46,35 @@ Map<String, String> shareTemplateValues({
           roastDate,
           DateTime.fromMillisecondsSinceEpoch(brew.brewedAtMs),
         );
+  // Share the whole brew, independently of the portion logged as consumed.
+  final caffeine = Caffeine.estimate(
+    dose: brew.doseGrams,
+    method: method?.name ?? brew.methodName,
+    category: method?.category,
+    beverage: brew.beverageGrams,
+    decafPercent: coffee.isDecaf ? 100 : coffee.decafPercent ?? 0,
+    robustaPercent: coffee.robustaPercent ?? 0,
+  );
   return {
     for (final entry in shareTemplateTags.entries)
-      entry.key: entry.key == 'days_from_roast'
-          ? roastDays?.toString() ?? ''
-          : entry.key == 'country_flag'
-          ? shareTemplateCountryFlags(components.map((c) => c.country))
-          : BrewShareText.buildSections(
-              strings: strings,
-              coffee: coffee,
-              components: components,
-              brew: brew,
-              cost: cost,
-              method: method,
-              toolNames: toolNames,
-              fields: {entry.value!},
-              dateLocaleName: dateLocaleName,
-            ).expand((rows) => rows).map((row) => row.$2).join(', '),
+      entry.key: switch (entry.key) {
+        'days_from_roast' => roastDays?.toString() ?? '',
+        'country_flag' => shareTemplateCountryFlags(
+          components.map((c) => c.country),
+        ),
+        'caffeine' => caffeine == null ? '' : caffeineMg(caffeine.mg),
+        _ => BrewShareText.buildSections(
+          strings: strings,
+          coffee: coffee,
+          components: components,
+          brew: brew,
+          cost: cost,
+          method: method,
+          toolNames: toolNames,
+          fields: {entry.value!},
+          dateLocaleName: dateLocaleName,
+        ).expand((rows) => rows).map((row) => row.$2).join(', '),
+      },
   };
 }
 
