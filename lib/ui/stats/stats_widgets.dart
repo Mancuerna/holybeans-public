@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/brew_stats.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/tasting_widgets.dart';
@@ -59,14 +58,14 @@ class StatsSection extends StatelessWidget {
 class ActivityCalendar extends StatelessWidget {
   const ActivityCalendar({
     super.key,
-    required this.brews,
+    required this.counts,
     required this.today,
-    this.preparedCounts,
+    required this.streaks,
   });
 
-  final List<Brew> brews;
+  final ({int current, int longest}) streaks;
   final DateTime today;
-  final Map<DateTime, int>? preparedCounts;
+  final Map<DateTime, int> counts;
 
   static const _cell = 14.0;
   static const _gap = 3.0;
@@ -76,7 +75,6 @@ class ActivityCalendar extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final counts = preparedCounts ?? brewsPerDay(brews);
     final day = statsDay(today);
     final firstWeekday = MaterialLocalizations.of(context).firstDayOfWeekIndex;
     // Row of today's weekday, with Sunday as 0 like firstDayOfWeekIndex.
@@ -92,21 +90,23 @@ class ActivityCalendar extends StatelessWidget {
           Duration(days: (weeks - 1) * 7),
         );
         var total = 0;
-        for (final MapEntry(key: date, value: count) in counts.entries) {
-          if (!date.isBefore(firstWeekStart) && !date.isAfter(day)) {
-            total += count;
-          }
+        for (
+          var date = firstWeekStart;
+          !date.isAfter(day);
+          date = date.add(const Duration(days: 1))
+        ) {
+          total += counts[date] ?? 0;
         }
         final summary = s.statsActivitySummary(total, weeks);
-        final streaks = [
-          s.statsCurrentStreak(currentStreak(counts, today)),
-          s.statsLongestStreak(longestStreak(counts)),
+        final streakText = [
+          s.statsCurrentStreak(streaks.current),
+          s.statsLongestStreak(streaks.longest),
         ].join(', ');
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Semantics(
-              label: '$summary. $streaks',
+              label: '$summary. $streakText',
               child: ExcludeSemantics(
                 child: _ActivityGrid(
                   firstWeekStart: firstWeekStart,
@@ -125,7 +125,7 @@ class ActivityCalendar extends StatelessWidget {
               alignment: WrapAlignment.spaceBetween,
               children: [
                 Text(
-                  '$summary\n$streaks',
+                  '$summary\n$streakText',
                   key: const ValueKey('stats-activity-summary'),
                   style: theme.textTheme.bodySmall,
                 ),

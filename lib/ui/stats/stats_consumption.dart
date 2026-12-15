@@ -23,6 +23,7 @@ class StatsConsumption extends StatelessWidget {
     final total = groups.fold(0.0, (sum, group) => sum + group.grams);
     final known = groups.fold(0, (sum, group) => sum + group.doseCount);
     final periods = data.consumedPeriods;
+    final labels = StatsPeriodLabels(s, data.period);
     final title = s.statsConsumptionPerPeriod(data.period.name);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -37,10 +38,10 @@ class StatsConsumption extends StatelessWidget {
                   bars: [
                     for (final period in periods)
                       (
-                        label: statsPeriodLabel(s, period.start, data.period),
+                        label: labels.label(period.start),
                         value: period.value,
                         readout:
-                            '${statsPeriodLabel(s, period.start, data.period, long: true)}: ${formatGrams(period.value, regionalLocale.toString())}',
+                            '${labels.readout(period.start)}: ${formatGrams(period.value, regionalLocale.toString())}',
                       ),
                   ],
                   summary: title,

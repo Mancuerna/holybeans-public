@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/core/decimal_format.dart';
 import 'package:holybeans/domain/brew_stats.dart';
 import 'package:holybeans/domain/stats_comparison.dart';
-import 'package:holybeans/domain/stats_insights.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
@@ -36,6 +35,11 @@ class StatsOverviewTab extends StatelessWidget {
         : s.statsChangeVsPrevious;
     final hasBrews = stats.count > 0;
     final perPeriod = data.perPeriod;
+    final labels = StatsPeriodLabels(
+      s,
+      data.period,
+      includeYear: perPeriod.length > 12,
+    );
     final periodName = data.period.name;
     return StatsTabList(
       key: const ValueKey('stats-list'),
@@ -108,17 +112,10 @@ class StatsOverviewTab extends StatelessWidget {
                     bars: [
                       for (final total in perPeriod)
                         (
-                          label:
-                              data.period == StatsPeriod.month &&
-                                  perPeriod.length > 12
-                              ? DateFormat(
-                                  'MMM yy',
-                                  regionalLocale.toString(),
-                                ).format(total.start)
-                              : statsPeriodLabel(s, total.start, data.period),
+                          label: labels.label(total.start),
                           value: total.value,
                           readout:
-                              '${statsPeriodLabel(s, total.start, data.period, long: true)} · ${number.format(total.value)}',
+                              '${labels.readout(total.start)} · ${number.format(total.value)}',
                         ),
                     ],
                   ),
@@ -240,9 +237,9 @@ class StatsOverviewTab extends StatelessWidget {
           title: s.statsActivity,
           subtitle: s.statsActivityHint,
           child: ActivityCalendar(
-            brews: data.allBrews,
+            counts: data.activity,
             today: data.now,
-            preparedCounts: data.activity,
+            streaks: data.streaks,
           ),
         ),
       ],

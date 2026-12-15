@@ -31,6 +31,7 @@ class StatsCostsTab extends StatelessWidget {
     final best = data.bestValues;
     final roasters = data.roasterPrices;
     final spending = data.spending;
+    final labels = StatsPeriodLabels(s, data.period);
     final periodName = data.period.name;
     String perCup(double? cost) => s.statsCupCost(euros.format(cost ?? 0));
     if (data.pricePerKg.isEmpty && bought.isEmpty) {
@@ -117,10 +118,10 @@ class StatsCostsTab extends StatelessWidget {
               bars: [
                 for (final total in spending)
                   (
-                    label: statsPeriodLabel(s, total.start, data.period),
+                    label: labels.label(total.start),
                     value: total.value,
                     readout:
-                        '${statsPeriodLabel(s, total.start, data.period, long: true)}: '
+                        '${labels.readout(total.start)}: '
                         '${euros.format(total.value)}',
                   ),
               ],
