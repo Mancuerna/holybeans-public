@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.41.0](https://github.com/Mancuerna/holybeans-public/compare/v1.40.0...v1.41.0) (2026-12-16)
+
+
+### Features
+
+* **brews:** align history cards with the coffee list ([#283](https://github.com/Mancuerna/holybeans-public/issues/283)) ([fb640e8](https://github.com/Mancuerna/holybeans-public/commit/fb640e814db8e06b3f2a8516d6e6ef9458de3213))
+
 ## [1.40.0](https://github.com/Mancuerna/holybeans-public/compare/v1.39.0...v1.40.0) (2026-12-16)
 
 
