@@ -91,13 +91,13 @@ Future<void> addSecondBeanAndFreeze(
       .select(database.coffeeComponents)
       .get();
   expect(colombiaComponents.single.country, 'Colombia');
-  expect(
-    $.tester
-        .widget<Text>(find.byKey(ValueKey('bean-origin-${colombia.id}')))
-        .textSpan!
-        .toPlainText(includeSemanticsLabels: false),
-    '🇨🇴  Colombia',
-  );
+  final card = find.byKey(ValueKey('bean-card-${colombia.id}'));
+  for (final text in ['🇨🇴  ', 'Colombia']) {
+    expect(
+      find.descendant(of: card, matching: find.text(text)),
+      findsOneWidget,
+    );
+  }
   expect(
     find.descendant(of: beansList, matching: find.text('Patrol Kenya')),
     findsOneWidget,

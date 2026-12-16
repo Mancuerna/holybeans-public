@@ -3,11 +3,12 @@ import 'package:holybeans/core/decimal_format.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/coffee_freshness.dart';
 import 'package:holybeans/data/repositories/stock.dart';
-import 'package:holybeans/domain/altitude.dart';
 import 'package:holybeans/domain/coffee_countries.dart';
 import 'package:holybeans/domain/freshness.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/bag_label.dart';
+import 'package:holybeans/ui/beans/bean_card_line.dart';
+import 'package:holybeans/ui/beans/bean_card_origins.dart';
 import 'package:holybeans/ui/beans/bean_menu.dart';
 import 'package:holybeans/ui/beans/freshness_widgets.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
@@ -85,18 +86,6 @@ class _BeanFacts {
       .toSet()
       .join(' ');
 
-  /// Country and region of each origin, separated by " / ".
-  String get origin => components
-      .map(
-        (component) => [component.country, component.region]
-            .whereType<String>()
-            .map((value) => value.trim())
-            .where((value) => value.isNotEmpty)
-            .join(', '),
-      )
-      .where((text) => text.isNotEmpty)
-      .join(' / ');
-
   late final referenceBag = referenceFreshnessBag(stock.lots);
   DateTime? get roastDate => DateTime.tryParse(referenceBag?.roastDate ?? '');
 
@@ -138,16 +127,7 @@ class _BeanTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final coffee = facts.coffee;
-    final origin = compact ? '' : facts.origin;
-    final flags = compact ? '' : facts.flags;
-    final farmDetails = compact
-        ? ''
-        : originDetails(
-            facts.components,
-            AppLocalizations.of(context).localeName,
-          );
     final flavor = coffee.flavorProfile;
     return Card(
       key: ValueKey('bean-card-${coffee.id}'),
@@ -170,37 +150,7 @@ class _BeanTile extends StatelessWidget {
                       actions: actions,
                       compact: compact,
                     ),
-                    if (origin.isNotEmpty) ...[
-                      const SizedBox(height: 7),
-                      Text.rich(
-                        key: ValueKey('bean-origin-${coffee.id}'),
-                        TextSpan(
-                          children: [
-                            if (flags.isNotEmpty)
-                              TextSpan(text: '$flags  ', semanticsLabel: ''),
-                            TextSpan(text: origin),
-                          ],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onSurface,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                    if (farmDetails.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        farmDetails,
-                        key: ValueKey('bean-farm-${coffee.id}'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                    if (!compact) BeanCardOrigins(facts.components),
                     _BeanFactsPanel(
                       facts: facts,
                       compact: compact,
@@ -233,8 +183,8 @@ class _BeanTile extends StatelessWidget {
   }
 }
 
-/// Both densities reserve two lines for the name. The rating and menu
-/// share the roaster line so even long titles get the full width below it.
+/// Keep the score and menu on the roaster line so the name can use
+/// the full width, even on a narrow card.
 class _Heading extends StatelessWidget {
   const _Heading({
     required this.facts,
@@ -261,15 +211,12 @@ class _Heading extends StatelessWidget {
       height: 1.18,
     );
     final scaler = MediaQuery.textScalerOf(context);
-    final line = scaler.scale(title.fontSize!) * title.height!;
     final ratingStyle = theme.textTheme.titleLarge!;
     final headerHeight =
         scaler.scale(ratingStyle.fontSize!) * ratingStyle.height!;
-    final label = Text(
+    final label = BeanCardLine(
       roaster,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: theme.textTheme.bodySmall?.copyWith(
+      style: theme.textTheme.bodySmall!.copyWith(
         color: theme.colorScheme.onSurfaceVariant,
       ),
     );
@@ -329,15 +276,7 @@ class _Heading extends StatelessWidget {
                   },
                 ),
               ),
-              ConstrainedBox(
-                constraints: BoxConstraints(minHeight: 2 * line),
-                child: Text(
-                  coffee.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: title,
-                ),
-              ),
+              BeanCardLine(coffee.name, style: title),
             ],
           ),
         ),
@@ -730,22 +669,6 @@ class _CoffeeRating extends StatelessWidget {
           '${s.rating}: ${formatDecimal(rating, pattern: '0.#', locale: regionalLocale.toString())} / 10',
     );
   }
-}
-
-/// Variety, process, altitude and producer of each origin, separated by
-/// " / " in the same order as the origin line.
-String originDetails(List<CoffeeComponent> components, String locale) {
-  return components
-      .map(
-        (component) => [
-          component.variety,
-          component.process,
-          altitudeLabel(component.altitudeMeters, component.altitudeMaxMeters),
-          component.producer,
-        ].whereType<String>().where((text) => text.isNotEmpty).join(', '),
-      )
-      .where((text) => text.isNotEmpty)
-      .join(' / ');
 }
 
 /// A small icon-and-text chip on a bean card.

@@ -130,13 +130,12 @@ void main() {
       find.descendant(of: beanCard, matching: find.text('North Star Roasters')),
       findsOneWidget,
     );
-    expect(
-      tester
-          .widget<Text>(find.byKey(ValueKey('bean-origin-$coffeeId')))
-          .textSpan!
-          .toPlainText(includeSemanticsLabels: false),
-      '🇪🇹  Ethiopia, Guji Uraga',
-    );
+    for (final text in ['🇪🇹  ', 'Ethiopia · Guji Uraga']) {
+      expect(
+        find.descendant(of: beanCard, matching: find.text(text)),
+        findsOneWidget,
+      );
+    }
     expect(
       find.descendant(of: beanCard, matching: find.text('232 / 250 g')),
       findsOneWidget,
