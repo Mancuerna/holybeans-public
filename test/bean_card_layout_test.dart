@@ -8,6 +8,82 @@ import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
 
 void main() {
+  testWidgets(
+    'a long variety scrolls independently and a long process expands',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      const variety = 'Pink Bourbon, Chiroso, Caturra and Colombia';
+      const process =
+          'Natural Advanced Cofermented 120h Inoculated, '
+          'double fermentation with passion fruit and slow drying';
+      final id = await JournalRepository(db).createCoffeeWithComponents(
+        name: 'La Primavera 07',
+        roaster: 'Taller de Café',
+        components: const [
+          CoffeeComponentInput(
+            country: 'Colombia',
+            region: 'Pitalito, Huila',
+            variety: variety,
+            altitudeMeters: 1750,
+            altitudeMaxMeters: 1850,
+            process: process,
+            producer: 'María Elena Rodríguez',
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        HolyBeansApp(
+          services: AppServices(database: db),
+          initialLocale: const Locale('en'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tapBottomDestination(tester, 1);
+      final card = find.byKey(ValueKey('bean-card-$id'));
+      final altitude = find.text('1750–1850 m');
+      final location = tester.getRect(altitude);
+      final start = tester.getTopLeft(find.text(variety));
+      expect(start.dy, location.top);
+      final dragFrom = start + const Offset(36, 8);
+      await tester.dragFrom(dragFrom, const Offset(-240, 0));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text(variety)).dx, lessThan(start.dx));
+      expect(tester.getRect(altitude), location);
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.dragFrom(dragFrom, const Offset(500, 0));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text(variety)), start);
+      expect(find.byType(BottomSheet), findsNothing);
+
+      final collapsed = tester.getSize(card);
+      expect(tester.widget<Text>(find.text(process)).maxLines, 2);
+      await tester.tap(find.text(process));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(card).height, greaterThan(collapsed.height));
+      expect(tester.widget<Text>(find.text(process)).maxLines, isNull);
+      await tester.tap(find.text(process));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(card), collapsed);
+
+      final dispatcher = tester.binding.platformDispatcher;
+      dispatcher.textScaleFactorTestValue = 2;
+      addTearDown(dispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(altitude).dy,
+        greaterThan(tester.getBottomLeft(find.text(variety)).dy),
+      );
+      expect(tester.widget<Text>(find.text(process)).maxLines, isNull);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 10));
+    },
+  );
+
   for (final archived in [false, true]) {
     testWidgets(
       'short and long names align stock and roast in ${archived ? 'archived' : 'available'} cards',

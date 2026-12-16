@@ -66,17 +66,22 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final origin = tester.widget<Text>(
-      find.byKey(ValueKey('bean-origin-$coffeeId')),
-    );
-    expect(
-      origin.textSpan!.toPlainText(includeSemanticsLabels: false),
-      '🇰🇪 💀  Kenia, Nyeri / Brazil',
-    );
-    expect(
-      tester.widget<Text>(find.byKey(ValueKey('bean-farm-$coffeeId'))).data,
-      'SL28, Washed, 1850 m, Gatomboya / Washed',
-    );
+    final card = find.byKey(ValueKey('bean-card-$coffeeId'));
+    Finder inCard(String text) =>
+        find.descendant(of: card, matching: find.text(text));
+    expect(inCard('🇰🇪  '), findsOneWidget);
+    expect(inCard('💀  '), findsOneWidget);
+    expect(inCard('Washed'), findsNWidgets(2));
+    final order = [
+      inCard('Kenia · Nyeri'),
+      inCard('SL28'),
+      inCard('Washed').first,
+      inCard('Gatomboya'),
+      inCard('Brazil'),
+      inCard('Washed').last,
+    ].map((finder) => tester.getTopLeft(finder).dy).toList();
+    expect(order, orderedEquals([...order]..sort()));
+    expect(tester.getTopLeft(inCard('1850 m')).dy, order[1]);
     // Screen readers hear the country names, not "flag: Kenya".
     expect(find.bySemanticsLabel(RegExp('Flag|🇰🇪')), findsNothing);
     expect(tester.takeException(), isNull);

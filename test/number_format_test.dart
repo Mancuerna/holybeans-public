@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:holybeans/data/database/app_database.dart';
-import 'package:holybeans/ui/beans/bean_card.dart';
+import 'package:holybeans/domain/altitude.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 
 void main() {
@@ -9,14 +8,8 @@ void main() {
     () {
       expect(formatEuro(12345.67, 'en'), '€12345.67');
       expect(formatEuro(12345.67, 'es'), '12345,67\u00a0€');
-      const origin = CoffeeComponent(
-        id: 'o',
-        coffeeId: 'c',
-        position: 0,
-        altitudeMeters: 1800,
-      );
-      expect(originDetails([origin], 'en'), '1800 m');
-      expect(originDetails([origin], 'es'), '1800 m');
+      expect(altitudeLabel(1800, null), '1800 m');
+      expect(altitudeLabel(1800, 2050), '1800–2050 m');
     },
   );
 
