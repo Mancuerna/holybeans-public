@@ -90,7 +90,7 @@ and bean variability and carry no statistical coverage guarantee.
   and [Portugal DGT CAOP](https://www.dgterritorio.gov.pt/atividades/cartografia/cartografia-tematica/caop).
 
 The offline café catalogue contains venue names, categories and coordinates
-from the public map retrieved on 23 October 2026; it contains no reviews,
+from the public map retrieved on 16 December 2026. It contains no reviews,
 descriptions or photographs. Source URLs and municipality metadata are retained
 in the JSON and the source is credited in the app. Spanish municipality enrichment
 uses geoBoundaries gbOpen ESP ADM3 (IGN/Open Data ESRI, CC BY 4.0); Portuguese
