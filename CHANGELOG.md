@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.40.0](https://github.com/Mancuerna/holybeans-public/compare/v1.39.0...v1.40.0) (2026-12-16)
+
+
+### Features
+
+* **beans:** keep long coffee card details readable and aligned ([#281](https://github.com/Mancuerna/holybeans-public/issues/281)) ([9157a26](https://github.com/Mancuerna/holybeans-public/commit/9157a266d9f37ce64c3eab2527114281a82b303f))
+* **meticulous:** pair authorized machines and preserve legacy history access ([#279](https://github.com/Mancuerna/holybeans-public/issues/279)) ([e6f5d36](https://github.com/Mancuerna/holybeans-public/commit/e6f5d367ac6bfb0711b94ebf226bf377e047f144))
+
 ## [1.39.0](https://github.com/Mancuerna/holybeans-public/compare/v1.38.0...v1.39.0) (2026-12-15)
 
 
