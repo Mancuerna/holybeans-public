@@ -255,7 +255,10 @@ Future<void> checkHomeAndBrewDetails(
   final mapButton = find.byKey(const ValueKey('open-sensory-map-button'));
   await $.waitUntilVisible(find.byKey(const ValueKey('brew-detail-edit')));
   await $.scrollUntilVisible(
-    finder: find.text('Ratio'),
+    finder: find.descendant(
+      of: find.byType(StatGrid),
+      matching: find.text('Ratio'),
+    ),
     view: detailsScrollable,
   );
   await $.waitUntilVisible(find.text('1:15.3'));
