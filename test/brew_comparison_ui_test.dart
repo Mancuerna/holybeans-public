@@ -113,7 +113,7 @@ void main() {
                 ValueKey(
                   scenario == 'espressoWithoutTds'
                       ? 'espresso-recipe-tasting'
-                      : 'espresso-map',
+                      : 'espresso-style-ristretto',
                 ),
               ),
               250,
@@ -146,13 +146,12 @@ void main() {
                 find.byKey(const ValueKey('sensory-map-chart')),
                 findsNothing,
               );
-              await tester.ensureVisible(
-                find.byKey(const ValueKey('espresso-style-ristretto')),
+              final ristretto = find.byKey(
+                const ValueKey('espresso-style-ristretto'),
               );
-              await tester.tap(
-                find.byKey(const ValueKey('espresso-style-ristretto')),
-              );
+              await tester.tap(ristretto.hitTestable());
               await tester.pumpAndSettle();
+              expect(tester.widget<ChoiceChip>(ristretto).selected, isTrue);
             }
             expect(tester.takeException(), isNull);
             expect(await db.select(db.brews).get(), hasLength(2));

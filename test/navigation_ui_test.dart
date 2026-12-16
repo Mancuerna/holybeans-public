@@ -276,6 +276,8 @@ void main() {
     expect(find.textContaining(localTime), findsOneWidget);
     expect(find.textContaining(timestamp), findsNothing);
     expect(find.textContaining('2:45'), findsOneWidget);
+    expect(find.text('Duration'), findsOneWidget);
+    expect(find.text('Renamed water'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Pre-ground coffee'));
     await tester.pumpAndSettle();
@@ -286,7 +288,10 @@ void main() {
     expect(find.text('Water profile'), findsOneWidget);
     expect(find.text('Water profile (optional)'), findsNothing);
     expect(find.text('TestWater'), findsNothing);
-    expect(find.text('Renamed water'), findsOneWidget);
+    expect(
+      find.descendant(of: sheet, matching: find.text('Renamed water')),
+      findsOneWidget,
+    );
     expect(
       tester.getRect(find.text('Time')).bottom,
       lessThanOrEqualTo(

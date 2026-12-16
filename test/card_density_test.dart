@@ -236,7 +236,8 @@ void main() {
       matching: find.byWidgetPredicate(
         (widget) =>
             widget is Semantics &&
-            widget.properties.label == '18 g → 288 g, 1:16, 3:00',
+            widget.properties.label ==
+                'Dose → Water: 18 g → 288 g, Ratio: 1:16, Duration: 3:00',
       ),
     );
     expect(ratioFact, findsOneWidget);

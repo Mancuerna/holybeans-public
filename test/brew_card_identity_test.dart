@@ -58,14 +58,17 @@ void main() {
       final nav = tester.getRect(find.byType(NavigationBar));
       await tester.tapAt(Offset(nav.left + nav.width * 2.5 / 4, nav.center.dy));
       await tester.pumpAndSettle();
-      for (final (index, identity) in [
-        'Lavado · Tostador',
-        'Anaeróbico · Tostador',
-        'Tostador',
-        'Lavado / Anaeróbico · Tostador',
+      for (final (index, process) in [
+        'Lavado',
+        'Anaeróbico',
+        '',
+        'Lavado / Anaeróbico',
       ].indexed.toList().reversed) {
         final card = find.byKey(ValueKey('brew-card-${ids[index]}'));
-        final label = find.descendant(of: card, matching: find.text(identity));
+        final label = find.descendant(
+          of: card,
+          matching: find.text('Tostador'),
+        );
         await tester.scrollUntilVisible(
           label,
           180,
@@ -78,6 +81,12 @@ void main() {
               .first,
         );
         expect(label, findsOneWidget);
+        if (process.isNotEmpty) {
+          expect(
+            find.descendant(of: card, matching: find.text(process)),
+            findsOneWidget,
+          );
+        }
         await tester.ensureVisible(label);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

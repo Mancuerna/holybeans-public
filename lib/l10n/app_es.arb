@@ -290,6 +290,8 @@
   "dose": "Dosis",
   "water": "Agua",
   "brewOutput": "Peso de bebida",
+  "brewCardOutput": "Bebida",
+  "brewCardDuration": "Duración",
   "time": "Tiempo",
   "extractionDuration": "Duración de extracción",
   "ratio": "Ratio",

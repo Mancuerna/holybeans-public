@@ -11,13 +11,18 @@ import 'package:holybeans/ui/core/app_services.dart';
 import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
 
+Finder _detail(String label) => find.descendant(
+  of: find.byType(BrewDetailsSheet),
+  matching: find.text(label),
+);
+
 /// Labels of the detail tiles, in reading order.
 List<String> tileLabels(WidgetTester tester, List<String> labels) {
   final found = [
     for (final label in labels)
-      if (find.text(label).evaluate().isNotEmpty) label,
+      if (_detail(label).evaluate().isNotEmpty) label,
   ];
-  Offset at(String label) => tester.getTopLeft(find.text(label).first);
+  Offset at(String label) => tester.getTopLeft(_detail(label).first);
   return found..sort((a, b) {
     final dy = at(a).dy.compareTo(at(b).dy);
     return dy != 0 ? dy : at(a).dx.compareTo(at(b).dx);
@@ -203,7 +208,7 @@ void main() {
     // The old ambiguous "Bloom" label is gone from the tiles.
     expect(find.text('Bloom'), findsNothing);
     // The grind setting is a figure, not repeated beside the grinder.
-    await tester.drag(find.text('Ratio'), const Offset(0, -900));
+    await tester.drag(_detail('Ratio'), const Offset(0, -900));
     await tester.pumpAndSettle();
     expect(find.text('Grind setting', skipOffstage: false), findsOneWidget);
     expect(

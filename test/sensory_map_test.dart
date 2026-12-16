@@ -179,7 +179,14 @@ void main() {
       expect(mapButton, findsNothing);
 
       await _popCurrentRoute(tester, find.byType(BottomSheet));
-      await tester.tap(find.text('Fuera del rango'));
+      // The pinned month can cover this title after visiting the next brew.
+      final outsideRange = find.text('Fuera del rango');
+      await Scrollable.ensureVisible(
+        tester.element(outsideRange),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(outsideRange.hitTestable());
       await tester.pumpAndSettle();
       await tester.ensureVisible(mapButton);
       await tester.tap(mapButton);
