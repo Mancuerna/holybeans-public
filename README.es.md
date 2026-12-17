@@ -50,7 +50,7 @@ Incluye español e inglés y temas claro y oscuro. La
 
 Descarga la app Android desde [Google Play](https://play.google.com/store/apps/details?id=com.caffeinateddev.holybeans).
 Los archivos `.aab` de las releases sirven para publicar, no para instalarlos
-directamente. Android es la plataforma compatible. iOS no tiene soporte y el
+directamente. Se requiere Android 8.0 (API 26) o posterior. iOS no tiene soporte y el
 repositorio no incluye un proyecto para esa plataforma.
 
 La compatibilidad Bluetooth y de impresoras depende del modelo y firmware;

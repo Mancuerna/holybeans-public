@@ -35,6 +35,9 @@ Stream<LicenseEntry> bundledAppLicenses() async* {
     'IBM Plex Sans',
   ], await rootBundle.loadString('assets/fonts/OFL.txt'));
   yield LicenseEntryWithLineBreaks(const [
+    'Acaia SDK',
+  ], await rootBundle.loadString('assets/licenses/acaia-sdk.txt'));
+  yield LicenseEntryWithLineBreaks(const [
     'aioacaia protocol reference',
   ], await rootBundle.loadString('assets/licenses/aioacaia.txt'));
   yield LicenseEntryWithLineBreaks(const [

@@ -58,6 +58,7 @@ flutter:
     - assets/catalogs/extraction_profiles.json
     - assets/fonts/OFL.txt
     - assets/licenses/meticulous-piston.txt
+    - assets/licenses/acaia-sdk.txt
     - assets/licenses/aioacaia.txt
     - assets/licenses/niimbluelib.txt
     - assets/licenses/noto-emoji.txt

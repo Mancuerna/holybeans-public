@@ -22,6 +22,7 @@ import io.flutter.plugin.common.MethodChannel
  * progress as an ongoing notification through [LiveUpdateBridge].
  */
 class MainActivity : FlutterActivity() {
+    private var acaia: AcaiaBridge? = null
     private var nano: NanoBridge? = null
     private var tones: ToneGenerator? = null
     private var faaah: MediaPlayer? = null
@@ -77,9 +78,8 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            nano = NanoBridge().also { it.install(flutterEngine.dartExecutor.binaryMessenger) }
-        }
+        acaia = AcaiaBridge(this, flutterEngine.dartExecutor.binaryMessenger)
+        nano = NanoBridge().also { it.install(flutterEngine.dartExecutor.binaryMessenger) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "holybeans/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -207,8 +207,14 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        acaia?.close()
+        acaia = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun onDestroy() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) nano?.close()
+        nano?.close()
         tones?.release()
         tones = null
         faaah?.release()

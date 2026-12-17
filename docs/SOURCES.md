@@ -80,7 +80,8 @@ and bean variability and carry no statistical coverage guarantee.
 - [Meticulous integration](https://github.com/cjborchert/ha-meticulous) and
   [cards](https://github.com/cjborchert/ha-meticulous-cards):
   [MIT notices](../assets/licenses/meticulous-piston.txt).
-- Acaia implementation attribution: [aioacaia MIT notice](../assets/licenses/aioacaia.txt).
+- [Acaia SDK for Android](https://github.com/acaia/AcaiaSDK) ([notice and Apache 2.0 license](../assets/licenses/acaia-sdk.txt)).
+- Acaia physical button reference: [aioacaia MIT notice](../assets/licenses/aioacaia.txt).
 - [Gaggimate](https://github.com/jniebuhr/gaggimate): documented history format and read-only endpoints.
 - The Brazil origin sound (`brazil_faaah.mp3`) was supplied by a contributor.
 - IBM Plex: [font license](../assets/fonts/OFL.txt).

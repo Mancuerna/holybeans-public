@@ -6,6 +6,12 @@ import 'package:holybeans/data/services/ble_trace.dart';
 import 'package:holybeans/data/services/paired_device.dart';
 import 'package:universal_ble/universal_ble.dart';
 
+/// A vendor SDK that owns its GATT connection and delivers decoded readings.
+abstract interface class ManagedBleConnection<T> {
+  Future<void> start(void Function(T) onReading, VoidCallback onLost);
+  Future<void> close();
+}
+
 /// What the Bluetooth devices share: searching by name, pairing,
 /// reconnecting to the remembered device and listening to one notifying
 /// characteristic, whose packets [parse] turns into readings of type [T].
@@ -42,6 +48,10 @@ abstract class BleLink<T extends Object> extends ChangeNotifier
   /// Selects a protocol from the services discovered on this connection.
   @protected
   void configureServices(FoundDevice device, List<BleService> services) {}
+
+  @protected
+  ManagedBleConnection<T>? managedConnection(FoundDevice device) => null;
+  ManagedBleConnection<T>? _managed;
 
   /// Whether to reopen this peripheral after an established link drops.
   @protected
@@ -254,7 +264,7 @@ abstract class BleLink<T extends Object> extends ChangeNotifier
     }
     if (status == DeviceStatus.searching && _scanLease == null) {
       _set(
-        _deviceId != null && _link != null
+        _deviceId != null && (_link != null || _managed != null)
             ? DeviceStatus.connected
             : DeviceStatus.idle,
       );
@@ -333,40 +343,53 @@ abstract class BleLink<T extends Object> extends ChangeNotifier
     _deviceId = id;
     _set(DeviceStatus.connecting);
     try {
-      // Observe the entire setup: a disconnect during discovery or CCCD
-      // subscription must not leave a phantom connection blocking retries.
-      _link = UniversalBle.connectionStream(id).listen((linked) {
-        traceEvent('connection.changed', {'id': id, 'linked': linked});
-        if (!linked && _deviceId == id && attempt == _attempt) _lost(device);
-      });
-      traceEvent('connect.start', {'id': id, 'name': device.name});
-      await UniversalBle.connect(id, timeout: _connectTime);
-      if (!await _stillOpening(id, attempt)) return false;
-      traceEvent('connect.linked', {'id': id});
-      final services = await UniversalBle.discoverServices(id);
-      if (!await _stillOpening(id, attempt)) return false;
-      traceEvent('gatt.services', bleServices(services));
-      configureServices(device, services);
-      traceEvent('gatt.selected', {
-        'service': service,
-        'characteristic': characteristic,
-      });
-      _values = UniversalBle.characteristicValueStream(id, characteristic)
-          .listen(
-            _onPacket,
-            onError: (Object error, StackTrace stack) {
-              traceEvent('notification.error', {
-                'error': error.toString(),
-                'stack': stack.toString(),
-              });
-            },
-          );
-      traceEvent('subscribe.start', {'id': id});
-      await UniversalBle.subscribeNotifications(id, service, characteristic);
-      if (!await _stillOpening(id, attempt)) return false;
-      traceEvent('subscribe.ok', {'id': id});
-      await onNotificationsSubscribed(id);
-      if (!await _stillOpening(id, attempt)) return false;
+      final managed = _managed = managedConnection(device);
+      if (managed != null) {
+        await managed.start(
+          (reading) {
+            if (_managed == managed && !_disposed) _publish(reading);
+          },
+          () {
+            if (_managed == managed && attempt == _attempt) _lost(device);
+          },
+        );
+        if (_managed != managed) return false;
+      } else {
+        // Observe the entire setup: a disconnect during discovery or CCCD
+        // subscription must not leave a phantom connection blocking retries.
+        _link = UniversalBle.connectionStream(id).listen((linked) {
+          traceEvent('connection.changed', {'id': id, 'linked': linked});
+          if (!linked && _deviceId == id && attempt == _attempt) _lost(device);
+        });
+        traceEvent('connect.start', {'id': id, 'name': device.name});
+        await UniversalBle.connect(id, timeout: _connectTime);
+        if (!await _stillOpening(id, attempt)) return false;
+        traceEvent('connect.linked', {'id': id});
+        final services = await UniversalBle.discoverServices(id);
+        if (!await _stillOpening(id, attempt)) return false;
+        traceEvent('gatt.services', bleServices(services));
+        configureServices(device, services);
+        traceEvent('gatt.selected', {
+          'service': service,
+          'characteristic': characteristic,
+        });
+        _values = UniversalBle.characteristicValueStream(id, characteristic)
+            .listen(
+              _onPacket,
+              onError: (Object error, StackTrace stack) {
+                traceEvent('notification.error', {
+                  'error': error.toString(),
+                  'stack': stack.toString(),
+                });
+              },
+            );
+        traceEvent('subscribe.start', {'id': id});
+        await UniversalBle.subscribeNotifications(id, service, characteristic);
+        if (!await _stillOpening(id, attempt)) return false;
+        traceEvent('subscribe.ok', {'id': id});
+        await onNotificationsSubscribed(id);
+        if (!await _stillOpening(id, attempt)) return false;
+      }
     } on Object catch (error, stack) {
       traceEvent('connect.error', {
         'id': id,
@@ -397,11 +420,15 @@ abstract class BleLink<T extends Object> extends ChangeNotifier
   void _onPacket(Uint8List packet) {
     traceEvent('notification.raw', {'bytes': bleHex(packet)});
     for (final parsed in parseReadings(packet)) {
-      traceEvent('notification.parsed', {'reading': parsed.toString()});
-      latest = parsed;
-      _readings.add(parsed);
-      _notify();
+      _publish(parsed);
     }
+  }
+
+  void _publish(T reading) {
+    traceEvent('notification.parsed', {'reading': reading.toString()});
+    latest = reading;
+    _readings.add(reading);
+    _notify();
   }
 
   /// The device went away (switched off, out of range).
@@ -453,6 +480,8 @@ abstract class BleLink<T extends Object> extends ChangeNotifier
   Future<void> _closeCurrent({required bool disconnect}) async {
     traceEvent('connection.close', {'id': _deviceId, 'disconnect': disconnect});
     final hadLink = _values != null || connected;
+    final managed = _managed;
+    _managed = null;
     connectionClosed();
     final cancelValues = _values?.cancel();
     final cancelLink = _link?.cancel();
@@ -461,6 +490,14 @@ abstract class BleLink<T extends Object> extends ChangeNotifier
     _link = null;
     latest = null;
     _deviceId = null;
+    if (managed != null) {
+      try {
+        await managed.close();
+      } on Object catch (error) {
+        traceEvent('disconnect.error', {'error': error.toString()});
+      }
+      return;
+    }
     await cancelValues;
     await cancelLink;
     if (disconnect && id != null) {

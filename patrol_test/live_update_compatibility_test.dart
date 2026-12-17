@@ -5,9 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:patrol/patrol.dart';
 
 void main() {
-  patrolTest('live updates are harmless on Android 7 and work on Android 8+', (
-    $,
-  ) async {
+  patrolTest('live updates work on Android 8+', ($) async {
     await $.pumpWidgetAndSettle(
       const MaterialApp(home: Scaffold(body: Text('Live update probe'))),
     );
@@ -43,23 +41,21 @@ void main() {
           if (pours) 'segments': [100, 200],
           if (pours) 'progress': 150,
         });
-        await expectNotice(notifications, sdk < 26 ? null : title);
+        await expectNotice(notifications, title);
       }
       await const MethodChannel('holybeans/device').invokeMethod<void>(
         'setSurfaceLabels',
         {'liveUpdateChannel': 'Audit channel'},
       );
-      if (sdk >= 26) {
-        final channels = await notifications
-            .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin
-            >()!
-            .getNotificationChannels();
-        expect(
-          channels!.singleWhere((value) => value.id == 'brew_in_progress').name,
-          'Audit channel',
-        );
-      }
+      final channels = await notifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()!
+          .getNotificationChannels();
+      expect(
+        channels!.singleWhere((value) => value.id == 'brew_in_progress').name,
+        'Audit channel',
+      );
       expect(find.text('Live update probe'), findsOneWidget);
     } finally {
       await channel.invokeMethod<void>('clear');

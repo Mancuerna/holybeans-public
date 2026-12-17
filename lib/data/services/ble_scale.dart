@@ -75,12 +75,12 @@ class BleScale extends BleLink<ScaleReading> implements Scale {
   @override
   String get service => _dot != null
       ? DotUuids.service
-      : _acaia?.service ?? _difluid?.service ?? BookooUuids.service;
+      : _difluid?.service ?? BookooUuids.service;
 
   @override
   String get characteristic => _dot != null
       ? DotUuids.notify
-      : _acaia?.notify ?? _difluid?.characteristic ?? BookooUuids.weight;
+      : _difluid?.characteristic ?? BookooUuids.weight;
 
   @override
   bool matchesName(String? name) =>
@@ -110,57 +110,18 @@ class BleScale extends BleLink<ScaleReading> implements Scale {
       : 'DiFluid Microbalance';
 
   @override
+  ManagedBleConnection<ScaleReading>? managedConnection(FoundDevice device) {
+    if (!isAcaiaScaleName(device.name)) return null;
+    return _acaia = AcaiaScaleConnection(
+      id: device.id,
+      timerRunning: recoveringConnection && _acaiaTimerRunning,
+      trace: trace,
+    );
+  }
+
+  @override
   void configureServices(FoundDevice device, List<BleService> services) {
     _difluid = null;
-    _acaia = null;
-    _dot = null;
-    _bookooDoseNotify = false;
-    if (isAcaiaScaleName(device.name)) {
-      for (final found in services) {
-        for (final classic in [false, true]) {
-          final notifyId = classic ? AcaiaUuids.classic : AcaiaUuids.notify;
-          final writeId = classic ? AcaiaUuids.classic : AcaiaUuids.write;
-          final notify = found.characteristics
-              .where((c) => c.uuid == notifyId)
-              .firstOrNull;
-          final write = found.characteristics
-              .where((c) => c.uuid == writeId)
-              .firstOrNull;
-          if (notify == null ||
-              write == null ||
-              !notify.properties.contains(CharacteristicProperty.notify) ||
-              !write.properties.any(
-                (p) =>
-                    p == CharacteristicProperty.write ||
-                    p == CharacteristicProperty.writeWithoutResponse,
-              )) {
-            continue;
-          }
-          final name = device.name.toUpperCase();
-          _acaia = AcaiaScaleConnection(
-            requestHighPriority:
-                !kIsWeb &&
-                defaultTargetPlatform == TargetPlatform.android &&
-                (name.contains('PEARL') || name == 'PROCHBT001'),
-            id: device.id,
-            service: found.uuid,
-            notify: notifyId,
-            write: writeId,
-            classic: classic,
-            timerRunning: recoveringConnection && _acaiaTimerRunning,
-            withResponse: write.properties.contains(
-              CharacteristicProperty.write,
-            ),
-            supportsWriteWithoutResponse: write.properties.contains(
-              CharacteristicProperty.writeWithoutResponse,
-            ),
-            trace: trace,
-          );
-          return;
-        }
-      }
-      throw StateError('No supported Acaia channel');
-    }
     if (isBookooScaleName(device.name)) {
       _bookooDoseNotify = services
           .where((service) => service.uuid == BookooUuids.service)
@@ -255,7 +216,6 @@ class BleScale extends BleLink<ScaleReading> implements Scale {
       }
     }
     await _difluid?.start();
-    await _acaia?.start();
     await _dot?.start();
   }
 
@@ -269,7 +229,6 @@ class BleScale extends BleLink<ScaleReading> implements Scale {
     _dot = null;
     if (_acaia case final acaia?) {
       _acaiaTimerRunning = acaia.timerRunning;
-      acaia.close();
     }
     _acaia = null;
     _difluid?.close();
@@ -278,14 +237,11 @@ class BleScale extends BleLink<ScaleReading> implements Scale {
 
   @override
   Iterable<ScaleReading> parseReadings(Uint8List packet) =>
-      _dot?.parse(packet) ??
-      _acaia?.parse(packet) ??
-      super.parseReadings(packet);
+      _dot?.parse(packet) ?? super.parseReadings(packet);
 
   @override
   ScaleReading? parse(Uint8List packet) {
     if (_dot case final dot?) return dot.parse(packet).lastOrNull;
-    if (_acaia case final acaia?) return acaia.parse(packet).lastOrNull;
     if (_difluid == null) {
       if (_receiveBookooDose(packet)) return null;
     }
