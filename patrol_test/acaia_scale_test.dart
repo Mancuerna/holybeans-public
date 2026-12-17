@@ -17,10 +17,7 @@ Future<void> checkAcaiaScale(
   PatrolIntegrationTester $,
   AppDatabase database,
 ) async {
-  final platform = FakeAcaiaBlePlatform(pearl: true)
-    ..settingsDelay = const Duration(milliseconds: 250)
-    ..ignoreAcknowledgedHandshake = true
-    ..settingsAfterSubscription = true;
+  final platform = FakeAcaiaBlePlatform();
   UniversalBle.setInstance(platform);
   final scale = BleScale(ScaleSettings(database));
   try {
@@ -73,12 +70,8 @@ Future<void> checkAcaiaScale(
       2,
       reason: 'Only settings Tare and fresh brew Start',
     );
-    expect(
-      platform.writes.every(
-        (frame) => [0, 4, 6, 11, 12, 13].contains(frame[2]),
-      ),
-      isTrue,
-    );
+    expect(platform.writes, isEmpty);
+    expect(platform.connections, [platform.id]);
     await scale.forget();
     expect(await scale.settings.load(), isNull);
   } finally {

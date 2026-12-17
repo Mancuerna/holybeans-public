@@ -10,6 +10,14 @@ refractometers and BOOKOO pressure sensors have separate integrations.
 The Meticulous and Gaggimate integrations read history without controlling
 the machine or modifying its records.
 
+For Acaia scales, HolyBeans uses the [official Android SDK](https://github.com/acaia/AcaiaSDK)
+to connect to the selected Bluetooth address, read weight, battery and time,
+and send tare and timer commands. The app waits for a weight before saving a
+pairing. If a link drops during brewing, it tries to reconnect to the same
+scale without taring it again. Physical timer buttons on Pearl, Lunar and
+Pyxis rely on key events outside the SDK's public timer API and can vary by
+firmware. Models without a timer use the app clock.
+
 Bluetooth GATT operations are serialized per device, so a slow operation on a
 scale or printer does not hold up the BOOKOO pressure sensor's connection or
 transmission controls. Reconnecting waits for the previous stop-transmission

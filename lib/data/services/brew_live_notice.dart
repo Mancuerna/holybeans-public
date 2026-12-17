@@ -5,8 +5,7 @@ import 'package:flutter/services.dart';
 /// Its clock and pours can be read from the lock screen. On Android 16 and
 /// later it can be a progress-style Live Update; on Android 8 through 15 it
 /// uses a chronometer and a progress bar. The Android side is LiveUpdateBridge.
-/// On Android 7, on other platforms or without permission to notify, calls
-/// do nothing.
+/// Calls do nothing on other platforms or without notification permission.
 class BrewLiveNotice {
   const BrewLiveNotice();
 

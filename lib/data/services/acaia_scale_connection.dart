@@ -1,229 +1,138 @@
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
+import 'package:holybeans/data/services/ble_link.dart';
 import 'package:holybeans/data/services/ble_trace.dart';
 import 'package:holybeans/domain/acaia_protocol.dart';
 import 'package:holybeans/domain/scale_recording.dart';
-import 'package:universal_ble/universal_ble.dart';
 
-class AcaiaScaleConnection {
+/// Adapts the Android SDK's independent flows to HolyBeans scale readings.
+class AcaiaScaleConnection implements ManagedBleConnection<ScaleReading> {
   AcaiaScaleConnection({
     required this.id,
-    required this.service,
-    required this.notify,
-    required this.write,
-    required this.classic,
-    required this.requestHighPriority,
-    required this.withResponse,
-    required this.supportsWriteWithoutResponse,
-    bool timerRunning = false,
+    required this.timerRunning,
     this.trace,
-  }) : _decoder = AcaiaDecoder(timerRunning: timerRunning);
+  });
 
+  static const _channel = MethodChannel('holybeans/acaia');
+  static int _nextSession = 0;
+  final int _session = ++_nextSession;
   final String id;
-  final String service;
-  final String notify;
-  final String write;
-  final bool classic;
-  final bool requestHighPriority;
-  final bool withResponse;
-  final bool supportsWriteWithoutResponse;
   final BleTrace? trace;
-  final AcaiaDecoder _decoder;
-  bool get timerRunning => _decoder.timerRunning;
   final _clock = Stopwatch()..start();
+  final _flow = AcaiaFlow();
+  final _buttons = AcaiaButtons();
   final _ready = Completer<bool>();
-  final _settingsReady = Completer<bool>();
-  int _writeSequence = 0;
-  Timer? _maintenance;
-  bool _active = true;
-  bool _busy = false;
-  int _lastReadingMs = 0;
-  Future<void> _queue = Future.value();
+  bool _closed = false;
+  bool timerRunning;
+  double? _grams;
+  int? _battery;
+  int _timerMs = 0;
 
-  List<ScaleReading> parse(Uint8List bytes) {
-    if (!_active) return const [];
-    final now = _clock.elapsedMilliseconds;
-    final readings = _decoder.add(bytes, elapsedMs: now);
-    if (_decoder.hasSettings && !_settingsReady.isCompleted) {
-      _settingsReady.complete(true);
-    }
-    if (readings.isNotEmpty) {
-      _lastReadingMs = now;
-      if (!_ready.isCompleted) _ready.complete(true);
-    }
-    return readings;
-  }
-
-  Future<void> _write(List<int> bytes, {bool withoutResponse = false}) {
-    final useResponse = withResponse && !withoutResponse;
-    final operation = _queue.then((_) async {
-      if (!_active) throw StateError('Acaia disconnected');
-      final sequence = ++_writeSequence;
-      final started = _clock.elapsedMicroseconds;
-      final context = {
-        'sequence': sequence,
-        'bytes': bleHex(bytes),
-        'length': bytes.length,
-        'withResponse': useResponse,
-        'service': service,
-        'characteristic': write,
-      };
-      emitBleTrace(trace, 'acaia.write', context);
-      try {
-        await UniversalBle.write(
-          id,
-          service,
-          write,
-          Uint8List.fromList(bytes),
-          withoutResponse: !useResponse,
-        );
-        emitBleTrace(trace, 'acaia.write.ok', {
-          ...context,
-          'durationUs': _clock.elapsedMicroseconds - started,
-        });
-      } on Object catch (error, stack) {
-        emitBleTrace(trace, 'acaia.write.error', {
-          ...context,
-          'durationUs': _clock.elapsedMicroseconds - started,
-          'error': '$error',
-          'stack': '$stack',
-        });
-        rethrow;
+  @override
+  Future<void> start(
+    void Function(ScaleReading) onReading,
+    void Function() onLost,
+  ) async {
+    _channel.setMethodCallHandler((call) async {
+      final args = call.arguments as Map;
+      if (_closed || args['session'] != _session) return;
+      final value = args['value'];
+      switch (call.method) {
+        case 'lost':
+          emitBleTrace(trace, 'acaia.lost', {'error': value});
+          if (!_ready.isCompleted) {
+            _ready.complete(false);
+          } else {
+            onLost();
+          }
+          return;
+        case 'weight':
+          _grams = (value as num).toDouble();
+          _flow.add(_clock.elapsedMilliseconds, _grams!);
+        case 'battery':
+          _battery = value as int;
+        case 'timer':
+          final timer = value as Map;
+          _timerMs = timer['ms'] as int;
+          // Pearl reports elapsed time even after Stop. Never infer a press.
+          if (timer['state'] case final String state) {
+            timerRunning = state == 'RUNNING';
+          }
+        case 'packet':
+          final bytes = value as Uint8List;
+          if (trace != null) {
+            emitBleTrace(trace, 'notification.raw', {'bytes': bleHex(bytes)});
+          }
+          for (final button in _buttons.add(bytes)) {
+            timerRunning = button == AcaiaButton.start;
+            if (button == AcaiaButton.reset) _timerMs = 0;
+            _publish(onReading);
+          }
+          return;
+        default:
+          return;
       }
+      _publish(onReading);
     });
-    _queue = operation.catchError((Object _) {});
-    return operation;
-  }
-
-  Future<void> _negotiateMtu() async {
-    final started = _clock.elapsedMicroseconds;
-    emitBleTrace(trace, 'acaia.mtu.start', {'expectedMtu': 247});
-    try {
-      final mtu = await UniversalBle.requestMtu(id, 247);
-      emitBleTrace(trace, 'acaia.mtu.ok', {
-        'expectedMtu': 247,
-        'mtu': mtu,
-        'durationUs': _clock.elapsedMicroseconds - started,
-      });
-    } on Object catch (error, stack) {
-      emitBleTrace(trace, 'acaia.mtu.error', {
-        'expectedMtu': 247,
-        'durationUs': _clock.elapsedMicroseconds - started,
-        'error': '$error',
-        'stack': '$stack',
-      });
-    }
-  }
-
-  Future<void> start() async {
-    // Identification and subscription are not gated on a settings reply.
-    // Readiness still requires known units and an actual decoded reading.
-    await _negotiateMtu();
-    if (_active && requestHighPriority) {
-      try {
-        await UniversalBle.requestConnectionPriority(
-          id,
-          BleConnectionPriority.highPerformance,
-          timeout: const Duration(seconds: 1),
-        );
-        emitBleTrace(trace, 'acaia.priority.ok', {});
-      } on Object catch (error) {
-        emitBleTrace(trace, 'acaia.priority.error', {'error': '$error'});
-      }
-    }
-    await Future<void>.delayed(const Duration(milliseconds: 150));
-    if (!classic) {
-      try {
-        // Keep the wake-up in the handshake's supported write mode too.
-        // A failed acknowledged wake-up can leave the Pearl's GATT writes
-        // unusable before identification even starts.
-        await _write(
-          acaiaAndroidWakeUp,
-          withoutResponse: supportsWriteWithoutResponse,
-        );
-      } on Object {
-        // The traced wake-up is best effort; readings still decide readiness.
-      }
-    }
-    await _write(
-      acaiaIdentify(classic: classic),
-      withoutResponse: supportsWriteWithoutResponse,
-    );
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    await _write(acaiaSubscribe, withoutResponse: supportsWriteWithoutResponse);
-    if (!_active) throw StateError('Acaia disconnected');
-    _lastReadingMs = _clock.elapsedMilliseconds;
-    _maintenance = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!_busy && _active) unawaited(_maintainConnection());
+    await _channel.invokeMethod<void>('connect', {
+      'session': _session,
+      'id': id,
     });
-    if (!await _settingsReady.future.timeout(
-      const Duration(seconds: 5),
-      onTimeout: () => throw TimeoutException('Acaia: no valid unit settings'),
-    )) {
-      throw StateError('Acaia disconnected before sending settings');
-    }
-    if (!await _ready.future.timeout(
-      const Duration(seconds: 5),
-      onTimeout: () =>
-          throw TimeoutException('Acaia: no decoded weight reading'),
-    )) {
-      throw StateError('Acaia disconnected before sending readings');
+    // Allow time for SDK discovery, two GATT attempts and the first weight.
+    if (!await _ready.future.timeout(const Duration(seconds: 32))) {
+      throw StateError('Acaia disconnected before sending weight');
     }
   }
 
-  Future<void> _recoverIfSilent() async {
-    if (_clock.elapsedMilliseconds - _lastReadingMs < 2000) return;
-    await _write(
-      acaiaIdentify(classic: classic),
-      withoutResponse: supportsWriteWithoutResponse,
+  void _publish(void Function(ScaleReading) onReading) {
+    final grams = _grams;
+    if (grams == null || _closed) return;
+    if (!_ready.isCompleted) _ready.complete(true);
+    onReading(
+      ScaleReading(
+        grams: grams,
+        flowGramsPerSecond: _flow.value,
+        timerMs: _timerMs,
+        timerRunning: timerRunning,
+        batteryPercent: _battery,
+      ),
     );
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    await _write(acaiaSubscribe, withoutResponse: supportsWriteWithoutResponse);
-  }
-
-  Future<void> _maintainConnection() async {
-    _busy = true;
-    try {
-      // Keep the link alive even when notifications pause during a brew.
-      // Use the working handshake mode so a missing GATT acknowledgement on
-      // dual-mode Pearl firmware cannot block all subsequent heartbeats.
-      if (!classic) {
-        await _write(
-          acaiaIdentify(classic: classic),
-          withoutResponse: supportsWriteWithoutResponse,
-        );
-      }
-      await _write(
-        acaiaHeartbeat,
-        withoutResponse: supportsWriteWithoutResponse,
-      );
-      await _recoverIfSilent();
-    } on Object {
-      // BleLink observes disconnection; retry maintenance on the next tick.
-    } finally {
-      _busy = false;
-    }
   }
 
   Future<bool> send(ScaleCommand command) async {
-    if (!_active || !_decoder.ready) return false;
+    if (_closed || _grams == null) return false;
     try {
-      for (final frame in acaiaCommands(command)) {
-        await _write(frame, withoutResponse: supportsWriteWithoutResponse);
+      final sent = await _channel.invokeMethod<bool>('command', {
+        'session': _session,
+        'command': command.name,
+      });
+      if (_closed || sent != true) return false;
+      if (command == ScaleCommand.tare ||
+          command == ScaleCommand.tareAndStartTimer) {
+        _flow.reset();
       }
-      if (!_active) return false;
-      _decoder.commanded(command);
+      if (command == ScaleCommand.resetTimer ||
+          command == ScaleCommand.tareAndStartTimer) {
+        _timerMs = 0;
+      }
+      if (command != ScaleCommand.tare) {
+        timerRunning =
+            command == ScaleCommand.startTimer ||
+            command == ScaleCommand.tareAndStartTimer;
+      }
       return true;
-    } on Object {
+    } on Object catch (error) {
+      emitBleTrace(trace, 'acaia.command.error', {'error': error.toString()});
       return false;
     }
   }
 
-  void close() {
-    _active = false;
-    _maintenance?.cancel();
+  @override
+  Future<void> close() async {
+    _closed = true;
     if (!_ready.isCompleted) _ready.complete(false);
-    if (!_settingsReady.isCompleted) _settingsReady.complete(false);
+    if (_session == _nextSession) _channel.setMethodCallHandler(null);
+    await _channel.invokeMethod<void>('disconnect', {'session': _session});
   }
 }

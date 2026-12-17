@@ -62,9 +62,8 @@ android {
         }
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        // Keep Android 7 support independent of Flutter's default minimum.
         if (nanoPrototype) applicationIdSuffix = if (nanoBenchmark) ".nano.lab" else ".nano"
-        minSdk = if (nanoPrototype) 26 else 24
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -127,6 +126,7 @@ if (isPatrolBuild) {
 }
 
 dependencies {
+    implementation("co.acaia:acaia-sdk:1.0.0")
     implementation("com.google.mlkit:genai-prompt:1.0.0")
     implementation("com.google.android.gms:play-services-auth:22.0.0")
     testImplementation("junit:junit:4.13.2")

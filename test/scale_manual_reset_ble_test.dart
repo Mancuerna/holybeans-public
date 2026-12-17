@@ -98,11 +98,10 @@ void main() {
                 );
                 expect(scale.connected, isTrue);
               } else if (acaia) {
-                final controls = platform.writes.where(
-                  (frame) => [4, 13].contains(frame[2]),
+                expect(
+                  (platform as FakeAcaiaBlePlatform).commands.reversed.take(2),
+                  ['tare', 'resetTimer'],
                 );
-                expect(controls.map((frame) => frame[2]), [13, 13, 4]);
-                expect(controls.take(2).map((frame) => frame[4]), [2, 1]);
               } else {
                 expect(platform.state, 5);
               }
