@@ -27,6 +27,8 @@ class SettingsPage extends StatefulWidget {
     super.key,
     required this.locale,
     required this.onLocaleChanged,
+    this.showHomeCaffeine = true,
+    this.onHomeCaffeineChanged,
     required this.onExportBackup,
     required this.onExportCsv,
     required this.onImportBackup,
@@ -43,6 +45,8 @@ class SettingsPage extends StatefulWidget {
   /// The explicitly chosen app locale, or null when following the system.
   final Locale? locale;
   final ValueChanged<Locale?> onLocaleChanged;
+  final bool showHomeCaffeine;
+  final ValueChanged<bool>? onHomeCaffeineChanged;
   final Future<void> Function() onExportBackup;
 
   /// Shares every brew as CSV for spreadsheets.
@@ -100,6 +104,8 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   late String? languageCode = widget.locale?.languageCode;
+  late bool _showHomeCaffeine = widget.showHomeCaffeine;
+
   Future<void> _setReminder(int? minutes) async {
     final s = AppLocalizations.of(context);
     if (minutes != null && !(await services.reminders!.requestPermission())) {
@@ -261,6 +267,20 @@ class _SettingsPageState extends State<SettingsPage> {
                       ? Text(s.settingsAdvancedHint)
                       : Text(s.correctCoffees),
                 ),
+                if (widget.onHomeCaffeineChanged case final onChanged?)
+                  SwitchListTile(
+                    key: const ValueKey('settings-home-caffeine'),
+                    secondary: const Icon(Icons.home_outlined),
+                    title: Text(
+                      s.showHomeCaffeine,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    value: _showHomeCaffeine,
+                    onChanged: (show) {
+                      setState(() => _showHomeCaffeine = show);
+                      onChanged(show);
+                    },
+                  ),
               ],
             ),
           ),

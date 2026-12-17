@@ -4,6 +4,7 @@ import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/main.dart';
 import 'package:holybeans/ui/caffeine/percentage_tile.dart';
 import 'package:holybeans/ui/core/app_services.dart';
+import 'package:holybeans/ui/core/detail_widgets.dart';
 
 import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
@@ -64,6 +65,68 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(share, 37);
+  });
+
+  testWidgets('Settings hides Home caffeine across launches and restores it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    final repo = JournalRepository(db);
+    final id = await repo.createCoffee(name: 'Test', roaster: '');
+    await repo.createBrew(coffeeId: id, methodName: 'V60', doseGrams: 10);
+
+    Future<void> launch() async {
+      await tester.pumpWidget(
+        HolyBeansApp(
+          services: AppServices(database: db),
+          initialLocale: const Locale('es'),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> toggle({required bool initiallyOn}) async {
+      await tester.tap(find.byTooltip('Ajustes'));
+      await tester.pumpAndSettle();
+      final setting = find.byKey(const ValueKey('settings-home-caffeine'));
+      await tester.ensureVisible(setting);
+      expect(find.text('Mostrar cafeína en Inicio'), findsOneWidget);
+      expect(tester.widget<SwitchListTile>(setting).value, initiallyOn);
+      await tester.tap(setting);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(setting).value, !initiallyOn);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+    }
+
+    final caffeine = find.byKey(const ValueKey('home-caffeine'));
+    final summary = find.byKey(const ValueKey('home-summary'));
+    await launch();
+    expect(caffeine, findsOneWidget);
+    await toggle(initiallyOn: true);
+    expect(caffeine, findsNothing);
+    final grid = tester.widget<StatGrid>(summary);
+    expect(grid.items.map((item) => item.label), [
+      'Disponible',
+      'Congelado',
+      '7 días',
+    ]);
+    expect(grid.maxColumns, 3);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await launch();
+    expect(summary, findsOneWidget);
+    expect(caffeine, findsNothing);
+    await toggle(initiallyOn: false);
+    expect(caffeine, findsOneWidget);
+    expect(tester.widget<StatGrid>(summary).maxColumns, 2);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
   });
 
   testWidgets(

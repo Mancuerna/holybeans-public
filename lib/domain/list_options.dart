@@ -3,9 +3,10 @@ import 'package:holybeans/domain/brew_stats.dart' show StatsCount;
 /// How the Beans list is sorted.
 enum BeanSort { name, recentBrew, roastDate, freshness, frozenDate }
 
-/// Display preferences for beans, brews and coffee rankings across launches.
+/// Display preferences for Home, beans, brews and rankings across launches.
 class ListOptions {
   const ListOptions({
+    this.showHomeCaffeine = true,
     this.statsCount = StatsCount.brews,
     this.beanSort = BeanSort.name,
     this.frozenBeanSort = BeanSort.frozenDate,
@@ -32,6 +33,7 @@ class ListOptions {
     };
     const defaults = ListOptions();
     return ListOptions(
+      showHomeCaffeine: flag('showHomeCaffeine', defaults.showHomeCaffeine),
       statsCount:
           StatsCount.values
               .where((mode) => mode.name == json['statsCount'])
@@ -78,6 +80,7 @@ class ListOptions {
     );
   }
 
+  final bool showHomeCaffeine;
   final StatsCount statsCount;
   final BeanSort beanSort;
   final BeanSort frozenBeanSort;
@@ -100,6 +103,7 @@ class ListOptions {
   final bool showArchivedBrews;
 
   Map<String, Object> toJson() => {
+    'showHomeCaffeine': showHomeCaffeine,
     'statsCount': statsCount.name,
     'beanSort': beanSort.name,
     'frozenBeanSort': frozenBeanSort.name,
@@ -117,6 +121,7 @@ class ListOptions {
   };
 
   ListOptions copyWith({
+    bool? showHomeCaffeine,
     StatsCount? statsCount,
     BeanSort? beanSort,
     BeanSort? frozenBeanSort,
@@ -132,6 +137,7 @@ class ListOptions {
     bool? brewsCompact,
     bool? showArchivedBrews,
   }) => ListOptions(
+    showHomeCaffeine: showHomeCaffeine ?? this.showHomeCaffeine,
     statsCount: statsCount ?? this.statsCount,
     beanSort: beanSort ?? this.beanSort,
     frozenBeanSort: frozenBeanSort ?? this.frozenBeanSort,

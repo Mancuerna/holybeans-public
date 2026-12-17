@@ -14,6 +14,7 @@ import 'helpers/test_database.dart';
 void main() {
   test('saved list options read back, and odd values keep the defaults', () {
     const options = ListOptions(
+      showHomeCaffeine: false,
       frozenBeanSort: BeanSort.roastDate,
       frozenBeansAscending: false,
       beanSort: BeanSort.roastDate,
@@ -54,6 +55,8 @@ void main() {
       BeanSort.frozenDate,
     );
     expect(ListOptions.fromJson({}).frozenBeansAscending, isTrue);
+    expect(ListOptions.fromJson({}).showHomeCaffeine, isTrue);
+    expect(options.copyWith(beansCompact: true).showHomeCaffeine, isFalse);
     expect(ListOptions.fromJson({}).beansByRoaster, isFalse);
     expect(
       ListOptions.fromJson({'beansByRoaster': 'yes'}).beansByRoaster,

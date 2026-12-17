@@ -373,6 +373,10 @@ class _JournalShellState extends State<JournalShell>
         builder: (_) => SettingsPage(
           locale: widget.locale,
           onLocaleChanged: widget.onLocaleChanged,
+          showHomeCaffeine: journal.listOptions.showHomeCaffeine,
+          onHomeCaffeineChanged: (show) => journal.changeListOptions(
+            journal.listOptions.copyWith(showHomeCaffeine: show),
+          ),
           onExportBackup: exportBackup,
           onExportCsv: () => backups.exportBrewsCsv(context),
           onImportBackup: () => backups.importBackup(context),
@@ -614,6 +618,7 @@ class _JournalShellState extends State<JournalShell>
       HomeTab(
         data: data,
         actions: actions,
+        showCaffeine: journal.listOptions.showHomeCaffeine,
         brewAction: journal.everyCoffeeArchived ? null : _brewAction(),
       ),
       BeansTab(
