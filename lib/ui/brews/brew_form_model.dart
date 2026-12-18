@@ -28,6 +28,7 @@ import 'package:holybeans/ui/brews/brew_scale_session.dart';
 import 'package:holybeans/ui/brews/brew_timer.dart';
 import 'package:holybeans/ui/brews/brew_timer_notice.dart';
 import 'package:holybeans/ui/brews/brew_tools_model.dart';
+import 'package:holybeans/ui/brews/water_target_visibility.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/core/form_widgets.dart';
 import 'package:holybeans/ui/core/photos_draft.dart';
@@ -54,10 +55,12 @@ class BrewFormModel extends ChangeNotifier {
     double? initialDoseGrams,
     this.initialFrozenSource,
     Stopwatch? scaleStopwatch,
+    WaterTargetVisibility? waterTargets,
     String? initialMethodId,
     PresetDetails? initialPreset,
     List<String> savedPhotos = const [],
-  }) : draft = BrewDraft(
+  }) : waterTargets = waterTargets ?? WaterTargetVisibility(),
+       draft = BrewDraft(
          existing: existing,
          seed: seed,
          repeat: repeat,
@@ -547,20 +550,27 @@ class BrewFormModel extends ChangeNotifier {
   /// Hidden fields keep their values from imports, devices and Repeat.
   bool shows(BrewParameter parameter) => !hiddenFields.contains(parameter);
 
-  bool get timerAtWaterPlan {
+  final WaterTargetVisibility waterTargets;
+
+  /// The same targets in both scale views, including after stop fills in water.
+  PourPlan? get filterWaterPlan {
     if (isEspresso ||
-        (scaleSession?.scale.connected ?? false) ||
+        !draft.pours.waterPlanUsed ||
         !shows(BrewParameter.bloomCount) ||
-        !shows(BrewParameter.pourCount) ||
-        !draft.pours.waterPlanExpanded) {
-      return false;
+        !shows(BrewParameter.pourCount)) {
+      return null;
     }
     final plan = draft.pours.waterPlan(
       dose: parseNumber(draft.dose.text),
       water: devices.filterWaterTarget,
     );
-    return plan != null && plan.problem == null;
+    return plan?.problem == null ? plan : null;
   }
+
+  bool get timerAtWaterPlan =>
+      !(scaleSession?.scale.connected ?? false) &&
+      draft.pours.waterPlanExpanded &&
+      filterWaterPlan != null;
 
   void clearExtractionProfile() {
     if (draft.extractionProfileJson == null) return;
@@ -763,6 +773,7 @@ class BrewFormModel extends ChangeNotifier {
       subscription.cancel();
     }
     photoDraft.dispose();
+    waterTargets.dispose();
     timer.dispose();
     devices.dispose();
     draft.dispose();

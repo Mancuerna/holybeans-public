@@ -28,13 +28,10 @@ class _ChartPainter extends CustomPainter {
        super(repaint: reveal);
 
   final Animation<double>? reveal;
-  final bool liveWindow;
+  final MonitorWindow? liveWindow;
   final int? firstDripMs;
 
-  // Keep the time scale steady as samples arrive, then fit the whole shot.
-  int get _spanMs => liveWindow
-      ? math.max(30000, (curve.durationMs / 15000).ceil() * 15000)
-      : curve.durationMs;
+  int get _spanMs => liveWindow?.spanMs(curve.durationMs) ?? curve.durationMs;
 
   final double? targetWeightGrams;
   final List<WeightTarget> weightTargets;
@@ -217,7 +214,7 @@ class _ChartPainter extends CustomPainter {
           ..strokeJoin = StrokeJoin.round
           ..strokeCap = StrokeCap.round,
       );
-      if (liveWindow) {
+      if (liveWindow != null) {
         canvas.drawCircle(
           pointOnLine(series, endMs),
           3.5,
@@ -388,7 +385,8 @@ class _ChartPainter extends CustomPainter {
     }
 
     final seconds = _spanMs / 1000;
-    for (final tick in liveWindow ? timeTicks(seconds) : axisTicks(seconds)) {
+    for (final tick
+        in liveWindow != null ? timeTicks(seconds) : axisTicks(seconds)) {
       if (tick > seconds) break;
       final ms = (tick * 1000).round();
       canvas.drawLine(

@@ -42,6 +42,20 @@ String curveSeriesLabel(AppLocalizations s, CurveSeries series) =>
       CurveSeries.pressure => s.curvePressure,
     };
 
+/// Hold the live time axis steady between extensions. Once stopped the plot
+/// fits the whole recording, regardless of the brewing method.
+enum MonitorWindow {
+  espresso(30000, 15000),
+  filter(180000, 60000);
+
+  const MonitorWindow(this.initialMs, this.stepMs);
+  final int initialMs;
+  final int stepMs;
+
+  int spanMs(int elapsedMs) =>
+      math.max(initialMs, (elapsedMs / stepMs).ceil() * stepMs);
+}
+
 /// A brew's recorded pressure and weight, with lightly filtered flow; a
 /// scale's curve has no pressure. Pressure and flow share the left axis
 /// (bar · ml/s), the weight has its own on the right, and time runs along
@@ -60,7 +74,7 @@ class ExtractionChart extends StatefulWidget {
     this.live = false,
     this.action,
     this.onExpand,
-    this.monitor = false,
+    this.monitorWindow,
     this.replayable = true,
     this.revealOnOpen = false,
     this.showReadout = true,
@@ -89,7 +103,8 @@ class ExtractionChart extends StatefulWidget {
 
   /// Landscape plot with fixed-height controls and a live time window.
   /// Inspecting a finished shot temporarily replaces the legend with values.
-  final bool monitor;
+  final MonitorWindow? monitorWindow;
+  bool get monitor => monitorWindow != null;
 
   /// Whether the readout offers replaying the shot; the brew form, which
   /// has its own timer button there, leaves it out to avoid two players.
@@ -346,7 +361,7 @@ class _ExtractionChartState extends State<ExtractionChart>
     Widget paintChart(Animation<double>? reveal) => RepaintBoundary(
       child: CustomPaint(
         painter: _ChartPainter(
-          liveWindow: widget.monitor && widget.live,
+          liveWindow: widget.live ? widget.monitorWindow : null,
           firstDripMs: widget.monitor ? widget.firstDripMs : null,
           reveal: reveal,
           curve: shown,
@@ -369,7 +384,9 @@ class _ExtractionChartState extends State<ExtractionChart>
           targetWeightGrams: widget.targetWeightGrams,
           weightTargets: widget.weightTargets,
           targetAccent: theme.colorScheme.primary,
-          background: theme.colorScheme.surface,
+          background: widget.monitor
+              ? theme.colorScheme.surfaceContainerLowest
+              : theme.colorScheme.surface,
         ),
       ),
     );

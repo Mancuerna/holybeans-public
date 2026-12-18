@@ -12,20 +12,11 @@ import 'package:holybeans/ui/brews/brew_pours_draft.dart';
 import 'package:holybeans/ui/brews/brew_pours_fields.dart';
 import 'package:holybeans/ui/brews/extraction_chart.dart';
 import 'package:holybeans/ui/brews/filter_water_targets.dart';
+import 'package:holybeans/ui/brews/water_target_visibility.dart';
 import 'package:holybeans/ui/brews/weight_targets.dart';
 
+import 'helpers/fake_water_target_settings.dart';
 import 'helpers/ui_test_support.dart';
-
-class _MemorySettings extends WaterTargetSettings {
-  _MemorySettings() : super(File('unused'));
-  bool value = true;
-  @override
-  Future<bool> load() async => value;
-  @override
-  Future<void> save(bool visible) async {
-    value = visible;
-  }
-}
 
 class _RecordingCanvas extends Fake implements Canvas {
   final labels = <Rect>[];
@@ -175,36 +166,43 @@ void main() {
   testWidgets(
     'toggle removes only guides, remembers choice and follows changed plans',
     (tester) async {
-      final settings = _MemorySettings();
+      final settings = FakeWaterTargetSettings();
       final curve = ShotCurve(
         timesMs: const [0, 1000],
         weight: const [0, 122],
         flow: const [],
       );
-      Widget page(double dose, {Key? key}) => localizedApp(
-        locale: const Locale('en'),
-        home: Scaffold(
-          body: SizedBox(
-            width: 320,
-            child: FilterWaterTargets(
-              key: key,
-              plan: PourPlan(
-                doseGrams: dose,
-                ratio: 300 / dose,
-                blooms: const [BloomStep(doseMultiple: 5, waitSeconds: 45)],
-              ),
-              poured: 122,
-              openSettings: () async => settings,
-              builder: (targets) => ExtractionChart(
-                curve: curve,
-                weightTargets: targets,
-                showReadout: false,
-                replayable: false,
+      Widget page(double dose, {Key? key}) {
+        final visibility = WaterTargetVisibility(
+          openSettings: () async => settings,
+        );
+        addTearDown(visibility.dispose);
+        return localizedApp(
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: SizedBox(
+              width: 320,
+              child: FilterWaterTargets(
+                key: key,
+                plan: PourPlan(
+                  doseGrams: dose,
+                  ratio: 300 / dose,
+                  blooms: const [BloomStep(doseMultiple: 5, waitSeconds: 45)],
+                ),
+                poured: 122,
+                visibility: visibility,
+                builder: (targets) => ExtractionChart(
+                  curve: curve,
+                  weightTargets: targets,
+                  showReadout: false,
+                  replayable: false,
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
+      }
+
       await tester.pumpWidget(page(18));
       await tester.pumpAndSettle();
       ExtractionChart chart() =>

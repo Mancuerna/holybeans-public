@@ -8,6 +8,7 @@ import 'package:holybeans/ui/brews/brew_timer.dart';
 import 'package:holybeans/ui/brews/brew_water_plan.dart';
 import 'package:holybeans/ui/brews/extraction_chart.dart';
 import 'package:holybeans/ui/brews/filter_water_targets.dart';
+import 'package:holybeans/ui/brews/water_target_visibility.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:patrol/patrol.dart';
 
@@ -33,7 +34,7 @@ void main() {
         weight: const [0, 30, 60, 90, 90, 95, 108, 122],
         flow: const [],
       );
-      Widget page() => MaterialApp(
+      Widget page(WaterTargetVisibility visibility) => MaterialApp(
         theme: AppTheme.light(),
         locale: const Locale('es'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -54,6 +55,7 @@ void main() {
                   ),
                   const SizedBox(height: 12),
                   FilterWaterTargets(
+                    visibility: visibility,
                     plan: draft.waterPlan(dose: 18, water: 300)!,
                     poured: 122,
                     builder: (targets) => ExtractionChart(
@@ -70,8 +72,10 @@ void main() {
           ),
         ),
       );
+      final initial = WaterTargetVisibility();
+      final reopened = WaterTargetVisibility();
       try {
-        await $.pumpWidgetAndSettle(page());
+        await $.pumpWidgetAndSettle(page(initial));
         expect(find.textContaining('Bloom 1 · 1:5'), findsOneWidget);
         final toggle = find.byKey(const ValueKey('water-targets-toggle'));
         await $.scrollUntilVisible(
@@ -95,7 +99,7 @@ void main() {
         );
         expect(await (await WaterTargetSettings.open()).load(), isFalse);
         await $.pumpWidgetAndSettle(const MaterialApp(home: SizedBox.shrink()));
-        await $.pumpWidgetAndSettle(page());
+        await $.pumpWidgetAndSettle(page(reopened));
         await $.scrollUntilVisible(
           finder: toggle,
           view: find.byType(Scrollable).first,
@@ -106,6 +110,8 @@ void main() {
         expect(await settings.load(), isTrue);
       } finally {
         await $.pumpWidgetAndSettle(const MaterialApp(home: SizedBox.shrink()));
+        initial.dispose();
+        reopened.dispose();
         timer.dispose();
         draft.dispose();
         dose.dispose();
