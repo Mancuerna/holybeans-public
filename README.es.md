@@ -36,10 +36,10 @@ en Google Drive y las conexiones con dispositivos son opcionales.
 - **Durante la preparación:** temporizadores, planes de vertido, curvas y conexión
   opcional con básculas y sensores de presión. En espresso y filtro, amplía la
   gráfica de la báscula para ver el tiempo, el peso y el caudal en horizontal.
-  En Ajustes → Dispositivos → Báscula Bluetooth puedes elegir si la amplías
-  a mano, al girar el móvil o al iniciar la extracción. Con el giro automático
-  de Android activado, el modo por giro vuelve al formulario al poner el móvil
-  en vertical.
+  En Ajustes → Preparación y diario → Gráfica a pantalla completa puedes elegir
+  si la amplías a mano, al girar el móvil o al iniciar la extracción. Con el
+  giro automático de Android activado, el modo por giro vuelve al formulario
+  al poner el móvil en vertical.
   Con reparto de agua, se resalta el siguiente bloom o vertido y se indica
   cuánta agua falta. Si el peso se mantiene estable tres segundos al alcanzar
   el objetivo, se estima el tiempo de drenaje desde el inicio de esa pausa.

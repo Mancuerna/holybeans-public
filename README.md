@@ -37,8 +37,8 @@ backups and device connections are optional.
 - **Follow the brew.** Use timers, pour plans and optional connected scales or
   pressure measurements. Explore recorded curves and extraction measurements.
   For espresso and filter coffee, expand the scale chart to see time, weight
-  and flow in landscape. In Settings → Devices → Bluetooth scale, choose to
-  expand the chart manually, on rotation or when extraction starts. With
+  and flow in landscape. In Settings → Brewing and journal → Full-screen chart,
+  choose to expand it manually, on rotation or when extraction starts. With
   Android auto-rotate enabled, rotation mode returns to the form when you
   turn the phone upright. A filter water plan highlights the next bloom or pour
   and shows how much water to add. After three seconds of stable weight at

@@ -169,7 +169,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   Icons.tune_rounded,
                   s.settingsPreparation,
                   () => _openPreparation(s),
-                  subtitle: Text(s.settingsFieldsHint),
+                  subtitle: Text(
+                    services.scale == null
+                        ? s.settingsFieldsHint
+                        : s.settingsFieldsChartHint,
+                  ),
                 ),
                 if (services.reminders case final FreezeReminders reminders)
                   entry(
@@ -337,6 +341,8 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
         ),
+        if (services.scale != null)
+          BrewMonitorTile(settings: services.brewMonitor),
         if (services.reminders != null) ...[
           const Divider(height: 24),
           _ReminderOptions(
@@ -365,13 +371,7 @@ class _SettingsPageState extends State<SettingsPage> {
         'settings-scale',
         s.scaleSection,
         Icons.scale_outlined,
-        Column(
-          children: [
-            ScaleSection(scale: scale),
-            const Divider(),
-            BrewMonitorTile(settings: services.brewMonitor),
-          ],
-        ),
+        ScaleSection(scale: scale),
         device: scale,
         status: scaleStatusLabel,
       ),
