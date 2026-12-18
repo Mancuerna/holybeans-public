@@ -55,7 +55,7 @@ void paintWeightTargets(
       text: TextSpan(
         text: target.label,
         style: style.copyWith(
-          color: style.color ?? neutral,
+          color: target.active ? accent : style.color ?? neutral,
           fontWeight: target.active ? FontWeight.w700 : FontWeight.w600,
         ),
       ),

@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/preferences/brew_parameter_settings.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
+import 'package:holybeans/domain/brew_pours.dart';
 import 'package:holybeans/domain/scale_recording.dart';
 import 'package:holybeans/ui/brews/brew_form_model.dart';
 import 'package:holybeans/ui/brews/brew_form_sections.dart';
-import 'package:holybeans/ui/brews/espresso_monitor.dart';
+import 'package:holybeans/ui/brews/brew_monitor.dart';
 import 'package:holybeans/ui/brews/extraction_chart.dart';
+import 'package:holybeans/ui/brews/water_target_visibility.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
 
 import 'helpers/fake_pressure_sensor.dart';
 import 'helpers/fake_scale.dart';
+import 'helpers/fake_water_target_settings.dart';
 import 'helpers/manual_stopwatch.dart';
 import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
@@ -59,6 +62,9 @@ Future<(BrewFormModel, FakeScale, ManualStopwatch)> _mount(
     initialDoseGrams: 18,
     coffees: await repository.allCoffees(),
     scaleStopwatch: clock,
+    waterTargets: WaterTargetVisibility(
+      openSettings: () async => FakeWaterTargetSettings(),
+    ),
   );
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
@@ -92,10 +98,149 @@ Future<(BrewFormModel, FakeScale, ManualStopwatch)> _mount(
 }
 
 void main() {
-  testWidgets('filter keeps its existing chart controls', (tester) async {
-    await _mount(tester, espresso: false);
-    expect(_key('chart-timer-toggle'), findsOneWidget);
-    expect(_key('expand-extraction'), findsNothing);
+  testWidgets(
+    'free filter preserves timing, water, ratio and excess on return',
+    (tester) async {
+      final (model, scale, clock) = await _mount(tester, espresso: false);
+      model.draft.water.text = '270';
+      await tester.pump();
+      expect(_key('chart-timer-toggle'), findsOneWidget);
+      await _tap(tester, 'expand-extraction');
+      expect(_key('scale-wait-drip'), findsNothing);
+      expect(_key('monitor-water-targets'), findsNothing);
+      expect(_key('monitor-first-drip'), findsNothing);
+      expect(find.text('Free pour'), findsOneWidget);
+      expect(
+        tester.widget<ExtractionChart>(_key('monitor-chart')).targetWeightGrams,
+        270,
+      );
+      await _tap(tester, 'monitor-timer');
+      scale.emit(0);
+      clock.elapsed = const Duration(seconds: 10);
+      scale.emit(180, flow: 4, timerRunning: true);
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text('1:10'), findsOneWidget);
+      expect(find.textContaining('90 g'), findsOneWidget);
+      clock.elapsed = const Duration(seconds: 20);
+      scale.emit(275, timerRunning: true);
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.textContaining('Over target'), findsOneWidget);
+      await _tap(tester, 'monitor-timer');
+      expect(model.draft.water.text, '275');
+      expect(model.devices.filterWaterTarget, 270);
+      await _tap(tester, 'monitor-timer');
+      expect(find.byType(BrewMonitor), findsNothing);
+      expect(find.textContaining('Over target'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'plan labels and visibility follow the same scale session in both views',
+    (tester) async {
+      final (model, scale, clock) = await _mount(
+        tester,
+        espresso: false,
+        language: 'es',
+        size: const Size(320, 680),
+        textScale: 2,
+      );
+      model.draft.water.text = '300';
+      model.draft.pours
+        ..setCount(BrewPourKind.bloom, 2)
+        ..setCount(BrewPourKind.pour, 3)
+        ..expandWaterPlan(true);
+      await tester.pumpAndSettle();
+      ExtractionChart chart(String key) =>
+          tester.widget<ExtractionChart>(_key(key));
+      final labels = chart('scale-live-chart').weightTargets
+          .map((t) => t.label)
+          .toList();
+      expect(labels, [
+        'Bloom 1 · 1:2 · 36 g',
+        'Bloom 2 · 1:2 · 72 g',
+        'Vertido 1 · 148 g',
+        'Vertido 2 · 224 g',
+        'Vertido 3 · 300 g',
+      ]);
+      await _tap(tester, 'water-targets-toggle');
+      await _tap(tester, 'expand-extraction');
+      expect(chart('monitor-chart').weightTargets, isEmpty);
+      await _tap(tester, 'monitor-water-targets');
+      expect(chart('monitor-chart').weightTargets.map((t) => t.label), labels);
+      expect(chart('monitor-chart').weightTargets.first.active, isTrue);
+      expect(chart('monitor-chart').monitorWindow, MonitorWindow.filter);
+      await _tap(tester, 'monitor-timer');
+      final commands = [...scale.commands];
+      void emit(int seconds, double grams) {
+        clock.elapsed = Duration(seconds: seconds);
+        scale.emit(grams, timerRunning: true, timerMs: seconds * 1000);
+      }
+
+      emit(0, 0);
+      emit(5, 36);
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('Bloom 2'), findsOneWidget);
+      for (var t = 6; t <= 9; t++) {
+        emit(t, 36);
+      }
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.text('Pausa'), findsOneWidget);
+      expect(find.text('Siguiente'), findsOneWidget);
+      expect(find.text('Bloom 2'), findsOneWidget);
+      expect(find.text('72 g'), findsOneWidget);
+      expect(model.timer.running, isTrue);
+      emit(15, 72);
+      emit(28, 148);
+      emit(36, 180);
+      await tester.pump(const Duration(seconds: 27));
+      expect(
+        chart('monitor-chart').weightTargets.singleWhere((t) => t.active).grams,
+        224,
+      );
+      expect(find.text('Vertido 2 de 3'), findsOneWidget);
+      expect(find.text('Faltan'), findsOneWidget);
+      await _tap(tester, 'minimize-extraction');
+      expect(tester.widget<Switch>(_key('water-targets-toggle')).value, isTrue);
+      expect(
+        chart('scale-live-chart').weightTargets
+            .singleWhere((t) => t.active)
+            .grams,
+        224,
+      );
+      emit(43, 224);
+      for (var t = 60; t <= 66; t++) {
+        emit(t, 300);
+      }
+      await tester.pump(const Duration(seconds: 30));
+      await _tap(tester, 'expand-extraction');
+      expect(find.text('00:06'), findsOneWidget);
+      expect(find.text('Drenaje'), findsWidgets);
+      expect(model.timer.running, isTrue);
+      expect(scale.commands, commands);
+      emit(67, 302);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Drenaje'), findsNothing);
+      await _tap(tester, 'monitor-timer');
+      expect(model.draft.water.text, '302');
+      expect(chart('monitor-chart').weightTargets.map((t) => t.label), labels);
+      await _tap(tester, 'minimize-extraction');
+      expect(model.timer.running, isFalse);
+      expect(scale.commands.last, ScaleCommand.stopTimer);
+      final saved = await model.save();
+      final result = await model.repository.brewCurve(saved!.id);
+      expect(result!.curve.weight.last, 302);
+      expect(
+        result.curve.weight,
+        containsAllInOrder([36, 72, 148, 180, 224, 300]),
+      );
+    },
+  );
+
+  test('live windows grow in whole blocks for each method', () {
+    expect(MonitorWindow.filter.spanMs(1000), 180000);
+    expect(MonitorWindow.filter.spanMs(180001), 240000);
+    expect(MonitorWindow.espresso.spanMs(1000), 30000);
+    expect(MonitorWindow.espresso.spanMs(30001), 45000);
   });
 
   testWidgets(
@@ -132,7 +277,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byType(EspressoMonitor), findsNothing);
+      expect(find.byType(BrewMonitor), findsNothing);
       expect(model.timer.running, isTrue);
       sample(2000, 6);
       await _tap(tester, 'expand-extraction');
@@ -164,9 +309,9 @@ void main() {
       expect(model.draft.beverage.text, '36');
       expect(scale.commands.last, ScaleCommand.stopTimer);
       expect(find.text('00:17'), findsOneWidget);
-      expect(find.byType(EspressoMonitor), findsOneWidget);
+      expect(find.byType(BrewMonitor), findsOneWidget);
       await _tap(tester, 'monitor-timer');
-      expect(find.byType(EspressoMonitor), findsNothing);
+      expect(find.byType(BrewMonitor), findsNothing);
       final saved = await model.save();
       final result = await model.repository.brewCurve(saved!.id);
       expect(result!.curve.weight.take(4), [2, 4, 6, 8]);

@@ -3,9 +3,9 @@ import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/domain/filter_brew_progress.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/brew_form_model.dart';
+import 'package:holybeans/ui/brews/brew_monitor.dart';
 import 'package:holybeans/ui/brews/brew_scale_session.dart';
 import 'package:holybeans/ui/brews/espresso_brew_readout.dart';
-import 'package:holybeans/ui/brews/espresso_monitor.dart';
 import 'package:holybeans/ui/brews/extraction_chart.dart';
 import 'package:holybeans/ui/brews/filter_brew_readout.dart';
 import 'package:holybeans/ui/brews/filter_water_targets.dart';
@@ -49,16 +49,7 @@ class BrewWeightChart extends StatelessWidget {
         }
         final s = AppLocalizations.of(context);
         final firstDrip = int.tryParse(model.draft.firstDrip.text);
-        final plan =
-            !model.isEspresso &&
-                model.draft.pours.waterPlanUsed &&
-                model.shows(BrewParameter.bloomCount) &&
-                model.shows(BrewParameter.pourCount)
-            ? model.draft.pours.waterPlan(
-                dose: parseNumber(model.draft.dose.text),
-                water: model.devices.filterWaterTarget,
-              )
-            : null;
+        final plan = model.filterWaterPlan;
         Widget chart(List<WeightTarget> targets) => ExtractionChart(
           key: const ValueKey('scale-live-chart'),
           weightTargets: targets,
@@ -74,22 +65,19 @@ class BrewWeightChart extends StatelessWidget {
               ? model.espressoTargetGrams
               : null,
           firstDripMs: firstDrip == null ? null : firstDrip * 1000,
-          onExpand: model.isEspresso
-              ? () {
-                  FocusScope.of(context).unfocus();
-                  Navigator.of(context).push<void>(
-                    MaterialPageRoute(
-                      builder: (_) => EspressoMonitor(model: model),
-                    ),
-                  );
-                }
-              : null,
+          onExpand: () {
+            FocusScope.of(context).unfocus();
+            Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => BrewMonitor(model: model)),
+            );
+          },
           action: model.timerAtWaterPlan
               ? null
               : FilledButton.tonalIcon(
                   key: const ValueKey('chart-timer-toggle'),
                   style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    minimumSize: const Size(64, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   onPressed: model.timer.running
@@ -108,8 +96,9 @@ class BrewWeightChart extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (plan != null && plan.problem == null)
+            if (plan != null)
               FilterWaterTargets(
+                visibility: model.waterTargets,
                 plan: plan,
                 poured: scale.pouredGrams,
                 builder: chart,
