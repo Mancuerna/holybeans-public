@@ -78,13 +78,7 @@ class WaterTargetPicker extends StatelessWidget {
 
   Future<void> _pick(BuildContext context) async {
     final s = AppLocalizations.of(context);
-    final selection = await showModalBottomSheet<Object>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (context) => _TargetList(profiles: profiles),
-    );
+    final selection = await pickWater(context, profiles);
     if (!context.mounted) return;
     if (selection is WaterProfile) {
       model.useTarget(selection);
@@ -143,6 +137,15 @@ class WaterTargetPicker extends StatelessWidget {
     );
   }
 }
+
+Future<Object?> pickWater(BuildContext context, List<WaterProfile> profiles) =>
+    showModalBottomSheet<Object>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => _TargetList(profiles: profiles),
+    );
 
 class _TargetList extends StatefulWidget {
   const _TargetList({required this.profiles});

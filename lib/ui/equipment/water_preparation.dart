@@ -4,8 +4,8 @@ import 'package:holybeans/domain/water_chemistry.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/form_widgets.dart';
 import 'package:holybeans/ui/equipment/water_calculator_fields.dart';
+import 'package:holybeans/ui/equipment/water_doses.dart';
 import 'package:holybeans/ui/equipment/water_profile_values.dart';
-import 'package:holybeans/ui/equipment/water_warning.dart';
 
 /// Prepare the saved doses proportionally, without running the solver again.
 Future<void> prepareWater(BuildContext context, WaterProfile profile) =>
@@ -27,21 +27,13 @@ class _Preparation extends StatefulWidget {
 class _PreparationState extends State<_Preparation> {
   late final recipe = WaterRecipe.fromJson(widget.profile.recipeJson!);
   late final volume = TextEditingController(text: fieldExact(recipe.litres));
-  final weighed = <WaterSalt>{};
-
   @override
   void initState() {
     super.initState();
-    previous = volume.text;
     volume.addListener(_volumeChanged);
   }
 
-  late String previous;
-  void _volumeChanged() {
-    if (volume.text == previous) return;
-    previous = volume.text;
-    setState(weighed.clear);
-  }
+  void _volumeChanged() => setState(() {});
 
   @override
   void dispose() {
@@ -58,11 +50,6 @@ class _PreparationState extends State<_Preparation> {
         (recipe.baseSource == WaterBaseSource.distilled
             ? s.waterDistilled
             : waterSummary(recipe.base));
-    final doses = {
-      if (litres != null && litres.isFinite && litres > 0 && litres <= 10000)
-        for (final e in recipe.grams.entries)
-          if (e.value > 1e-8) e.key: e.value * litres / recipe.litres,
-    };
     return SafeArea(
       child: ListView(
         shrinkWrap: true,
@@ -98,29 +85,11 @@ class _PreparationState extends State<_Preparation> {
                 ),
             ],
           ),
-          if (doses.values.any((grams) => grams < .01))
-            WaterWarning(s.waterSmallDose),
-          for (final e in doses.entries)
-            CheckboxListTile(
-              key: ValueKey('water-weigh-${e.key.name}'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                '${formatWaterDose(e.value)} · ${saltLabel(s, e.key)}',
-              ),
-              subtitle: Text(saltFormula(e.key, recipe.calcium)),
-              value: weighed.contains(e.key),
-              onChanged: (checked) => setState(() {
-                if (checked == true) {
-                  weighed.add(e.key);
-                } else {
-                  weighed.remove(e.key);
-                }
-              }),
-            ),
-          if (doses.isNotEmpty)
-            Text(s.waterReady)
-          else if (recipe.grams.values.every((g) => g <= 1e-8))
-            Text(s.waterNoDose),
+          if (litres != null &&
+              litres.isFinite &&
+              litres > 0 &&
+              litres <= 10000)
+            WaterDoses(recipe: recipe, litres: litres, checklist: true),
           const SizedBox(height: 12),
           OutlinedButton(
             onPressed: () => Navigator.pop(context),

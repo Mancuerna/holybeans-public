@@ -490,6 +490,7 @@ void main() {
       );
       final button = find.byKey(ValueKey('water-point-${a.id}'));
       await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
       await tester.tap(button);
       await tester.pumpAndSettle();
       expect(find.text('Edit water profile'), findsOneWidget);
