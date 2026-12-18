@@ -98,6 +98,45 @@ Future<(BrewFormModel, FakeScale, ManualStopwatch)> _mount(
 }
 
 void main() {
+  for (final espresso in [false, true]) {
+    testWidgets(
+      '${espresso ? "espresso" : "filter"} uses the full height between the header and footer',
+      (tester) async {
+        final (model, scale, clock) = await _mount(
+          tester,
+          espresso: espresso,
+          language: 'es',
+          size: const Size(775, 375),
+          textScale: 1.15,
+        );
+        await _tap(tester, 'expand-extraction');
+        await _tap(tester, 'monitor-timer');
+        scale.emit(0);
+        clock.elapsed = const Duration(seconds: 1);
+        scale.emit(2, flow: 2, timerRunning: true);
+        await tester.pump(const Duration(seconds: 1));
+        final header = tester.getRect(_key('minimize-extraction'));
+        final chart = tester.getRect(_key('extraction-chart'));
+        final timer = tester.getRect(_key('monitor-timer'));
+        final legend = _key('curve-series-flow');
+        expect(tester.getCenter(legend).dy, header.center.dy);
+        expect(tester.getRect(legend).bottom, lessThanOrEqualTo(chart.top));
+        final canvas = find.descendant(
+          of: _key('extraction-chart'),
+          matching: find.byType(CustomPaint),
+        );
+        expect(tester.getRect(canvas), chart);
+        expect(chart.height, closeTo(269, 1));
+        expect(timer.height, greaterThanOrEqualTo(50));
+        expect(timer.top, greaterThan(chart.bottom));
+        await _tap(tester, 'curve-series-flow');
+        expect(model.timer.running, isTrue);
+        expect(tester.getRect(canvas), chart);
+        await _tap(tester, 'monitor-timer');
+      },
+    );
+  }
+
   testWidgets(
     'free filter preserves timing, water, ratio and excess on return',
     (tester) async {
@@ -252,7 +291,7 @@ void main() {
       );
       await _tap(tester, 'expand-extraction');
       expect(
-        tester.getSize(_key('monitor-chart')).width,
+        tester.getSize(_key('extraction-chart')).width,
         closeTo(780 * .54, 1),
       );
       expect(scale.commands, isEmpty);
@@ -347,7 +386,7 @@ void main() {
       expect(model.draft.beverage.text, '25');
       expect(model.devices.curve!.pressure, contains(9.2));
       final gesture = await tester.startGesture(
-        tester.getCenter(_key('monitor-chart')),
+        tester.getCenter(_key('extraction-chart')),
       );
       await tester.pump(const Duration(milliseconds: 150));
       expect(_key('monitor-sample'), findsOneWidget);

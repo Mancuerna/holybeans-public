@@ -20,6 +20,8 @@ import 'helpers/ui_test_support.dart';
 
 class _RecordingCanvas extends Fake implements Canvas {
   final labels = <Rect>[];
+  final paragraphs = <Rect>[];
+  final guideLevels = <double>{};
   final operations = <String>[];
   final backgrounds = <Color>[];
 
@@ -37,10 +39,14 @@ class _RecordingCanvas extends Fake implements Canvas {
   void drawCircle(Offset center, double radius, Paint paint) {}
 
   @override
-  void drawLine(Offset p1, Offset p2, Paint paint) {}
+  void drawLine(Offset p1, Offset p2, Paint paint) {
+    if (p1.dy == p2.dy && p2.dx - p1.dx == 6) guideLevels.add(p1.dy);
+  }
 
   @override
-  void drawParagraph(Paragraph paragraph, Offset offset) {}
+  void drawParagraph(Paragraph paragraph, Offset offset) {
+    paragraphs.add(offset & Size(paragraph.longestLine, paragraph.height));
+  }
 }
 
 void main() {
@@ -80,6 +86,76 @@ void main() {
     );
     expect(canvas.backgrounds.every((color) => color.a == 1), isTrue);
   });
+
+  for (final stage in ['empty', 'live', 'finished']) {
+    testWidgets('filter monitor keeps $stage pour targets outside the plot', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        localizedApp(
+          home: Scaffold(
+            body: ExtractionChart(
+              curve: stage == 'empty'
+                  ? emptyWeightCurve
+                  : ShotCurve(
+                      timesMs: const [0, 5000, 10000],
+                      weight: const [0, 150, 300],
+                      flow: const [0, 10, 0],
+                    ),
+              live: stage == 'live',
+              monitorWindow: MonitorWindow.filter,
+              weightTargets: const [
+                WeightTarget(grams: 100, label: 'Bloom 1 · 100 g'),
+                WeightTarget(grams: 110, label: 'Pour 1 · 110 g', active: true),
+                WeightTarget(grams: 300, label: 'Pour 2 · 300 g'),
+              ],
+              replayable: false,
+              showReadout: false,
+            ),
+          ),
+        ),
+      );
+      final paint = find
+          .descendant(
+            of: find.byKey(const ValueKey('extraction-chart')),
+            matching: find.byType(CustomPaint),
+          )
+          .last;
+      final canvas = _RecordingCanvas();
+      tester
+          .widget<CustomPaint>(paint)
+          .painter!
+          .paint(canvas, const Size(320, 188));
+      expect(canvas.labels, isEmpty);
+      // The 150 dp plot runs from 18 to 168. The two lower guides are
+      // only 5 dp apart, so the active one at 110 g wins the label.
+      expect(canvas.guideLevels, unorderedEquals([18.0, 113.0, 118.0]));
+      final ticks = canvas.paragraphs
+          .where((r) => r.left > 274 && r.top > 0)
+          .toList();
+      expect(
+        ticks.map((r) => r.center.dy),
+        unorderedEquals([18.0, 113.0, 168.0]),
+      );
+      expect(ticks.every((r) => r.right <= 320), isTrue);
+      expect(
+        find.bySemanticsLabel(RegExp('Bloom 1 · 100 g.*Pour 2 · 300 g')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('curve-series-weight')));
+      await tester.pump();
+      final hidden = _RecordingCanvas();
+      tester
+          .widget<CustomPaint>(paint)
+          .painter!
+          .paint(hidden, const Size(320, 188));
+      expect(hidden.guideLevels, isEmpty);
+      expect(
+        hidden.paragraphs.where((r) => r.left > 274 && r.center.dy == 113),
+        isEmpty,
+      );
+    });
+  }
 
   test(
     'bloom ratio is added water per dose and rejects missing or invalid input',

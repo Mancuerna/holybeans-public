@@ -3,6 +3,7 @@ part of 'extraction_chart.dart';
 class _ChartPainter extends CustomPainter {
   _ChartPainter({
     required this.liveWindow,
+    required this.targetsOnAxis,
     required this.firstDripMs,
     required this.reveal,
     required this.curve,
@@ -29,6 +30,7 @@ class _ChartPainter extends CustomPainter {
 
   final Animation<double>? reveal;
   final MonitorWindow? liveWindow;
+  final bool targetsOnAxis;
   final int? firstDripMs;
 
   int get _spanMs => liveWindow?.spanMs(curve.durationMs) ?? curve.durationMs;
@@ -59,10 +61,15 @@ class _ChartPainter extends CustomPainter {
     Size size, {
     required Set<CurveSeries> visible,
     required bool compact,
+    required bool targetsOnAxis,
   }) {
     if (compact) return Rect.fromLTRB(2, 2, size.width - 2, size.height - 2);
     final left = visible.any(_isLiquid) ? 32.0 : 8.0;
-    final right = visible.contains(CurveSeries.weight) ? 32.0 : 8.0;
+    final right = !visible.contains(CurveSeries.weight)
+        ? 8.0
+        : targetsOnAxis
+        ? 46.0
+        : 32.0;
     return Rect.fromLTRB(left, 18, size.width - right, size.height - 20);
   }
 
@@ -105,7 +112,12 @@ class _ChartPainter extends CustomPainter {
       if (!compact) _paintEmpty(canvas, size);
       return;
     }
-    final plot = plotRect(size, visible: visible, compact: compact);
+    final plot = plotRect(
+      size,
+      visible: visible,
+      compact: compact,
+      targetsOnAxis: targetsOnAxis,
+    );
     final spanMs = _spanMs;
     double x(int ms) => plot.left + plot.width * ms / spanMs;
     final liquidTop = _top(true);
@@ -271,7 +283,7 @@ class _ChartPainter extends CustomPainter {
         );
       }
     }
-    if (!compact && visible.contains(CurveSeries.weight)) {
+    if (!compact && !targetsOnAxis && visible.contains(CurveSeries.weight)) {
       paintWeightTargets(
         canvas,
         plot,
@@ -288,7 +300,12 @@ class _ChartPainter extends CustomPainter {
 
   /// The baseline, a few faint gridlines and the units of the axes in use.
   void _paintEmpty(Canvas canvas, Size size) {
-    final plot = plotRect(size, visible: visible, compact: false);
+    final plot = plotRect(
+      size,
+      visible: visible,
+      compact: false,
+      targetsOnAxis: targetsOnAxis,
+    );
     final faint = Paint()
       ..color = gridColor.withValues(alpha: 0.5)
       ..strokeWidth = 1;
@@ -318,18 +335,52 @@ class _ChartPainter extends CustomPainter {
         colors[CurveSeries.weight]!,
         Offset(plot.right + 5, 0),
       );
+      final top = _top(false);
+      if (targetsOnAxis) _paintTargetAxis(canvas, plot, top);
       paintWeightTargets(
         canvas,
         plot,
         weightTargets,
-        (grams) =>
-            plot.bottom - plot.height * (grams / _top(false)).clamp(0.0, 1.0),
+        (grams) => plot.bottom - plot.height * (grams / top).clamp(0.0, 1.0),
         labelStyle,
         colors[CurveSeries.weight]!,
         targetAccent,
         background,
+        drawLabels: !targetsOnAxis,
       );
     }
+  }
+
+  // In the monitor the planned weights replace the regular gram ticks.
+  // Leave each value at its true level. On dense plans keep the active
+  // target first, then as many other labels as fit, retaining every line.
+  void _paintTargetAxis(Canvas canvas, Rect plot, double top) {
+    final occupied = <Rect>[];
+    final format = NumberFormat('0.##', tickFormat.locale);
+    void tick(double grams, {bool active = false}) {
+      if (!grams.isFinite || grams < 0 || grams > top) return;
+      final label = _label(
+        format.format(grams),
+        active ? targetAccent : colors[CurveSeries.weight]!,
+      );
+      final dy = plot.bottom - plot.height * grams / top;
+      final at = Offset(plot.right + 5, dy - label.height / 2);
+      final bounds = (at & label.size).inflate(1);
+      if (!occupied.any(bounds.overlaps)) {
+        occupied.add(bounds);
+        label.paint(canvas, at);
+      }
+      label.dispose();
+    }
+
+    for (final target in weightTargets.where((t) => t.active)) {
+      tick(target.grams, active: true);
+    }
+    for (final target in weightTargets.where((t) => !t.active)) {
+      tick(target.grams);
+    }
+    tick(0);
+    tick(top);
   }
 
   /// Gridlines, tick labels and units: bar · ml/s on the left, grams on the
@@ -367,17 +418,25 @@ class _ChartPainter extends CustomPainter {
       _paintLabel(canvas, unit, neutral, Offset(plot.left - 28, 0));
     }
     if (weight) {
-      for (final tick in axisTicks(weightTop)) {
-        final dy = level(tick, weightTop);
-        if (!liquid) {
-          canvas.drawLine(Offset(plot.left, dy), Offset(plot.right, dy), faint);
+      if (targetsOnAxis) {
+        _paintTargetAxis(canvas, plot, weightTop);
+      } else {
+        for (final tick in axisTicks(weightTop)) {
+          final dy = level(tick, weightTop);
+          if (!liquid) {
+            canvas.drawLine(
+              Offset(plot.left, dy),
+              Offset(plot.right, dy),
+              faint,
+            );
+          }
+          _paintLabel(
+            canvas,
+            tickFormat.format(tick),
+            weightColor,
+            Offset(plot.right + 5, dy - 7),
+          );
         }
-        _paintLabel(
-          canvas,
-          tickFormat.format(tick),
-          weightColor,
-          Offset(plot.right + 5, dy - 7),
-        );
       }
       final unit = _label('g', weightColor);
       unit.paint(canvas, Offset(plot.right + 5, 0));
@@ -407,6 +466,7 @@ class _ChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(_ChartPainter old) =>
       old.liveWindow != liveWindow ||
+      old.targetsOnAxis != targetsOnAxis ||
       old.firstDripMs != firstDripMs ||
       old.reveal != reveal ||
       old.targetWeightGrams != targetWeightGrams ||
