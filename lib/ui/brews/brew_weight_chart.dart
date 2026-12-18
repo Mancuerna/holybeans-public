@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/domain/filter_brew_progress.dart';
-import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/brews/brew_form_model.dart';
 import 'package:holybeans/ui/brews/brew_scale_session.dart';
 import 'package:holybeans/ui/brews/espresso_brew_readout.dart';
+import 'package:holybeans/ui/brews/espresso_monitor.dart';
 import 'package:holybeans/ui/brews/extraction_chart.dart';
 import 'package:holybeans/ui/brews/filter_brew_readout.dart';
 import 'package:holybeans/ui/brews/filter_water_targets.dart';
@@ -24,20 +24,23 @@ class BrewWeightChart extends StatelessWidget {
     if (scale == null) return const SizedBox.shrink();
     return ListenableBuilder(
       listenable: scale,
-      builder: (context, _) => _liveChart(scale),
+      builder: (context, _) => _liveChart(context, scale),
     );
   }
 
-  Widget _liveChart(BrewScaleSession scale) {
+  Widget _liveChart(BuildContext context, BrewScaleSession scale) {
+    // The full-screen route prepares its own plot. Keep the form mounted
+    // without preparing a second curve for every device notification.
+    final active = TickerMode.valuesOf(context).enabled;
     return ListenableBuilder(
       listenable: Listenable.merge([
-        if (scale.recording) scale.scale,
-        model.timer,
+        if (active && scale.recording) scale.scale,
+        if (active) model.timer,
         model.draft.firstDrip,
         model.draft.dose,
         model.draft.water,
         model.draft.pours,
-        if (model.isEspresso && model.pressureSession != null)
+        if (active && model.isEspresso && model.pressureSession != null)
           model.pressureSession!.sensor,
       ]),
       builder: (context, _) {
@@ -59,7 +62,7 @@ class BrewWeightChart extends StatelessWidget {
         Widget chart(List<WeightTarget> targets) => ExtractionChart(
           key: const ValueKey('scale-live-chart'),
           weightTargets: targets,
-          curve: model.devices.curve ?? _emptyWeightCurve,
+          curve: model.devices.curve ?? emptyWeightCurve,
           flowUnit: 'g/s',
           live: scale.recording,
           height: 180,
@@ -71,6 +74,16 @@ class BrewWeightChart extends StatelessWidget {
               ? model.espressoTargetGrams
               : null,
           firstDripMs: firstDrip == null ? null : firstDrip * 1000,
+          onExpand: model.isEspresso
+              ? () {
+                  FocusScope.of(context).unfocus();
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => EspressoMonitor(model: model),
+                    ),
+                  );
+                }
+              : null,
           action: model.timerAtWaterPlan
               ? null
               : FilledButton.tonalIcon(
@@ -131,9 +144,3 @@ class BrewWeightChart extends StatelessWidget {
     );
   }
 }
-
-final _emptyWeightCurve = ShotCurve(
-  timesMs: const [0],
-  flow: const [0],
-  weight: const [0],
-);

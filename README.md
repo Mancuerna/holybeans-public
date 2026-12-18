@@ -36,6 +36,8 @@ backups and device connections are optional.
   espresso dose, manually or from a connected scale.
 - **Follow the brew.** Use timers, pour plans and optional connected scales or
   pressure measurements. Explore recorded curves and extraction measurements.
+  For espresso, expand the scale chart to see time and weight in landscape.
+  Return to the form at any time without interrupting the recording.
 - **Taste and explore.** Keep personal cupping notes, record café visits and see
   how your habits change through statistics.
 - **Keep your setup together.** Manage grinders, brewers, other tools and water
