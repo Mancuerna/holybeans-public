@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.43.0](https://github.com/Mancuerna/holybeans-public/compare/v1.42.0...v1.43.0) (2026-12-18)
+
+
+### Features
+
+* **brews:** add automatic full-screen chart modes for scale extractions ([#297](https://github.com/Mancuerna/holybeans-public/issues/297)) ([4bb5eac](https://github.com/Mancuerna/holybeans-public/commit/4bb5eaca8042808e9436bcd03c4a912a39c9669d))
+* **brews:** show scale connection status in the brew sheet header ([#295](https://github.com/Mancuerna/holybeans-public/issues/295)) ([aedf3be](https://github.com/Mancuerna/holybeans-public/commit/aedf3be9b0f50cd1c9bb86160967fa870bcca923))
+* **water:** connect journal history and compare brew ratings ([#294](https://github.com/Mancuerna/holybeans-public/issues/294)) ([8a6bf1c](https://github.com/Mancuerna/holybeans-public/commit/8a6bf1c56cb2c7c117e62d6326e989c57558aa23))
+* **water:** dose concentrates and compare water profiles ([#293](https://github.com/Mancuerna/holybeans-public/issues/293)) ([07fcc30](https://github.com/Mancuerna/holybeans-public/commit/07fcc301ef5c68eed74bf5d09cbb71ecbf84caac))
+* **water:** guide calculations and prepare saved water recipes ([#291](https://github.com/Mancuerna/holybeans-public/issues/291)) ([bf33797](https://github.com/Mancuerna/holybeans-public/commit/bf3379782317c70ccd1100221c20d7074f1f1299))
+
+
+### Bug Fixes
+
+* **brews:** give maximized extraction charts more height and move pour targets to the axis ([#296](https://github.com/Mancuerna/holybeans-public/issues/296)) ([41bf613](https://github.com/Mancuerna/holybeans-public/commit/41bf613fbc0ebdbed8cb48ffefd0b0c0b4c17318))
+
 ## [1.42.0](https://github.com/Mancuerna/holybeans-public/compare/v1.41.0...v1.42.0) (2026-12-18)
 
 
