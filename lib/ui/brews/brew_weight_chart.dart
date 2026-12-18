@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:holybeans/data/preferences/brew_monitor_settings.dart';
 import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/domain/filter_brew_progress.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
@@ -13,10 +16,100 @@ import 'package:holybeans/ui/brews/weight_targets.dart';
 import 'package:holybeans/ui/core/form_widgets.dart';
 
 /// Recording controls, live curve and progress for the brew being prepared.
-class BrewWeightChart extends StatelessWidget {
+class BrewWeightChart extends StatefulWidget {
   const BrewWeightChart({super.key, required this.model});
 
   final BrewFormModel model;
+
+  @override
+  State<BrewWeightChart> createState() => _BrewWeightChartState();
+}
+
+class _BrewWeightChartState extends State<BrewWeightChart> {
+  BrewFormModel get model => widget.model;
+  BrewMonitorMode get _mode => model.services.brewMonitor.mode;
+  Route<void>? _monitor;
+  bool? _landscape;
+  late bool _running;
+
+  @override
+  void initState() {
+    super.initState();
+    _running = model.timer.running;
+    model.timer.addListener(_timerChanged);
+  }
+
+  @override
+  void didUpdateWidget(BrewWeightChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.model == model) return;
+    oldWidget.model.timer.removeListener(_timerChanged);
+    _running = model.timer.running;
+    model.timer.addListener(_timerChanged);
+  }
+
+  @override
+  void dispose() {
+    model.timer.removeListener(_timerChanged);
+    super.dispose();
+  }
+
+  // React only to transitions. A manual minimize must survive timer ticks,
+  // scale readings and rebuilds until the next rotation or start.
+  void _timerChanged() {
+    if (_running == model.timer.running) return;
+    _running = model.timer.running;
+    if (_running && _mode != BrewMonitorMode.manual) {
+      _scheduleMonitor(starting: true);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final size = MediaQuery.sizeOf(context);
+    final landscape = size.width > size.height;
+    final previous = _landscape;
+    _landscape = landscape;
+    if (_mode == BrewMonitorMode.rotate &&
+        previous != null &&
+        previous != landscape) {
+      _scheduleMonitor(starting: false);
+    }
+  }
+
+  void _scheduleMonitor({required bool starting}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_mode == BrewMonitorMode.rotate && _landscape != true) {
+        // Never pop the form or a dialog above the monitor.
+        if (!starting && _monitor?.isCurrent == true) {
+          Navigator.of(context).pop();
+        }
+        return;
+      }
+      final session = model.scaleSession;
+      if (session == null || session.assistantOpen) return;
+      if (!session.recording && (starting || session.curve == null)) return;
+      unawaited(_expand(automatic: true));
+    });
+  }
+
+  Future<void> _expand({bool automatic = false}) async {
+    if (_monitor != null || ModalRoute.of(context)?.isCurrent != true) return;
+    FocusScope.of(context).unfocus();
+    final brew = model;
+    final route = automatic
+        ? PageRouteBuilder<void>(
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: Duration.zero,
+            pageBuilder: (_, _, _) => BrewMonitor(model: brew),
+          )
+        : MaterialPageRoute<void>(builder: (_) => BrewMonitor(model: brew));
+    _monitor = route;
+    await Navigator.of(context).push(route);
+    _monitor = null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,12 +158,7 @@ class BrewWeightChart extends StatelessWidget {
               ? model.espressoTargetGrams
               : null,
           firstDripMs: firstDrip == null ? null : firstDrip * 1000,
-          onExpand: () {
-            FocusScope.of(context).unfocus();
-            Navigator.of(context).push<void>(
-              MaterialPageRoute(builder: (_) => BrewMonitor(model: model)),
-            );
-          },
+          onExpand: _expand,
           action: model.timerAtWaterPlan
               ? null
               : FilledButton.tonalIcon(

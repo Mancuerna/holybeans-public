@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/data/preferences/brew_monitor_settings.dart';
 import 'package:holybeans/data/preferences/language_setting.dart';
 import 'package:holybeans/data/preferences/release_notes_settings.dart';
 import 'package:holybeans/data/preferences/scale_settings.dart';
@@ -95,6 +96,8 @@ class StartupServices {
     PhotoStore photos,
   ) async =>
       android ? DriveSyncModel.open(JournalBackup(database), photos) : null;
+
+  Future<BrewMonitorSettings> brewMonitor() => BrewMonitorSettings.open();
 
   Future<YearReviewSettings> yearReviews() => YearReviewSettings.open();
 

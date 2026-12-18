@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/data/preferences/brew_monitor_settings.dart';
 import 'package:holybeans/data/preferences/brew_parameter_settings.dart';
 import 'package:holybeans/data/preferences/rate_reminder_settings.dart';
 import 'package:holybeans/data/preferences/release_notes_settings.dart';
@@ -40,8 +41,10 @@ class AppServices {
     this.backupServices,
     this.driveSync,
     this.releaseNotes,
+    BrewMonitorSettings? brewMonitor,
     YearReviewSettings? yearReviews,
-  }) : yearReviews = yearReviews ?? YearReviewSettings(),
+  }) : brewMonitor = brewMonitor ?? BrewMonitorSettings(),
+       yearReviews = yearReviews ?? YearReviewSettings(),
        repository = repository ?? JournalRepository(database),
        parameterSettings = parameterSettings ?? BrewParameterSettings(database),
        templateSettings = templateSettings ?? ShareTemplateSettings(database),
@@ -105,6 +108,7 @@ class AppServices {
   final BackupServices? backupServices;
   final DriveSyncModel? driveSync;
   final ReleaseNotesSettings? releaseNotes;
+  final BrewMonitorSettings brewMonitor;
   final YearReviewSettings yearReviews;
 }
 

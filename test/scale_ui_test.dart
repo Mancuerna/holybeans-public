@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:holybeans/data/preferences/brew_monitor_settings.dart';
 import 'package:holybeans/data/preferences/brew_parameter_settings.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/services/scale.dart';
@@ -118,6 +119,12 @@ void main() {
     final scale = FakeScale(name: 'BOOKOO_SC_U', connected: true)..emit(18.2);
     addTearDown(scale.dispose);
 
+    final services = AppServices.forJournal(
+      repository,
+      parameterSettings: BrewParameterSettings(database),
+      scale: scale,
+    );
+    await services.brewMonitor.save(BrewMonitorMode.rotate);
     await tester.pumpWidget(
       app(
         Scaffold(
@@ -127,12 +134,7 @@ void main() {
                 context: context,
                 isScrollControlled: true,
                 builder: (_) => BrewForm(
-                  services: AppServices.forJournal(
-                    repository,
-                    parameterSettings: BrewParameterSettings(database),
-                    scale: scale,
-                  ),
-
+                  services: services,
                   coffees: coffees,
                   initialMethodId: methodId,
                 ),
@@ -234,6 +236,19 @@ void main() {
     );
     final view = tester.getRect(scrollable);
     expect((chart.center.dy - view.center.dy).abs(), lessThan(view.height / 4));
+    // The full sheet switches to its compact layout behind the monitor.
+    // Coming back must leave the user at the same place in the form.
+    final position = tester.state<ScrollableState>(scrollable).position.pixels;
+    tester.view.physicalSize = const Size(900, 400);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('monitor-chart')), findsOneWidget);
+    tester.view.physicalSize = const Size(400, 900);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('monitor-chart')), findsNothing);
+    expect(
+      tester.state<ScrollableState>(scrollable).position.pixels,
+      closeTo(position, 1),
+    );
     // Opening, manual reset, and a fresh start all reach the scale.
     expect(scale.commands, [
       ScaleCommand.resetTimer,

@@ -55,6 +55,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('settings-scale')));
       await tester.pumpAndSettle();
       expect(find.byType(ScaleSection), findsOneWidget);
+      expect(find.text('Full-screen chart'), findsOneWidget);
+      expect(find.text('Manual'), findsOneWidget);
       expect(scale.commands, isEmpty);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
