@@ -178,6 +178,12 @@ Validation and compilation use that tag's commit; the Play publisher accepts
 only a successful bundle run for the same commit. Manual builds on branches
 are skipped. No retry creates a new tag or sends anything to Play.
 
+## Update the Google Play listing
+
+Use the separate manual [store listing workflow](../play/README.md) to review,
+validate or submit the bilingual text, screenshots and feature graphics.
+It operates independently of bundle publication.
+
 ## Send a selected release to Play
 
 Run `Publish selected release to Play` **from `main`**. Enter its tag and the

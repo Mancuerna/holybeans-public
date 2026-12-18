@@ -1,0 +1,26 @@
+Which grind setting brought out that cherry note in your espresso? Open HolyBeans, find the coffee and tap Repeat. Start with the same recipe, change one thing and compare the two cups.
+
+HolyBeans is a speciality coffee journal for espresso and filter coffee. It works offline without an account. Your journal stays on your device.
+
+From bag to cup
+
+• Record the roaster, origin, variety, process and roast date of each coffee. You can also import details from a roaster’s product link and check them before saving.
+• See how many grams are left in each bag and which portions are in the freezer. Use the freshness calendar to help decide which coffee to open first.
+• Log your dose, grind setting, temperature, brew time and yield. Add photos, rate the cup and describe what you tasted.
+
+Fine-tune your next brew
+
+• For espresso, create pressure and flow profiles and follow both curves on the same chart.
+• For filter coffee, plan your pours. The brewing assistant shows you when to add water and how much to pour at each step.
+• Use the timer or connect a compatible Bluetooth scale to record weight and flow. Turn your phone sideways for a full-screen chart as you brew.
+• Compare brews, save favourites and share the recipe that worked for you.
+
+Get to know your tastes
+
+Keep cupping notes and record café visits. See which coffees you rate highest, how many grams you grind each week and what each cup costs. Keep track of your brewers, grinders, accessories and water recipes too.
+
+Take your journal with you
+
+Import your history from BeanConqueror or Beanstats. Export a backup with your photos or choose to save it to your own Google Drive.
+
+HolyBeans is open source and available in English and Spanish, with light and dark themes. Support for scales, pressure sensors and other devices varies by model and firmware.
