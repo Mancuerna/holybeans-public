@@ -52,6 +52,7 @@ class EquipmentPage extends StatefulWidget {
     required this.onSectionChanged,
     required this.showArchived,
     this.onShowMethodBrews,
+    this.onShowWaterBrews,
     this.onBrewWithMethod,
     this.onBrewWithPreset,
     this.addAction,
@@ -64,6 +65,7 @@ class EquipmentPage extends StatefulWidget {
 
   /// Opens the brew list filtered to a method name.
   final ValueChanged<BrewMethod>? onShowMethodBrews;
+  final ValueChanged<WaterProfile>? onShowWaterBrews;
 
   /// Starts a new brew with a method preselected.
   final ValueChanged<BrewMethod>? onBrewWithMethod;
@@ -241,6 +243,7 @@ class _EquipmentPageState extends State<EquipmentPage> {
               showArchived: showArchived,
             ),
             EquipmentSection.water => WaterProfilesList(
+              onShowBrews: widget.onShowWaterBrews,
               repository: widget.repository,
               showArchived: showArchived,
             ),

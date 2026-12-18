@@ -15,6 +15,7 @@ class HistoryFilters extends ChangeNotifier {
   /// filters, so it neither counts as one nor is cleared with them.
   bool showArchived = false;
   String? coffeeId;
+  ({String id, String name})? water;
   String? methodId;
   String? methodName;
   String? grinderName;
@@ -31,6 +32,7 @@ class HistoryFilters extends ChangeNotifier {
   int get activeCount =>
       [
         coffeeId != null,
+        water != null,
         methodName != null,
         grinderName != null,
         dateRange != null,
@@ -46,6 +48,7 @@ class HistoryFilters extends ChangeNotifier {
 
   void clearAll() {
     coffeeId = null;
+    water = null;
     methodId = null;
     methodName = null;
     grinderName = null;
@@ -63,6 +66,7 @@ Future<void> showHistoryFilters(
   required List<Coffee> coffees,
   required List<String> methods,
   List<String> grinders = const [],
+  Map<String, String> waters = const {},
   List<MethodTool> tools = const [],
 }) async {
   final s = AppLocalizations.of(context);
@@ -135,7 +139,12 @@ Future<void> showHistoryFilters(
                 final name = await showJournalSheet<String>(
                   context,
                   (_) => _EquipmentChoices(
-                    names: methods,
+                    choices: {for (final name in methods) name: name},
+                    title: s.selectMethod,
+                    hint: s.searchMethodHint,
+                    any: s.anyMethod,
+                    noMatches: s.methodNoMatch,
+                    searchKey: 'history-method-search',
                     selected: filters.methodName,
                   ),
                 );
@@ -158,9 +167,13 @@ Future<void> showHistoryFilters(
                 final name = await showJournalSheet<String>(
                   context,
                   (_) => _EquipmentChoices(
-                    names: grinders,
+                    choices: {for (final name in grinders) name: name},
+                    title: s.selectGrinder,
+                    hint: s.searchGrinderHint,
+                    any: s.anyGrinder,
+                    noMatches: s.grinderNoMatch,
+                    searchKey: 'history-grinder-search',
                     selected: filters.grinderName,
-                    grinder: true,
                   ),
                 );
                 if (name != null && context.mounted) {
@@ -171,6 +184,37 @@ Future<void> showHistoryFilters(
               },
             ),
             const Divider(height: 1, indent: 50),
+            if (waters.isNotEmpty || filters.water != null) ...[
+              _FilterRow(
+                key: const ValueKey('history-water-filter'),
+                label: s.waterProfile,
+                icon: Icons.water_drop_outlined,
+                value: waters[filters.water?.id] ?? filters.water?.name,
+                empty: s.historyAnyWater,
+                onTap: () async {
+                  final id = await showJournalSheet<String>(
+                    context,
+                    (_) => _EquipmentChoices(
+                      choices: waters,
+                      selected: filters.water?.id,
+                      title: s.waterProfile,
+                      hint: s.waterSearch,
+                      any: s.historyAnyWater,
+                      noMatches: s.waterNoMatches,
+                      searchKey: 'history-water-search',
+                    ),
+                  );
+                  if (id != null && context.mounted) {
+                    filters.update(
+                      () => filters.water = id.isEmpty
+                          ? null
+                          : (id: id, name: waters[id]!),
+                    );
+                  }
+                },
+              ),
+              const Divider(height: 1, indent: 50),
+            ],
             _FilterRow(
               key: const ValueKey('history-tool-filter'),
               label: s.methodTools,
@@ -316,12 +360,20 @@ class _FilterRow extends StatelessWidget {
 
 class _EquipmentChoices extends StatefulWidget {
   const _EquipmentChoices({
-    required this.names,
+    required this.choices,
     required this.selected,
-    this.grinder = false,
+    required this.title,
+    required this.hint,
+    required this.any,
+    required this.noMatches,
+    required this.searchKey,
   });
-  final List<String> names;
-  final bool grinder;
+  final Map<String, String> choices;
+  final String title;
+  final String hint;
+  final String any;
+  final String noMatches;
+  final String searchKey;
   final String? selected;
   @override
   State<_EquipmentChoices> createState() => _EquipmentChoicesState();
@@ -331,32 +383,29 @@ class _EquipmentChoicesState extends State<_EquipmentChoices> {
   String query = '';
   @override
   Widget build(BuildContext context) {
-    final s = AppLocalizations.of(context);
     final needle = foldSuggestion(query);
-    final matches = widget.names
-        .where((m) => foldSuggestion(m).contains(needle))
+    final matches = widget.choices.entries
+        .where((m) => foldSuggestion(m.value).contains(needle))
         .toList();
     return JournalSheet(
-      title: widget.grinder ? s.selectGrinder : s.selectMethod,
+      title: widget.title,
       search: SheetSearch(
-        fieldKey: widget.grinder
-            ? const ValueKey('history-grinder-search')
-            : const ValueKey('history-method-search'),
-        hint: widget.grinder ? s.searchGrinderHint : s.searchMethodHint,
+        fieldKey: ValueKey(widget.searchKey),
+        hint: widget.hint,
         onChanged: (value) => setState(() => query = value),
       ),
       list: SliverList.builder(
         itemCount: matches.length,
         itemBuilder: (context, i) => SheetChoice(
-          label: matches[i],
-          selected: widget.selected == matches[i],
-          onTap: () => Navigator.pop(context, matches[i]),
+          label: matches[i].value,
+          selected: widget.selected == matches[i].key,
+          onTap: () => Navigator.pop(context, matches[i].key),
         ),
       ),
       children: [
         if (needle.isEmpty)
           SheetChoice(
-            label: widget.grinder ? s.anyGrinder : s.anyMethod,
+            label: widget.any,
             icon: Icons.all_inclusive_rounded,
             selected: widget.selected == null,
             onTap: () => Navigator.pop(context, ''),
@@ -364,7 +413,7 @@ class _EquipmentChoicesState extends State<_EquipmentChoices> {
         if (matches.isEmpty)
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Text(widget.grinder ? s.grinderNoMatch : s.methodNoMatch),
+            child: Text(widget.noMatches),
           ),
       ],
     );

@@ -24,6 +24,7 @@ class HistoryViewModel extends ChangeNotifier {
   List<Coffee> coffeeOptions = const [];
   List<String> grinders = const [];
   List<String> methods = const [];
+  Map<String, String> waters = const {};
   List<MethodTool> toolOptions = const [];
   List<MethodTool>? _tools;
   List<BrewToolSelection>? _toolSelections;
@@ -84,6 +85,10 @@ class HistoryViewModel extends ChangeNotifier {
         ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     }
     if (!sameBrews) {
+      waters = {
+        for (final brew in data.brews)
+          ?brew.waterProfileId: ?brew.waterProfileName,
+      };
       grinders = {
         for (final brew in data.brews)
           if (brew.grinderName case final name? when name.trim().isNotEmpty)

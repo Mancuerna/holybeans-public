@@ -104,16 +104,21 @@ class PagedHistoryViewModel extends HistoryViewModel {
     _enqueue(0);
   }
 
-  // Text, sort and accessory filters only change the page. The two DISTINCT
+  // Text, sort and accessory filters only change the page. The equipment
   // queries depend on the journal revision, including linked equipment names.
   Future<void> _loadOptions(int revision) async {
     if (_optionsRevision == revision) return;
     _optionsRevision = revision;
     try {
-      final names = await (pages.methods(), pages.grinders()).wait;
+      final names = await (
+        pages.methods(),
+        pages.grinders(),
+        pages.waters(),
+      ).wait;
       if (_closed || _optionsRevision != revision) return;
       methods = names.$1;
       grinders = names.$2;
+      waters = names.$3;
       notifyListeners();
     } catch (failure, stack) {
       if (_optionsRevision == revision) _optionsRevision = null;

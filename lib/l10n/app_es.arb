@@ -932,6 +932,13 @@
   "statsRangeThisYear": "Este año",
   "statsCountBy": "Contar por",
   "statsBagsHint": "Solo se cuentan las bolsas vinculadas a preparaciones de este periodo.",
+  "statsWaterCount": "{count, plural, one {1 agua} other {{count} aguas}}",
+  "@statsWaterCount": {
+    "description": "Perfiles de agua utilizados durante el periodo.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
   "statsCoffees": "{count, plural, one {1 café} other {{count} cafés}}",
   "statsChangeVsLastYear": "{change} frente al mismo periodo del año pasado",
   "@statsCoffees": {
@@ -4234,5 +4241,18 @@
   "waterSensoryClarity": "Claridad",
   "waterChartPick": "Elegir referencias",
   "waterChartAll": "Todas las referencias",
-  "waterStockConversion": "Equivalente en concentrados"
+  "waterStockConversion": "Equivalente en concentrados",
+  "waterJournal": "En tu diario",
+  "historyAnyWater": "Cualquier agua",
+  "statsWaterResults": "Resultados por agua",
+  "statsWaterCoffee": "Mismo café",
+  "statsWaterMethod": "Por método",
+  "statsWaterOverall": "General",
+  "statsWaterPairedHint": "Mismo café y método, con al menos dos perfiles de agua.",
+  "statsWaterMethodHint": "Métodos con al menos dos aguas. Los cafés pueden variar e influir en la media.",
+  "statsWaterAllHint": "Todos los cafés y métodos juntos. Solo se cuentan las preparaciones con un perfil de agua vinculado.",
+  "statsWaterFew": "Prueba otra agua con el mismo café y método para poder compararlas aquí.",
+  "statsWaterFewMethods": "Ningún método tiene dos aguas distintas en este periodo.",
+  "statsWaterCaution": "La media solo incluye preparaciones valoradas. Una sola nota es orientativa. Otros cambios en la receta pueden influir.",
+  "statsWaterSearch": "Buscar café, tostador o método"
 }

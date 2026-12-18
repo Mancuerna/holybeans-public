@@ -21,6 +21,7 @@ const HistoryQuery empty = (
   endMs: null,
   grinderName: null,
   toolIds: <String>[],
+  waterProfileId: null,
   minimumRating: null,
 );
 HistoryQuery query(String text) => (
@@ -34,6 +35,7 @@ HistoryQuery query(String text) => (
   endMs: null,
   grinderName: null,
   toolIds: const <String>[],
+  waterProfileId: null,
   minimumRating: null,
 );
 
@@ -115,6 +117,7 @@ void main() {
       endMs: 101,
       grinderName: null,
       toolIds: const <String>[],
+      waterProfileId: null,
       minimumRating: 4.0,
     );
     expect(
@@ -140,6 +143,7 @@ void main() {
       endMs: null,
       grinderName: null,
       toolIds: <String>[],
+      waterProfileId: null,
       minimumRating: null,
     );
     expect(

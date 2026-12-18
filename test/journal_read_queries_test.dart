@@ -19,6 +19,7 @@ const HistoryQuery query = (
   endMs: null,
   grinderName: null,
   toolIds: <String>[],
+  waterProfileId: null,
   minimumRating: null,
 );
 
@@ -134,6 +135,7 @@ void main() {
         endMs: null,
         grinderName: null,
         toolIds: <String>[],
+        waterProfileId: null,
         minimumRating: null,
       ), await repo.allCoffees());
       expect(page.rows.single.id, 'brew-159');
@@ -154,6 +156,7 @@ void main() {
         endMs: null as int?,
         grinderName: null,
         toolIds: <String>[],
+        waterProfileId: null,
         minimumRating: null as double?,
       );
       final ids = <String>[];
@@ -191,6 +194,7 @@ void main() {
         endMs: null,
         grinderName: null,
         toolIds: <String>[],
+        waterProfileId: null,
         minimumRating: null,
       );
       final page = await HistoryPages(repo.reads)

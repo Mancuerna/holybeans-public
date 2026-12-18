@@ -732,6 +732,7 @@
   "statsRangeThisYear": "This year",
   "statsCountBy": "Count by",
   "statsBagsHint": "Only bags linked to brews in this period are counted.",
+  "statsWaterCount": "{count, plural, one {1 water} other {{count} waters}}",
   "statsCoffees": "{count, plural, one {1 coffee} other {{count} coffees}}",
   "statsChangeVsLastYear": "{change} vs the same period last year",
   "statsRangeAll": "All time",
@@ -3398,5 +3399,18 @@
   "waterSensoryClarity": "Clarity",
   "waterChartPick": "Choose references",
   "waterChartAll": "All references",
-  "waterStockConversion": "Concentrate equivalents"
+  "waterStockConversion": "Concentrate equivalents",
+  "waterJournal": "In your journal",
+  "historyAnyWater": "Any water",
+  "statsWaterResults": "Results by water",
+  "statsWaterCoffee": "Same coffee",
+  "statsWaterMethod": "By method",
+  "statsWaterOverall": "Overall",
+  "statsWaterPairedHint": "Same coffee and method, with at least two water profiles.",
+  "statsWaterMethodHint": "Methods used with at least two waters. Different coffees may affect the averages.",
+  "statsWaterAllHint": "All coffees and methods combined. Only brews linked to a water profile are counted.",
+  "statsWaterFew": "Try a second water with the same coffee and method to compare them here.",
+  "statsWaterFewMethods": "No method has two different waters in this period.",
+  "statsWaterCaution": "Averages use rated brews only. A single rating is a starting point. Other recipe changes can affect the result.",
+  "statsWaterSearch": "Search coffee, roaster or method"
 }

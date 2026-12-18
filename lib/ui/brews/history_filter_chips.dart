@@ -13,11 +13,13 @@ class HistoryFilterChips extends StatelessWidget {
     required this.filters,
     required this.coffees,
     this.tools = const [],
+    this.waters = const {},
   });
 
   final HistoryFilters filters;
   final List<Coffee> coffees;
   final List<MethodTool> tools;
+  final Map<String, String> waters;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +46,14 @@ class HistoryFilterChips extends StatelessWidget {
                   label: coffee?.name ?? s.historyFilters,
                   clearLabel: s.historyClearFilter,
                   onDeleted: () => clear(() => filters.coffeeId = null),
+                ),
+              if (filters.water case final water?)
+                _ActiveFilter(
+                  maxLabelWidth: (constraints.maxWidth - 88).clamp(48, 220),
+                  id: 'water',
+                  label: waters[water.id] ?? water.name,
+                  clearLabel: s.historyClearFilter,
+                  onDeleted: () => clear(() => filters.water = null),
                 ),
               if (filters.methodName case final method?)
                 _ActiveFilter(
