@@ -161,6 +161,7 @@
   "settingsApp": "App",
   "settingsIntegrations": "Integrations",
   "settingsFieldsHint": "Fields, reminders and templates",
+  "settingsFieldsChartHint": "Fields, chart, reminders and templates",
   "settingsAdvancedHint": "Maintenance and integrations",
   "settingsTransfersHint": "BeanConqueror, Beanstats and CSV",
   "showFieldsHint": "Choose the fields shown on the form, in details and in history.",

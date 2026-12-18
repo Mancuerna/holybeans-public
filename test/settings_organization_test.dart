@@ -15,7 +15,7 @@ import 'helpers/ui_test_support.dart';
 
 void main() {
   testWidgets(
-    'settings group sharing and open devices separately without connecting',
+    'brewing groups chart and sharing settings separately from devices',
     (tester) async {
       final db = memoryDatabase();
       addTearDown(db.close);
@@ -41,6 +41,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Brewing and journal'), findsOneWidget);
+      expect(
+        find.text('Fields, chart, reminders and templates'),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('settings-scale')), findsNothing);
       expect(find.text('No paired devices'), findsOneWidget);
       scale
@@ -55,8 +59,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('settings-scale')));
       await tester.pumpAndSettle();
       expect(find.byType(ScaleSection), findsOneWidget);
-      expect(find.text('Full-screen chart'), findsOneWidget);
-      expect(find.text('Manual'), findsOneWidget);
+      expect(find.text('Full-screen chart'), findsNothing);
       expect(scale.commands, isEmpty);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
@@ -64,6 +67,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('settings-preparation')));
       await tester.pumpAndSettle();
+      expect(find.text('Full-screen chart'), findsOneWidget);
+      expect(find.text('Manual'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('share-templates')));
       await tester.pumpAndSettle();
       expect(find.byType(ShareTemplatesPage), findsOneWidget);

@@ -161,6 +161,7 @@
   "settingsApp": "Aplicación",
   "settingsIntegrations": "Integraciones",
   "settingsFieldsHint": "Campos, avisos y plantillas",
+  "settingsFieldsChartHint": "Campos, gráfica, avisos y plantillas",
   "settingsAdvancedHint": "Mantenimiento e integraciones",
   "settingsTransfersHint": "BeanConqueror, Beanstats y CSV",
   "showFieldsHint": "Elige los campos que ves en el formulario, la ficha y el historial.",
