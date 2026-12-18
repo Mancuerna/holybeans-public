@@ -52,9 +52,13 @@ class SheetFrame extends StatefulWidget {
     this.showScrollCue = false,
     this.writesJournal = true,
     this.header,
+    this.titleAction,
   });
 
   final String title;
+
+  /// Optional control kept beside the title while the fields scroll.
+  final Widget? titleAction;
 
   /// Shown under the title and outside the scrolling fields, e.g. the
   /// recipe figures of a brew while it is written.
@@ -124,22 +128,38 @@ class _SheetFrameState extends State<SheetFrame> {
               // Leave room for editing when a split window or keyboard
               // makes the fixed header and actions too tall.
               final compact = constraints.maxHeight < 360;
-              final heading = Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
+              // Keep a single title row with the action above the keyboard
+              // when there is still room for a field below it.
+              final pinTitle =
+                  !compact ||
+                  (widget.titleAction != null && constraints.maxHeight >= 144);
+              final title = Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  8,
+                  widget.titleAction == null ? 20 : 12,
+                  12,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
                       child: Text(
                         widget.title,
+                        maxLines: compact && pinTitle ? 1 : null,
+                        overflow: compact && pinTitle
+                            ? TextOverflow.ellipsis
+                            : null,
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
-                  ),
-                  ?widget.header,
-                ],
+                    ?widget.titleAction,
+                  ],
+                ),
+              );
+              final heading = Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [if (!pinTitle) title, ?widget.header],
               );
               final actions = Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
@@ -163,6 +183,7 @@ class _SheetFrameState extends State<SheetFrame> {
               );
               return Column(
                 children: [
+                  if (pinTitle) title,
                   if (!compact) heading,
                   Expanded(
                     key: const ValueKey('form-fields'),

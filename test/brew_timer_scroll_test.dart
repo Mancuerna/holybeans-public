@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/preferences/brew_parameter_settings.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
+import 'package:holybeans/data/services/scale.dart';
 import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/domain/brew_pours.dart';
 import 'package:holybeans/domain/shot_curve.dart';
@@ -22,6 +23,7 @@ Future<_Brew> _openBrew(
   bool adjust = false,
   bool espresso = false,
   bool hiddenWeight = false,
+  bool paired = true,
 }) async {
   tester.view.physicalSize = const Size(400, 800);
   tester.view.devicePixelRatio = 1;
@@ -40,7 +42,7 @@ Future<_Brew> _openBrew(
       : null;
   if (hiddenWeight) await settings.saveHidden({BrewParameter.beverage});
   final coffees = await repository.allCoffees();
-  final scale = FakeScale(name: 'BOOKOO', connected: true);
+  final scale = FakeScale(name: paired ? 'BOOKOO' : null, connected: paired);
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
@@ -121,6 +123,84 @@ Future<void> _start(
 }
 
 void main() {
+  final indicator = find.byKey(const ValueKey('brew-scale-indicator'));
+
+  testWidgets('no scale indicator without a paired scale', (tester) async {
+    await _openBrew(tester, paired: false);
+    expect(indicator, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('scale indicator stays beside the title while scrolling', (
+    tester,
+  ) async {
+    final brew = await _openBrew(tester);
+    addTearDown(tester.view.resetViewInsets);
+    for (final keyboard in [0.0, 500.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      await tester.pumpAndSettle();
+      final position = tester.state<ScrollableState>(brew.scrollable).position;
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
+      final icon = tester.getCenter(indicator);
+      final title = tester.getRect(find.text('New brew'));
+      expect(icon.dx, greaterThan(title.right));
+      expect(icon.dy, closeTo(title.center.dy, 1));
+      expect(position.maxScrollExtent, greaterThan(0));
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(indicator), icon);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('header follows connection changes and retries a lost scale', (
+    tester,
+  ) async {
+    final brew = await _openBrew(tester);
+    void expectStatus(IconData mark, {required bool actionable}) {
+      expect(
+        find.descendant(of: indicator, matching: find.byIcon(mark)),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<IconButton>(indicator).onPressed != null,
+        actionable,
+      );
+    }
+
+    expectStatus(Icons.check_rounded, actionable: false);
+    await brew.scale.disconnect();
+    await tester.pumpAndSettle();
+    expectStatus(Icons.close_rounded, actionable: true);
+    await tester.tap(indicator);
+    await tester.pumpAndSettle();
+    expect(brew.scale.connected, isTrue);
+    expectStatus(Icons.check_rounded, actionable: false);
+    brew.scale.lose();
+    await tester.pump();
+    expectStatus(Icons.close_rounded, actionable: true);
+    for (final status in [
+      DeviceStatus.searching,
+      DeviceStatus.connecting,
+      DeviceStatus.failed,
+    ]) {
+      brew.scale
+        ..status = status
+        ..notifyListeners();
+      await tester.pump();
+      final failed = status == DeviceStatus.failed;
+      expectStatus(
+        failed ? Icons.close_rounded : Icons.access_time_rounded,
+        actionable: failed,
+      );
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
   for (final espresso in [false, true]) {
     for (final adjust in [false, true]) {
       testWidgets('scale start reveals chart once and dismisses keyboard '

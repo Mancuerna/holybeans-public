@@ -21,6 +21,7 @@ import 'package:holybeans/ui/brews/brew_form_model.dart';
 import 'package:holybeans/ui/brews/brew_form_sections.dart';
 import 'package:holybeans/ui/brews/brew_frozen_picker.dart';
 import 'package:holybeans/ui/brews/brew_recipe_header.dart';
+import 'package:holybeans/ui/brews/brew_scale_indicator.dart';
 import 'package:holybeans/ui/brews/gaggimate_shot_widgets.dart';
 import 'package:holybeans/ui/brews/meticulous_free_pour_widgets.dart';
 import 'package:holybeans/ui/brews/meticulous_shot_widgets.dart';
@@ -381,6 +382,7 @@ class _BrewFormState extends State<BrewForm> {
     builder: (context, _) {
       final s = AppLocalizations.of(context);
       final draft = model.draft;
+      final scale = model.scaleSession?.scale;
       final recipeInputs = Listenable.merge([draft.dose, draft.water]);
       Widget result() => ListenableBuilder(
         listenable: Listenable.merge([
@@ -429,6 +431,9 @@ class _BrewFormState extends State<BrewForm> {
               : widget.repeat
               ? s.repeatBrew
               : s.formPreviewTitle,
+          titleAction: scale?.name == null
+              ? null
+              : BrewScaleIndicator(scale: scale!),
           header: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
