@@ -117,7 +117,28 @@ class BrewMonitor extends StatelessWidget {
         : session.hasRecentFlowReading
         ? curve?.flow.lastOrNull
         : null;
-    return Column(
+
+    final title = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Row(
+        children: [
+          Text(data.title, style: theme.textTheme.titleMedium),
+          const SizedBox(width: 14),
+          Icon(
+            session.recording
+                ? Icons.fiber_manual_record
+                : Icons.scale_outlined,
+            size: session.recording ? 12 : 18,
+            color: theme.colorScheme.primary,
+          ),
+          const SizedBox(width: 6),
+          Text(status()),
+        ],
+      ),
+    );
+
+    Widget panel(Widget controls, Widget plot) => Column(
       children: [
         Row(
           children: [
@@ -128,22 +149,18 @@ class BrewMonitor extends StatelessWidget {
               onPressed: () => Navigator.pop(context),
             ),
             Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Row(
+              child: LayoutBuilder(
+                builder: (context, bounds) => Row(
                   children: [
-                    Text(data.title, style: theme.textTheme.titleMedium),
-                    const SizedBox(width: 14),
-                    Icon(
-                      session.recording
-                          ? Icons.fiber_manual_record
-                          : Icons.scale_outlined,
-                      size: session.recording ? 12 : 18,
-                      color: theme.colorScheme.primary,
+                    Expanded(child: title),
+                    const SizedBox(width: 8),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: bounds.maxWidth * .55,
+                      ),
+                      child: controls,
                     ),
-                    const SizedBox(width: 6),
-                    Text(status()),
+                    const SizedBox(width: 8),
                   ],
                 ),
               ),
@@ -193,26 +210,7 @@ class BrewMonitor extends StatelessWidget {
                   indicator: data.stage,
                 ),
               ),
-              Expanded(
-                flex: 54,
-                child: LayoutBuilder(
-                  builder: (context, bounds) => ExtractionChart(
-                    key: const ValueKey('monitor-chart'),
-                    curve: curve ?? emptyWeightCurve,
-                    height: bounds.maxHeight - 48,
-                    live: session.recording,
-                    flowUnit: 'g/s',
-                    monitorWindow: espresso
-                        ? MonitorWindow.espresso
-                        : MonitorWindow.filter,
-                    replayable: false,
-                    showReadout: false,
-                    firstDripMs: data.firstDripMs,
-                    targetWeightGrams: data.target,
-                    weightTargets: data.targets,
-                  ),
-                ),
-              ),
+              Expanded(flex: 54, child: plot),
               Expanded(
                 flex: 23,
                 child: _Reading(
@@ -227,7 +225,7 @@ class BrewMonitor extends StatelessWidget {
         ),
         const Divider(height: 1),
         SizedBox(
-          height: 66,
+          height: 56,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
@@ -261,6 +259,20 @@ class BrewMonitor extends StatelessWidget {
           ),
         ),
       ],
+    );
+
+    return ExtractionChart(
+      key: const ValueKey('monitor-chart'),
+      curve: curve ?? emptyWeightCurve,
+      live: session.recording,
+      flowUnit: 'g/s',
+      monitorWindow: espresso ? MonitorWindow.espresso : MonitorWindow.filter,
+      monitorLayout: panel,
+      replayable: false,
+      showReadout: false,
+      firstDripMs: data.firstDripMs,
+      targetWeightGrams: data.target,
+      weightTargets: data.targets,
     );
   }
 

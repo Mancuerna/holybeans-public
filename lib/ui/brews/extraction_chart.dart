@@ -75,6 +75,7 @@ class ExtractionChart extends StatefulWidget {
     this.action,
     this.onExpand,
     this.monitorWindow,
+    this.monitorLayout,
     this.replayable = true,
     this.revealOnOpen = false,
     this.showReadout = true,
@@ -105,6 +106,10 @@ class ExtractionChart extends StatefulWidget {
   /// Inspecting a finished shot temporarily replaces the legend with values.
   final MonitorWindow? monitorWindow;
   bool get monitor => monitorWindow != null;
+
+  /// Lets the monitor put the legend or sample in its header while the plot
+  /// fills the space between the readings. Both share this chart's state.
+  final Widget Function(Widget controls, Widget plot)? monitorLayout;
 
   /// Whether the readout offers replaying the shot; the brew form, which
   /// has its own timer button there, leaves it out to avoid two players.
@@ -336,12 +341,25 @@ class _ExtractionChartState extends State<ExtractionChart>
 
   @override
   Widget build(BuildContext context) {
+    final layout = widget.monitorLayout;
+    if (layout == null) {
+      return _chart(context, widget.height ?? (widget.compact ? 72 : 220));
+    }
+    return layout(
+      _controls(context),
+      LayoutBuilder(
+        builder: (context, bounds) => _chart(context, bounds.maxHeight),
+      ),
+    );
+  }
+
+  Widget _chart(BuildContext context, double height) {
     final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final prepared = model.value;
     if (prepared == null) {
       return SizedBox(
-        height: widget.height ?? (widget.compact ? 72 : 220),
+        height: height,
         child: Center(
           child: model.error == null
               ? const CircularProgressIndicator(
@@ -357,11 +375,12 @@ class _ExtractionChartState extends State<ExtractionChart>
     final drawn = widget.compact
         ? {...curve.series}
         : visible.intersection(curve.series.toSet());
-    final height = widget.height ?? (widget.compact ? 72 : 220);
+    final targetsOnAxis = widget.monitor && widget.weightTargets.isNotEmpty;
     Widget paintChart(Animation<double>? reveal) => RepaintBoundary(
       child: CustomPaint(
         painter: _ChartPainter(
           liveWindow: widget.live ? widget.monitorWindow : null,
+          targetsOnAxis: targetsOnAxis,
           firstDripMs: widget.monitor ? widget.firstDripMs : null,
           reveal: reveal,
           curve: shown,
@@ -421,7 +440,7 @@ class _ExtractionChartState extends State<ExtractionChart>
         key: const ValueKey('extraction-chart'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _controls(context),
+          if (widget.monitorLayout == null) _controls(context),
           LayoutBuilder(
             builder: (context, constraints) {
               if (!widget.interactive ||
@@ -435,6 +454,7 @@ class _ExtractionChartState extends State<ExtractionChart>
                 Size(constraints.maxWidth, height),
                 visible: drawn,
                 compact: false,
+                targetsOnAxis: targetsOnAxis,
               );
               return GestureDetector(
                 onTapDown: (details) => _seek(details.localPosition, plot),
