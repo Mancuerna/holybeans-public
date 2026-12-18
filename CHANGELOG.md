@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.42.0](https://github.com/Mancuerna/holybeans-public/compare/v1.41.0...v1.42.0) (2026-12-18)
+
+
+### Features
+
+* **brews:** extend the landscape monitor to filter coffee ([#290](https://github.com/Mancuerna/holybeans-public/issues/290)) ([1db11b8](https://github.com/Mancuerna/holybeans-public/commit/1db11b840f664df334ed5d0a512c8772aeb604a3))
+* **espresso:** add a full-screen landscape extraction monitor ([#289](https://github.com/Mancuerna/holybeans-public/issues/289)) ([838389f](https://github.com/Mancuerna/holybeans-public/commit/838389fb405b6aaa5dd73556acabb2fefd4af3f7))
+* **scales:** use the official Acaia SDK and require Android 8 ([#285](https://github.com/Mancuerna/holybeans-public/issues/285)) ([508514c](https://github.com/Mancuerna/holybeans-public/commit/508514c53fa87480894f690c12a6298c9eb9bc44))
+* **settings:** let users hide the caffeine tile on Home ([#287](https://github.com/Mancuerna/holybeans-public/issues/287)) ([2cf8895](https://github.com/Mancuerna/holybeans-public/commit/2cf88959a76b592265cb2c79e54c7b36f48710e2))
+
+
+### Bug Fixes
+
+* **history:** keep the brew action in the pinned month header ([#288](https://github.com/Mancuerna/holybeans-public/issues/288)) ([ed8a8f4](https://github.com/Mancuerna/holybeans-public/commit/ed8a8f4f23f4317c47e114817da1fdb6437565a1))
+
 ## [1.41.0](https://github.com/Mancuerna/holybeans-public/compare/v1.40.0...v1.41.0) (2026-12-16)
 
 
