@@ -15,6 +15,8 @@ class WaterProfileCard extends StatelessWidget {
     required this.onCalculate,
     this.onDelete,
     this.onRecipe,
+    this.onPrepare,
+    this.onTarget,
   });
 
   final WaterProfile profile;
@@ -23,16 +25,21 @@ class WaterProfileCard extends StatelessWidget {
   final VoidCallback onCalculate;
   final VoidCallback? onDelete;
   final VoidCallback? onRecipe;
+  final VoidCallback? onPrepare;
+  final VoidCallback? onTarget;
 
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
+    final water = compositionOf(profile);
+    final compact = MediaQuery.sizeOf(context).height < 460;
+    final canTarget = water.gh != null && water.kh != null;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onEdit,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -50,10 +57,56 @@ class WaterProfileCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (compact && water.conflictingGh)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Tooltip(
+                        message: s.waterConflict,
+                        child: Icon(
+                          Icons.warning_amber_rounded,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
                   _menu(s),
                 ],
               ),
+              if (!compact && water.conflictingGh)
+                Row(
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      color: Theme.of(context).colorScheme.error,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        s.waterConflict,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               _WaterSummary(profile: profile),
+              if (onPrepare != null || (canTarget && onTarget != null))
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton.tonalIcon(
+                    key: ValueKey('water-prepare-${profile.id}'),
+                    icon: Icon(
+                      onPrepare == null
+                          ? Icons.calculate_outlined
+                          : Icons.scale_outlined,
+                    ),
+                    onPressed: onPrepare ?? onTarget,
+                    label: Text(
+                      onPrepare == null ? s.waterRecreate : s.waterPrepare,
+                    ),
+                  ),
+                ),
               if (profile.notes?.isNotEmpty == true)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
@@ -83,6 +136,8 @@ class WaterProfileCard extends StatelessWidget {
           onEdit();
         case 'calculate':
           onCalculate();
+        case 'target':
+          onTarget?.call();
         case 'recipe':
           onRecipe?.call();
         case 'delete':
@@ -94,6 +149,8 @@ class WaterProfileCard extends StatelessWidget {
     itemBuilder: (context) => [
       PopupMenuItem(value: 'edit', child: Text(strings.editWaterProfile)),
       PopupMenuItem(value: 'calculate', child: Text(strings.waterUseInitial)),
+      if (onTarget != null)
+        PopupMenuItem(value: 'target', child: Text(strings.waterUseTarget)),
       if (onRecipe != null)
         PopupMenuItem(value: 'recipe', child: Text(strings.waterRecipeOpen)),
       PopupMenuItem(
@@ -121,54 +178,67 @@ class _WaterSummary extends StatelessWidget {
     final small = Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: colors.onSurfaceVariant);
     final number = NumberFormat('0.##', regionalLocale.toString());
-    final ions = compositionOf(profile).ions;
+    final water = compositionOf(profile);
+    final ions = water.ions;
+    final precise = NumberFormat('0.###', regionalLocale.toString());
     final hasMinerals = ions.values.any((value) => value != null);
     final added = addedPotassiumOf(profile);
     final metrics = [
-      if (profile.ghPpmAsCaCO3 case final value?)
+      if (water.gh case final value?)
         _HeadlineValue(
-          label: s.waterGhAxis,
+          label: 'GH',
           value: number.format(value),
           semantics: s.waterHardness,
         ),
-      if (profile.khPpmAsCaCO3 case final value?)
+      if (water.kh case final value?)
         _HeadlineValue(
-          label: s.waterKhAxis,
+          label: 'KH',
           value: number.format(value),
           semantics: s.waterAlkalinity,
+        ),
+      if (profile.tdsPpm case final value?)
+        _HeadlineValue(
+          label: s.waterSummaryTds,
+          value: number.format(value),
+          semantics: s.waterTdsPpm,
+        ),
+      if (profile.ph case final value?)
+        _HeadlineValue(
+          label: s.waterSummaryPh,
+          value: number.format(value),
+          semantics: s.waterPh,
         ),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
-        final twoColumns =
-            constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1) >=
-            230;
+        final width =
+            constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1);
+        final twoColumns = width >= 230;
+        final columns = width >= 290 && metrics.length == 3
+            ? 3
+            : twoColumns
+            ? 2
+            : 1;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (metrics.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              _ValueColumns(twoColumns: twoColumns, children: metrics),
               const SizedBox(height: 6),
-              Text(s.waterSummaryUnits, style: small),
-            ],
-            if (profile.tdsPpm != null || profile.ph != null) ...[
-              const SizedBox(height: 12),
-              _ValueColumns(
-                twoColumns: twoColumns,
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
                 children: [
-                  if (profile.tdsPpm case final value?)
-                    _MineralValue(
-                      label: s.waterSummaryTds,
-                      value: number.format(value),
-                    ),
-                  if (profile.ph case final value?)
-                    _MineralValue(
-                      label: s.waterSummaryPh,
-                      value: number.format(value),
+                  for (final item in metrics)
+                    SizedBox(
+                      width:
+                          (constraints.maxWidth - 6 * (columns - 1)) / columns,
+                      child: item,
                     ),
                 ],
               ),
+              const SizedBox(height: 4),
+              if (water.gh != null || water.kh != null)
+                Text('GH / KH · ${s.waterSummaryUnits}', style: small),
             ],
             if (hasMinerals || added != null) ...[
               const SizedBox(height: 8),
@@ -181,6 +251,7 @@ class _WaterSummary extends StatelessWidget {
                 collapsedShape: const Border(),
                 title: Text(s.waterCompositionSummary, style: small),
                 children: [
+                  if (water.conflictingGh) Text(s.waterConflictHint),
                   if (hasMinerals) ...[
                     _ValueColumns(
                       twoColumns: twoColumns,
@@ -191,9 +262,12 @@ class _WaterSummary extends StatelessWidget {
                             label: ionSymbol(ion),
                             value: ions[ion] == null
                                 ? '—'
-                                : number.format(ions[ion]),
+                                : (ions[ion]! > 0 && ions[ion]! < .1
+                                          ? precise
+                                          : number)
+                                      .format(ions[ion]),
                             semantics:
-                                '${ionLabel(s, ion)}: ${ions[ion] == null ? s.waterUnknown : number.format(ions[ion])}',
+                                '${ionLabel(s, ion)}: ${ions[ion] == null ? s.waterUnknown : (ions[ion]! > 0 && ions[ion]! < .1 ? precise : number).format(ions[ion])}',
                           ),
                       ],
                     ),
@@ -269,7 +343,7 @@ class _HeadlineValue extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -279,10 +353,9 @@ class _HeadlineValue extends StatelessWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 4),
               Text(
                 value,
-                style: theme.textTheme.headlineSmall?.copyWith(
+                style: theme.textTheme.titleLarge?.copyWith(
                   color: theme.colorScheme.onPrimaryContainer,
                   fontWeight: FontWeight.w700,
                   fontFeatures: const [FontFeature.tabularFigures()],

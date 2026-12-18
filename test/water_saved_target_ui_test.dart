@@ -10,7 +10,7 @@ import 'helpers/ui_test_support.dart';
 
 void main() {
   for (final language in ['es', 'en']) {
-    testWidgets('saved waters appear in the existing target menu ($language)', (
+    testWidgets('saved waters appear first in the target picker ($language)', (
       tester,
     ) async {
       final m = WaterCalculatorModel();
@@ -63,14 +63,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(s.waterMyTargets), findsOneWidget);
-      expect(find.text('(—/0)'), findsOneWidget);
+      expect(find.text('GH — · KH 0'), findsOneWidget);
       await tester.tap(find.text('My saved water').last);
       await tester.pumpAndSettle();
       expect(m.isSavedTarget, isTrue);
       expect(m.recipe!.target![WaterIon.calcium], 20);
       expect(m.recipe!.result[WaterIon.magnesium], closeTo(5, .001));
       expect(find.text('My saved water'), findsOneWidget);
-      expect(find.text('(71/30)'), findsOneWidget);
+      expect(find.textContaining('· KH 30'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('water-use-recipe-salts')),
         findsNothing,

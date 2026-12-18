@@ -83,7 +83,7 @@ void main() {
         WaterRecipe result() => tester
             .widget<WaterCalculatorResult>(find.byType(WaterCalculatorResult))
             .recipe;
-        await show('water-save-result');
+        await tap('water-view-result');
         // The result follows the long form in the same scroll view.
         await tester.scrollUntilVisible(
           find.byType(WaterCalculatorResult),
@@ -110,6 +110,7 @@ void main() {
         await tap('water-add-salt');
         await tester.tap(find.text(s.waterSaltCalciumChloride).last);
         await tester.pumpAndSettle();
+        await tap('water-view-result');
         await tester.tap(find.byKey(const ValueKey('water-save-result')));
         await tester.pumpAndSettle();
         await tester.enterText(

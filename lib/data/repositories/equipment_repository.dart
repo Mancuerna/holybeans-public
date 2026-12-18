@@ -140,6 +140,41 @@ class EquipmentRepository {
     if (updated == 0) throw StateError('Water profile not found');
   }
 
+  /// Link only after the user has reviewed this exact profile and result.
+  Future<void> linkWaterRecipe(WaterProfile profile, WaterRecipe recipe) =>
+      database.transaction(() async {
+        final current = await (database.select(
+          database.waterProfiles,
+        )..where((row) => row.id.equals(profile.id))).getSingleOrNull();
+        if (current != profile ||
+            profile.recipeJson != null ||
+            !recipe.reachesHardnessAndAlkalinity ||
+            recipe.targetProfileId != profile.id ||
+            recipe.baseProfileId == profile.id) {
+          throw StateError('Water profile or recipe changed');
+        }
+        final water = recipe.result;
+        await updateWaterProfile(
+          id: profile.id,
+          name: profile.name,
+          notes: profile.notes,
+          tdsPpm: profile.tdsPpm,
+          ph: profile.ph,
+          ghPpmAsCaCO3: water.gh,
+          khPpmAsCaCO3: water.kh,
+          minerals: WaterMinerals(
+            calcium: water[WaterIon.calcium],
+            magnesium: water[WaterIon.magnesium],
+            potassium: water[WaterIon.potassium],
+            sodium: water[WaterIon.sodium],
+            chloride: water[WaterIon.chloride],
+            sulfate: water[WaterIon.sulfate],
+            bicarbonate: water[WaterIon.bicarbonate],
+          ),
+          recipeJson: recipe.toJson(),
+        );
+      });
+
   Future<void> setWaterProfileArchived(
     String id, {
     required bool archived,

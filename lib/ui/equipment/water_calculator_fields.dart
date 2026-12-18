@@ -46,6 +46,19 @@ class WaterCompositionInputs extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (gh != null) ...[
+          Text(s.waterCheckUnits),
+          const SizedBox(height: 12),
+          waterInput(
+            gh!,
+            s.waterManualGh,
+            s,
+            key: '$prefix-gh',
+            helperText: s.waterManualGhHint,
+            optional: true,
+          ),
+          const SizedBox(height: 12),
+        ],
         waterInput(
           kh,
           s.waterAlkalinity,
@@ -63,18 +76,7 @@ class WaterCompositionInputs extends StatelessWidget {
           subtitle: Text(target ? s.waterOptionalTargets : s.waterUnknownHint),
           children: [
             for (final ion in waterDisplayIons.skip(2)) ionField(ion),
-            if (!target) ...[
-              ionField(WaterIon.bicarbonate),
-              if (gh != null)
-                waterInput(
-                  gh!,
-                  s.waterManualGh,
-                  s,
-                  key: '$prefix-gh',
-                  helperText: s.waterManualGhHint,
-                  optional: true,
-                ),
-            ],
+            if (!target) ...[ionField(WaterIon.bicarbonate)],
           ],
         ),
       ],
@@ -107,6 +109,7 @@ Widget waterInput(
   bool positive = false,
   double? maximum,
   String? helperText,
+  Widget? suffix,
 }) => TextFormField(
   key: key == null ? null : ValueKey(key),
   controller: controller,
@@ -115,6 +118,7 @@ Widget waterInput(
   autovalidateMode: AutovalidateMode.onUserInteraction,
   decoration: InputDecoration(
     labelText: label,
+    suffixIcon: suffix,
     helperText: helperText,
     helperMaxLines: 8,
   ),

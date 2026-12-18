@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/domain/water_chemistry.dart';
-import 'package:holybeans/domain/water_presets.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/equipment/water_calculator_fields.dart';
 import 'package:holybeans/ui/equipment/water_calculator_model.dart';
+import 'package:holybeans/ui/equipment/water_choices.dart';
 import 'package:holybeans/ui/equipment/water_profile_values.dart';
+import 'package:holybeans/ui/equipment/water_warning.dart';
 
 class WaterCalculatorInputs extends StatelessWidget {
   const WaterCalculatorInputs({
@@ -22,30 +23,54 @@ class WaterCalculatorInputs extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        ListTile(
+          key: const ValueKey('water-mode'),
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(modeInfo(s, model.mode).icon),
+          title: Text(
+            modeInfo(s, model.mode).name,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          trailing: const Icon(Icons.unfold_more),
+          onTap: () async {
+            final choice = await chooseWaterTask(context);
+            if (context.mounted && choice != null) model.chooseMode(choice);
+          },
+        ),
+        if (model.mode == WaterCalculationMode.preset) _presets(context, s),
+        const SizedBox(height: 16),
         _heading(context, s.waterStartingSection),
         _base(s),
         const SizedBox(height: 20),
+        if (model.mode == WaterCalculationMode.custom) ...[
+          _target(s),
+          const SizedBox(height: 20),
+        ],
         _heading(context, s.waterSaltsSection),
-        Text(s.waterAvailableSaltsHint),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final salt in WaterSalt.values.where(
-              model.availableSalts.contains,
-            ))
-              InputChip(
-                key: ValueKey('water-selected-${salt.name}'),
-                label: Text(saltLabel(s, salt)),
-                deleteIcon: Icon(
-                  Icons.close,
-                  key: ValueKey('water-remove-${salt.name}'),
+        if (model.mode == WaterCalculationMode.quantities)
+          _quantities(context, s)
+        else ...[
+          Text(s.waterAvailableSaltsHint),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final salt in WaterSalt.values.where(
+                model.availableSalts.contains,
+              ))
+                InputChip(
+                  key: ValueKey('water-selected-${salt.name}'),
+                  label: Text(saltLabel(s, salt)),
+                  deleteIcon: Icon(
+                    Icons.close,
+                    key: ValueKey('water-remove-${salt.name}'),
+                  ),
+                  onDeleted: () => model.setSalt(salt, false),
                 ),
-                onDeleted: () => model.setSalt(salt, false),
-              ),
-          ],
-        ),
+            ],
+          ),
+        ],
         if (model.availableSalts.length < WaterSalt.values.length)
           Align(
             alignment: Alignment.centerLeft,
@@ -75,36 +100,6 @@ class WaterCalculatorInputs extends StatelessWidget {
           _calciumForm(s),
         ],
         const SizedBox(height: 24),
-        _heading(context, s.waterModeSection),
-        DropdownButtonFormField<WaterCalculationMode>(
-          key: const ValueKey('water-mode'),
-          initialValue: model.mode,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: s.waterCalculator),
-          items: [
-            DropdownMenuItem(
-              value: WaterCalculationMode.quantities,
-              child: Text(s.waterQuantitiesMode),
-            ),
-            DropdownMenuItem(
-              value: WaterCalculationMode.custom,
-              child: Text(s.waterCustomMode),
-            ),
-            DropdownMenuItem(
-              value: WaterCalculationMode.preset,
-              child: Text(s.waterPresetMode),
-            ),
-          ],
-          onChanged: (mode) {
-            if (mode != null) model.chooseMode(mode);
-          },
-        ),
-        const SizedBox(height: 16),
-        switch (model.mode) {
-          WaterCalculationMode.quantities => _quantities(s),
-          WaterCalculationMode.custom => _target(s),
-          WaterCalculationMode.preset => _presets(context, s),
-        },
       ],
     );
   }
@@ -166,6 +161,20 @@ class WaterCalculatorInputs extends StatelessWidget {
         positive: true,
         maximum: 10000,
       ),
+      if (model.mode == WaterCalculationMode.quantities)
+        SwitchListTile(
+          key: const ValueKey('water-scale-doses'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(s.waterScaleDoses),
+          subtitle: Text(
+            model.scaleDoses ? s.waterFixedStrength : s.waterFixedGrams,
+          ),
+          value: model.scaleDoses,
+          onChanged: (value) {
+            model.scaleDoses = value;
+            model.recalculate();
+          },
+        ),
       if (model.mineralWater && model.useSavedWater) ...[
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
@@ -188,23 +197,23 @@ class WaterCalculatorInputs extends StatelessWidget {
           },
         ),
       ],
-      const SizedBox(height: 16),
-      Text(
-        s.waterInitialComposition,
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      const SizedBox(height: 12),
-      if (model.mineralWater)
+      if (model.mineralWater) ...[
+        const SizedBox(height: 16),
+        if (model.initialComposition case final water?)
+          GhConflict(
+            water,
+            onResolve: (useIons) => model.resolveBaseGh(useIons: useIons),
+          ),
         WaterCompositionInputs(
+          key: const ValueKey('water-starting-inputs'),
           ions: model.ions,
           kh: model.baseKh,
           gh: model.baseGh,
           prefix: 'water-base',
-        )
-      else
-        Text(s.waterDistilledComposition),
-      if (model.initialComposition?.calculatedGh != null)
-        WaterDerivedValues(water: model.initialComposition!),
+        ),
+        if (model.initialComposition?.calculatedGh != null)
+          WaterDerivedValues(water: model.initialComposition!),
+      ],
     ],
   );
 
@@ -232,10 +241,10 @@ class WaterCalculatorInputs extends StatelessWidget {
         },
       );
 
-  Widget _quantities(AppLocalizations s) => Column(
+  Widget _quantities(BuildContext context, AppLocalizations s) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(s.waterDirectHint),
+      Text(s.waterQuantitiesHelp),
       const SizedBox(height: 12),
       for (final salt in WaterSalt.values.where(model.availableSalts.contains))
         Padding(
@@ -246,6 +255,12 @@ class WaterCalculatorInputs extends StatelessWidget {
             s,
             key: 'water-amount-${salt.name}',
             helperText: saltFormula(salt, model.calcium),
+            suffix: IconButton(
+              key: ValueKey('water-remove-${salt.name}'),
+              tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+              icon: const Icon(Icons.close),
+              onPressed: () => model.setSalt(salt, false),
+            ),
             maximum: 100000,
           ),
         ),
@@ -302,58 +317,12 @@ class WaterCalculatorInputs extends StatelessWidget {
   Widget _presets(BuildContext context, AppLocalizations s) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      DropdownButtonFormField<String>(
-        key: const ValueKey('water-preset'),
-        menuMaxHeight: 360,
-        initialValue: model.targetSelection,
-        isExpanded: true,
-        decoration: InputDecoration(labelText: s.waterTarget),
-        items: [
-          DropdownMenuItem<String>(
-            enabled: false,
-            child: Text(s.waterReferenceTargets),
-          ),
-          for (final preset in WaterPreset.values)
-            DropdownMenuItem(
-              value: 'preset:${preset.name}',
-              child: _targetLabel(presetLabel(s, preset), preset.composition),
-            ),
-          if (savedProfiles.isNotEmpty || model.isSavedTarget)
-            DropdownMenuItem<String>(
-              enabled: false,
-              child: Text(s.waterMyTargets),
-            ),
-          for (final profile in savedProfiles)
-            DropdownMenuItem(
-              value: 'water:${profile.id}',
-              child: _targetLabel(profile.name, compositionOf(profile)),
-            ),
-          if (model.isSavedTarget &&
-              !savedProfiles.any((p) => p.id == model.savedTargetId))
-            DropdownMenuItem(
-              value: model.targetSelection,
-              child: _targetLabel(
-                model.savedTargetName ?? s.waterSavedTarget,
-                model.savedTarget,
-              ),
-            ),
-        ],
-        onChanged: (value) {
-          if (value == null) return;
-          for (final preset in WaterPreset.values) {
-            if (value == 'preset:${preset.name}') {
-              model.choosePreset(preset);
-              return;
-            }
-          }
-          for (final profile in savedProfiles) {
-            if (value == 'water:${profile.id}') {
-              model.useTarget(profile);
-              return;
-            }
-          }
-        },
-      ),
+      WaterTargetPicker(model: model, profiles: savedProfiles),
+      if (model.isSavedTarget && model.savedTarget != null)
+        GhConflict(
+          model.savedTarget!,
+          onResolve: (useIons) => model.resolveTargetGh(useIons: useIons),
+        ),
       if (!model.isSavedTarget)
         if (presetHint(s, model.preset) case final hint?)
           Padding(
@@ -374,14 +343,6 @@ class WaterCalculatorInputs extends StatelessWidget {
           ),
         ),
       ],
-    ],
-  );
-
-  Widget _targetLabel(String name, WaterComposition? water) => Row(
-    spacing: 4,
-    children: [
-      Flexible(child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis)),
-      Text('(${water?.gh?.round() ?? '—'}/${water?.kh?.round() ?? '—'})'),
     ],
   );
 
@@ -417,6 +378,8 @@ class WaterCalculatorInputs extends StatelessWidget {
         Text(s.waterMixtureHint),
         const SizedBox(height: 12),
       ],
+      Text(s.waterSourceHint),
+      const SizedBox(height: 12),
       _source(s, true),
       const SizedBox(height: 12),
       _source(s, false),

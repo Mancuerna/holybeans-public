@@ -5,6 +5,8 @@ import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/domain/water_chemistry.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/form_widgets.dart';
+import 'package:holybeans/ui/equipment/water_profile_values.dart';
+import 'package:holybeans/ui/equipment/water_warning.dart';
 
 Future<WaterProfile?> showWaterProfileForm(
   BuildContext context,
@@ -55,6 +57,7 @@ class _WaterProfileFormState extends State<_WaterProfileForm> {
   late final sulfate = _mineral(_seed?.sulfatePpm);
   late final bicarbonate = _mineral(_seed?.bicarbonatePpm);
   bool saving = false;
+  late bool showDetails = widget.initial?.recipeJson == null;
 
   static TextEditingController _mineral(double? ppm) =>
       TextEditingController(text: _display(ppm));
@@ -113,6 +116,9 @@ class _WaterProfileFormState extends State<_WaterProfileForm> {
         controller == magnesium ||
         controller == bicarbonate) {
       _updateHardness();
+    }
+    if (controller == gh || controller == calcium || controller == magnesium) {
+      setState(() {});
     }
   }
 
@@ -288,6 +294,7 @@ class _WaterProfileFormState extends State<_WaterProfileForm> {
     title: Text(strings.waterMinerals),
     subtitle: Text(strings.mineralsHint),
     children: [
+      Text(strings.waterCheckUnits),
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: _waterNumberField(
@@ -378,48 +385,66 @@ class _WaterProfileFormState extends State<_WaterProfileForm> {
                             ? strings.requiredField
                             : null,
                       ),
-                      if (_seed?.recipeJson != null)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Text(strings.waterRecipeEditHint),
+                      if (!showDetails) ...[
+                        Text(waterSummary(compositionOf(_seed!))),
+                        TextButton(
+                          onPressed: () => setState(() => showDetails = true),
+                          child: Text(strings.waterReviewDetails),
                         ),
-                      const SizedBox(height: 12),
-                      _waterNumberField(
-                        controller: gh,
-                        label: strings.waterHardness,
-                        strings: strings,
-                      ),
-                      const SizedBox(height: 12),
-                      _waterNumberField(
-                        controller: kh,
-                        label: strings.waterAlkalinity,
-                        strings: strings,
-                      ),
-                      const SizedBox(height: 12),
-                      _waterNumberField(
-                        controller: tds,
-                        label: strings.waterTdsPpm,
-                        strings: strings,
-                      ),
-                      const SizedBox(height: 12),
-                      _waterNumberField(
-                        controller: ph,
-                        label: strings.waterPh,
-                        strings: strings,
-                        maximum: 14,
-                      ),
-                      const SizedBox(height: 4),
-                      _mineralFields(strings),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: notes,
-                        maxLines: 3,
-                        minLines: 2,
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: InputDecoration(
-                          labelText: strings.waterProfileNotes,
+                      ] else ...[
+                        GhConflict(
+                          WaterComposition(
+                            ions: _calculated.ions,
+                            measuredGh: switch (_ghValue) {
+                              final value? when value.isFinite && value >= 0 =>
+                                value,
+                              _ => null,
+                            },
+                          ),
                         ),
-                      ),
+                        if (_seed?.recipeJson != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Text(strings.waterRecipeEditHint),
+                          ),
+                        const SizedBox(height: 12),
+                        _waterNumberField(
+                          controller: gh,
+                          label: strings.waterHardness,
+                          strings: strings,
+                        ),
+                        const SizedBox(height: 12),
+                        _waterNumberField(
+                          controller: kh,
+                          label: strings.waterAlkalinity,
+                          strings: strings,
+                        ),
+                        const SizedBox(height: 12),
+                        _waterNumberField(
+                          controller: tds,
+                          label: strings.waterTdsPpm,
+                          strings: strings,
+                        ),
+                        const SizedBox(height: 12),
+                        _waterNumberField(
+                          controller: ph,
+                          label: strings.waterPh,
+                          strings: strings,
+                          maximum: 14,
+                        ),
+                        const SizedBox(height: 4),
+                        _mineralFields(strings),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: notes,
+                          maxLines: 3,
+                          minLines: 2,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: InputDecoration(
+                            labelText: strings.waterProfileNotes,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

@@ -49,14 +49,15 @@ void main() {
       );
       await tester.pumpAndSettle();
       final scroll = find.byType(Scrollable).first;
-      expect(find.text('(80/40)'), findsOneWidget);
-      for (final (preset, hardness) in [
-        (WaterPreset.hendon, '(100/31)'),
-        (WaterPreset.holyWater, '(62/23)'),
-        (WaterPreset.raoLotus, '(72/20)'),
-        (WaterPreset.gwoNoSeaSalt, '(27/6)'),
-        (WaterPreset.budapestBh, '(51/40)'),
+      expect(find.text('GH 80 · KH 40'), findsWidgets);
+      for (final preset in [
+        WaterPreset.hendon,
+        WaterPreset.holyWater,
+        WaterPreset.raoLotus,
+        WaterPreset.gwoNoSeaSalt,
+        WaterPreset.budapestBh,
       ]) {
+        final hardness = waterSummary(preset.composition);
         final selector = find.byKey(const ValueKey('water-preset'));
         await tester.drag(scroll, const Offset(0, 3000));
         await tester.pumpAndSettle();
@@ -65,20 +66,30 @@ void main() {
         await tester.tap(selector);
         await tester.pumpAndSettle();
         final option = find.text(presetLabel(s, preset));
-        await tester.scrollUntilVisible(
-          option,
-          100,
-          scrollable: find.byType(Scrollable).last,
+        await tester.enterText(
+          find.byKey(const ValueKey('water-search')),
+          presetLabel(s, preset).toLowerCase(),
         );
+        tester.testTextInput.hide();
         await tester.pumpAndSettle();
-        final row = find.ancestor(of: option, matching: find.byType(Row)).first;
+        final row = find
+            .ancestor(of: option, matching: find.byType(ListTile))
+            .first;
         expect(
           find.descendant(of: row, matching: find.text(hardness)),
           findsOneWidget,
         );
+        final missing = model.missingFor(preset);
         await tester.tap(option);
         await tester.pumpAndSettle();
-        expect(find.text(hardness), findsOneWidget);
+        if (missing.isNotEmpty) {
+          await tester.tap(find.text(s.waterUseRecipeSalts).last);
+          await tester.pumpAndSettle();
+        }
+        expect(
+          find.descendant(of: selector, matching: find.text(hardness)),
+          findsOneWidget,
+        );
         expect(model.missingPresetSalts, isEmpty);
         if (preset == WaterPreset.holyWater) {
           final remove = find.byKey(

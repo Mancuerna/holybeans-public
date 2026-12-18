@@ -64,12 +64,12 @@ void main() {
       );
       tester.testTextInput.hide();
       await tester.pumpAndSettle();
-      await reveal('water-calcium-form', -160);
+      await reveal('water-calcium-form');
       await tester.tap(find.byKey(const ValueKey('water-calcium-form')));
       await tester.pumpAndSettle();
       await tester.tap(find.text(strings.waterCalciumAnhydrous).last);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('water-save-result')));
+      await _saveResult(tester);
       await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(TextFormField, strings.waterProfileName),
@@ -127,12 +127,12 @@ void main() {
       final dose = find.byKey(const ValueKey('water-dose-epsom'));
       await tester.scrollUntilVisible(dose, 180, scrollable: scroll);
       expect(tester.widget<Text>(dose).data, '0.985 g');
-      await tester.tap(find.byKey(const ValueKey('water-save-result')));
+      await _saveResult(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel').last);
       await tester.pumpAndSettle();
       expect(await db.select(db.waterProfiles).get(), isEmpty);
-      await tester.tap(find.byKey(const ValueKey('water-save-result')));
+      await _saveResult(tester);
       await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Profile name'),
@@ -304,7 +304,7 @@ void main() {
         scrollable: scroll,
       );
       expect(find.byKey(const ValueKey('water-excess')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('water-save-result')));
+      await _saveResult(tester);
       await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Profile name'),
@@ -321,7 +321,7 @@ void main() {
       expect(
         tester
             .widget<FilledButton>(
-              find.byKey(const ValueKey('water-save-result')),
+              find.byKey(const ValueKey('water-view-result')),
             )
             .onPressed,
         isNull,
@@ -330,7 +330,7 @@ void main() {
       expect(
         tester
             .widget<FilledButton>(
-              find.byKey(const ValueKey('water-save-result')),
+              find.byKey(const ValueKey('water-view-result')),
             )
             .onPressed,
         isNull,
@@ -461,6 +461,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('toggle-water-graph')));
       await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<WaterChart>(find.byType(WaterChart))
+            .points
+            .where((p) => p.hasCoordinates),
+        hasLength(2),
+      );
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
       final chart = tester.widget<WaterChart>(find.byType(WaterChart));
       expect(
         chart.points.where((p) => p.hasCoordinates),
@@ -552,3 +561,13 @@ void main() {
 
 Widget _harness(Widget child, {Locale locale = const Locale('en')}) =>
     localizedApp(locale: locale, home: child);
+
+Future<void> _saveResult(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  final view = find.byKey(const ValueKey('water-view-result'));
+  if (view.evaluate().isNotEmpty) {
+    await tester.tap(view);
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.byKey(const ValueKey('water-save-result')));
+}

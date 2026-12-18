@@ -5,6 +5,7 @@ import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/equipment/water_chart.dart';
 import 'package:holybeans/ui/equipment/water_composition_comparison.dart';
 import 'package:holybeans/ui/equipment/water_profile_values.dart';
+import 'package:holybeans/ui/equipment/water_warning.dart';
 import 'package:intl/intl.dart';
 
 class WaterCalculatorResult extends StatelessWidget {
@@ -12,9 +13,11 @@ class WaterCalculatorResult extends StatelessWidget {
     super.key,
     required this.recipe,
     this.showDerived = false,
+    this.onLink,
   });
   final WaterRecipe recipe;
   final bool showDerived;
+  final VoidCallback? onLink;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +44,35 @@ class WaterCalculatorResult extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text(
+          waterSummary(result),
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        Text(s.waterSummaryUnits),
+        const SizedBox(height: 8),
+        if (excess)
+          WaterWarning(s.waterExcessHint, key: const ValueKey('water-excess')),
+        if (target != null && !recipe.reachesHardnessAndAlkalinity)
+          WaterWarning(
+            s.waterUnreachableTarget,
+            key: const ValueKey('water-unreachable-target'),
+          )
+        else if (recipe.calciumGhFraction != null &&
+            target != null &&
+            [WaterIon.calcium, WaterIon.magnesium].any(
+              (ion) =>
+                  result[ion] == null ||
+                  (result[ion]! - target[ion]!).abs() > .01,
+            ))
+          WaterWarning(
+            s.waterMixtureApproximation,
+            key: const ValueKey('water-mixture-approximation'),
+          )
+        else if (changedIons)
+          WaterWarning(s.waterApproximationHint),
         if (recipe.mode != WaterCalculationMode.quantities) ...[
+          if (recipe.grams.values.any((g) => g > 1e-8 && g < .01))
+            WaterWarning(s.waterSmallDose),
           Text(
             s.waterDirectDose,
             style: Theme.of(context).textTheme.titleLarge,
@@ -57,7 +88,7 @@ class WaterCalculatorResult extends StatelessWidget {
               title: Text(saltLabel(s, salt)),
               subtitle: Text(saltFormula(salt, recipe.calcium)),
               trailing: Text(
-                '${formatDoseGrams(recipe.grams[salt]!)} g',
+                formatWaterDose(recipe.grams[salt]!),
                 key: ValueKey('water-dose-${salt.name}'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
@@ -69,6 +100,16 @@ class WaterCalculatorResult extends StatelessWidget {
             ),
           const Divider(),
         ],
+        if (onLink != null) ...[
+          Text(s.waterLinkHint),
+          OutlinedButton.icon(
+            key: const ValueKey('water-link-recipe'),
+            icon: const Icon(Icons.link),
+            onPressed: onLink,
+            label: Text('${s.waterLink} · ${recipe.targetProfileName}'),
+          ),
+          const SizedBox(height: 16),
+        ],
         WaterCompositionComparison(recipe: recipe, showDerived: showDerived),
         if (addedPotassium > 0)
           Padding(
@@ -78,40 +119,6 @@ class WaterCalculatorResult extends StatelessWidget {
               '${s.waterPotassiumTotalUnknown}',
               key: const ValueKey('water-potassium-added'),
             ),
-          ),
-        if (excess)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(s.waterExcessHint, key: const ValueKey('water-excess')),
-          ),
-        if (recipe.calciumGhFraction != null &&
-            target != null &&
-            [WaterIon.calcium, WaterIon.magnesium].any(
-              (ion) =>
-                  result[ion] == null ||
-                  (result[ion]! - target[ion]!).abs() > .01,
-            ))
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              s.waterMixtureApproximation,
-              key: const ValueKey('water-mixture-approximation'),
-            ),
-          ),
-        if (target != null &&
-            ((result.gh == null || (result.gh! - target.gh!).abs() > .1) ||
-                (result.kh == null || (result.kh! - target.kh!).abs() > .1)))
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              s.waterUnreachableTarget,
-              key: const ValueKey('water-unreachable-target'),
-            ),
-          ),
-        if (changedIons)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(s.waterApproximationHint),
           ),
         const SizedBox(height: 16),
         WaterChart(
