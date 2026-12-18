@@ -34,7 +34,7 @@ class BrewScaleSession extends ChangeNotifier {
        _newShotEnd = shotEnd ?? ShotEndWatch.new {
     _readings = scale.readings.listen(_onReading);
     scale.addListener(_onScaleChanged);
-    _wasConnected = scale.connected;
+    _lastStatus = scale.status;
     _resetDialOnce();
     // Reconnect to the paired scale as soon as the form opens.
     unawaited(scale.connect(automatic: true));
@@ -42,7 +42,7 @@ class BrewScaleSession extends ChangeNotifier {
 
   bool _dialReset = false;
   bool _recoveringFilter = false;
-  bool _wasConnected = false;
+  late DeviceStatus _lastStatus;
   bool _disposed = false;
   bool startFailed = false;
   bool weighingDose = false;
@@ -78,9 +78,11 @@ class BrewScaleSession extends ChangeNotifier {
       _recoveringFilter = false;
       if (!connected && recording) _requestStop(_Source.scaleButton);
     }
-    if (connected != _wasConnected) {
-      _wasConnected = connected;
-      if (!connected) {
+    // Report intermediate states too, without rebuilding on every weight.
+    if (scale.status != _lastStatus) {
+      final wasConnected = _lastStatus == DeviceStatus.connected;
+      _lastStatus = scale.status;
+      if (wasConnected && !connected) {
         pourAlert.interrupt();
         flowTrace.breakSegment();
         _scaleTimer.clear();
