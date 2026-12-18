@@ -1,0 +1,51 @@
+name: Update Google Play listing
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Both validate and submit invalidate any existing API edit by this account
+        type: choice
+        options: [check, validate, submit]
+        default: check
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: play-publication
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m tool.play_listing
+  play:
+    needs: check
+    if: inputs.mode == 'validate' || inputs.mode == 'submit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: play-production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify Play automation is enabled
+        env:
+          ENABLED: ${{ vars.RELEASE_AUTOMATION_ENABLED }}
+        run: test "$ENABLED" = true
+      - name: Validate or submit the reviewed listing
+        env:
+          MODE: ${{ inputs.mode }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          test -n "$PLAY_SERVICE_ACCOUNT_JSON"
+          umask 077
+          credentials="$RUNNER_TEMP/play-service-account.json"
+          trap 'rm -f "$credentials"' EXIT
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$credentials"
+          unset PLAY_SERVICE_ACCOUNT_JSON
+          python3 -m tool.play_listing --mode "$MODE" --credentials "$credentials"

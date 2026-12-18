@@ -1,0 +1,26 @@
+¿En qué punto dejaste el molinillo cuando te salió aquel espresso con sabor a cereza? Abre HolyBeans, busca el café y pulsa Repetir. Recupera la receta, cambia solo lo que quieras probar y compara las dos tazas.
+
+HolyBeans es un diario de café de especialidad para preparar espresso y café de filtro. Funciona sin conexión y sin crear una cuenta. Tus datos se guardan en tu dispositivo.
+
+De la bolsa a la taza
+
+• Anota el tostador, el origen, la variedad, el proceso y la fecha de tueste de cada café. También puedes importar los datos desde un enlace del tostador y revisarlos antes de guardar.
+• Consulta cuántos gramos quedan en cada bolsa y qué porciones tienes congeladas. El calendario de frescura te ayuda a decidir qué café abrir primero.
+• Guarda la dosis, la molienda, la temperatura, el tiempo y el peso en taza. Añade fotos, puntúa el resultado y describe lo que has saboreado.
+
+Ajusta tu próxima receta
+
+• Para espresso, crea perfiles de presión y caudal y sigue ambas curvas en una misma gráfica.
+• Para filtro, prepara un plan de vertidos. El asistente te indica cuándo añadir agua y cuánta necesitas en cada paso.
+• Usa el temporizador o conecta una báscula Bluetooth compatible para registrar el peso y el caudal. Puedes ampliar la gráfica en horizontal mientras preparas el café.
+• Compara preparaciones, guarda tus favoritas y comparte la receta que te ha funcionado.
+
+Conoce tus gustos
+
+Registra catas y visitas a cafeterías. Consulta qué cafés puntúas mejor, cuántos gramos mueles cada semana y cuánto te cuesta cada taza. Guarda también tus métodos, molinillos, accesorios y recetas de agua.
+
+Llévate tu diario
+
+Importa tu historial de BeanConqueror o Beanstats. Exporta una copia de seguridad con tus fotos o guárdala en tu propio Google Drive de forma opcional.
+
+HolyBeans es de código abierto y está disponible en español e inglés, con tema claro y oscuro. La conexión con básculas, sensores de presión y otros dispositivos depende del modelo y del firmware.
