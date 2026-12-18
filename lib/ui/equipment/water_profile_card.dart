@@ -16,6 +16,7 @@ class WaterProfileCard extends StatelessWidget {
     this.onDelete,
     this.onRecipe,
     this.onPrepare,
+    this.onCompare,
     this.onTarget,
   });
 
@@ -26,6 +27,7 @@ class WaterProfileCard extends StatelessWidget {
   final VoidCallback? onDelete;
   final VoidCallback? onRecipe;
   final VoidCallback? onPrepare;
+  final VoidCallback? onCompare;
   final VoidCallback? onTarget;
 
   @override
@@ -91,22 +93,32 @@ class WaterProfileCard extends StatelessWidget {
                   ],
                 ),
               _WaterSummary(profile: profile),
-              if (onPrepare != null || (canTarget && onTarget != null))
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: FilledButton.tonalIcon(
-                    key: ValueKey('water-prepare-${profile.id}'),
-                    icon: Icon(
-                      onPrepare == null
-                          ? Icons.calculate_outlined
-                          : Icons.scale_outlined,
+              Wrap(
+                spacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (onPrepare != null || (canTarget && onTarget != null))
+                    FilledButton.tonalIcon(
+                      key: ValueKey('water-prepare-${profile.id}'),
+                      icon: Icon(
+                        onPrepare == null
+                            ? Icons.calculate_outlined
+                            : Icons.scale_outlined,
+                      ),
+                      onPressed: onPrepare ?? onTarget,
+                      label: Text(
+                        onPrepare == null ? s.waterRecreate : s.waterPrepare,
+                      ),
                     ),
-                    onPressed: onPrepare ?? onTarget,
-                    label: Text(
-                      onPrepare == null ? s.waterRecreate : s.waterPrepare,
+                  if (onCompare != null)
+                    TextButton.icon(
+                      key: ValueKey('water-compare-${profile.id}'),
+                      icon: const Icon(Icons.compare_arrows),
+                      label: Text(s.waterCompare),
+                      onPressed: onCompare,
                     ),
-                  ),
-                ),
+                ],
+              ),
               if (profile.notes?.isNotEmpty == true)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),

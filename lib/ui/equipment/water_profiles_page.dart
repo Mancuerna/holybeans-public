@@ -8,10 +8,13 @@ import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/equipment/equipment_delete.dart';
 import 'package:holybeans/ui/equipment/water_calculator_page.dart';
 import 'package:holybeans/ui/equipment/water_chart.dart';
+import 'package:holybeans/ui/equipment/water_choices.dart';
+import 'package:holybeans/ui/equipment/water_comparison.dart';
 import 'package:holybeans/ui/equipment/water_preparation.dart';
 import 'package:holybeans/ui/equipment/water_profile_card.dart';
 import 'package:holybeans/ui/equipment/water_profile_form.dart';
 import 'package:holybeans/ui/equipment/water_profile_values.dart';
+import 'package:holybeans/ui/equipment/water_stocks.dart';
 import 'package:holybeans/ui/sync/journal_write_feedback.dart';
 
 /// Reusable water recipes used by brews, listed inside the equipment tab.
@@ -35,6 +38,30 @@ class _WaterProfilesListState extends State<WaterProfilesList> {
 
   bool graph = false;
   bool references = false;
+  final picked = <WaterPreset>{};
+
+  Future<void> _compare(List<WaterProfile> visible, [WaterProfile? initial]) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => WaterComparisonPage(
+            profiles: visible,
+            initial: initial,
+            references: graph && (references || visible.isEmpty)
+                ? picked.toList()
+                : const [],
+          ),
+        ),
+      );
+
+  Future<void> _addReference() async {
+    final ref = await pickWater(context, const []);
+    if (mounted && ref is WaterPreset) {
+      setState(() {
+        picked.add(ref);
+        references = true;
+      });
+    }
+  }
 
   Future<void> _edit(WaterProfile profile) async {
     final result = await showWaterProfileForm(
@@ -107,9 +134,6 @@ class _WaterProfilesListState extends State<WaterProfilesList> {
                 ),
                 leading: const Icon(Icons.calculate_outlined),
                 title: Text(strings.waterCalculator),
-                subtitle: largeText || sideBySide
-                    ? null
-                    : Text(strings.waterCalculatorEntryHint),
                 trailing: sideBySide
                     ? null
                     : const Icon(Icons.chevron_right_rounded),
@@ -118,30 +142,41 @@ class _WaterProfilesListState extends State<WaterProfilesList> {
             );
             final header = Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: sideBySide
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        calculator,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  calculator,
+                  Wrap(
+                    alignment: WrapAlignment.spaceEvenly,
+                    children: [
+                      if (!graph)
                         TextButton.icon(
-                          key: const ValueKey('toggle-water-graph'),
-                          onPressed: toggleGraph,
-                          icon: graphIcon,
-                          label: Text(graphLabel),
+                          key: const ValueKey('open-water-stocks'),
+                          onPressed: () => Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => const WaterStocksPage(),
+                            ),
+                          ),
+                          icon: const Icon(Icons.science_outlined),
+                          label: Text(strings.waterStocks),
                         ),
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        Expanded(child: calculator),
-                        IconButton(
-                          key: const ValueKey('toggle-water-graph'),
-                          tooltip: graphLabel,
-                          icon: graphIcon,
-                          onPressed: toggleGraph,
+                      if (graph)
+                        TextButton.icon(
+                          key: const ValueKey('open-water-compare'),
+                          onPressed: () => _compare(visible),
+                          icon: const Icon(Icons.compare_arrows),
+                          label: Text(strings.waterCompare),
                         ),
-                      ],
-                    ),
+                      TextButton.icon(
+                        key: const ValueKey('toggle-water-graph'),
+                        onPressed: toggleGraph,
+                        icon: graphIcon,
+                        label: Text(graphLabel),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             );
             final list = CustomScrollView(
               key: PageStorageKey('water-profiles-$graph-$sideBySide'),
@@ -205,6 +240,7 @@ class _WaterProfilesListState extends State<WaterProfilesList> {
             widget.repository,
             initialWater: visible[index],
           ),
+          onCompare: () => _compare(visible, visible[index]),
           onTarget: () => showWaterCalculator(
             context,
             widget.repository,
@@ -236,6 +272,32 @@ class _WaterProfilesListState extends State<WaterProfilesList> {
             value: references,
             onChanged: (value) => setState(() => references = value),
           ),
+        Wrap(
+          spacing: 6,
+          children: [
+            ActionChip(
+              key: const ValueKey('water-pick-reference'),
+              avatar: const Icon(Icons.add),
+              label: Text(s.waterChartPick),
+              onPressed: _addReference,
+            ),
+            if (references || visible.isEmpty) ...[
+              for (final ref in picked)
+                InputChip(
+                  label: Text(presetLabel(s, ref)),
+                  onDeleted: () => setState(() {
+                    picked.remove(ref);
+                    if (picked.isEmpty) references = false;
+                  }),
+                ),
+              if (picked.isNotEmpty)
+                ActionChip(
+                  label: Text(s.waterChartAll),
+                  onPressed: () => setState(picked.clear),
+                ),
+            ],
+          ],
+        ),
         WaterChart(
           points: [
             for (final profile in visible)
@@ -245,7 +307,7 @@ class _WaterProfilesListState extends State<WaterProfilesList> {
                 water: compositionOf(profile),
               ),
             if (references || visible.isEmpty)
-              for (final preset in WaterPreset.values)
+              for (final preset in picked.isEmpty ? WaterPreset.values : picked)
                 WaterChartPoint(
                   id: 'preset-${preset.name}',
                   label: presetLabel(s, preset),
