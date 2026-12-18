@@ -24,6 +24,7 @@ void main() {
     'safety copy',
     'release notes',
     'year reviews',
+    'brew monitor',
   ]) {
     testWidgets('journal opens when $failure fails during startup', (
       tester,
@@ -59,6 +60,7 @@ void main() {
           'safety copy',
           'release notes',
           'year reviews',
+          'brew monitor',
         ]),
       );
       await tester.pumpWidget(const SizedBox.shrink());

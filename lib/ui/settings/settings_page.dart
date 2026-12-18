@@ -11,6 +11,7 @@ import 'package:holybeans/ui/brews/share_templates_page.dart';
 import 'package:holybeans/ui/coffee_maze/coffee_maze_page.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/scale/scale_readout.dart';
+import 'package:holybeans/ui/settings/brew_monitor_tile.dart';
 import 'package:holybeans/ui/settings/brew_parameters_page.dart';
 import 'package:holybeans/ui/settings/coffee_corrections_page.dart';
 import 'package:holybeans/ui/settings/freeze_notification_options.dart';
@@ -364,7 +365,13 @@ class _SettingsPageState extends State<SettingsPage> {
         'settings-scale',
         s.scaleSection,
         Icons.scale_outlined,
-        ScaleSection(scale: scale),
+        Column(
+          children: [
+            ScaleSection(scale: scale),
+            const Divider(),
+            BrewMonitorTile(settings: services.brewMonitor),
+          ],
+        ),
         device: scale,
         status: scaleStatusLabel,
       ),

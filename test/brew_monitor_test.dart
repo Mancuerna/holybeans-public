@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:holybeans/data/preferences/brew_monitor_settings.dart';
 import 'package:holybeans/data/preferences/brew_parameter_settings.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/domain/brew_pours.dart';
@@ -98,6 +99,120 @@ Future<(BrewFormModel, FakeScale, ManualStopwatch)> _mount(
 }
 
 void main() {
+  const portrait = Size(360, 780);
+  const landscape = Size(780, 360);
+  Future<void> rotate(WidgetTester tester, Size size) async {
+    tester.view.physicalSize = size;
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('manual is the default even when the screen rotates', (
+    tester,
+  ) async {
+    final (model, _, _) = await _mount(tester, size: portrait);
+    await _tap(tester, 'chart-timer-toggle');
+    await rotate(tester, landscape);
+    expect(find.byType(BrewMonitor), findsNothing);
+    model.timer.stop();
+  });
+
+  testWidgets('start opens once, respects minimize and keeps the result', (
+    tester,
+  ) async {
+    final (model, scale, clock) = await _mount(tester, size: portrait);
+    await model.services.brewMonitor.save(BrewMonitorMode.onStart);
+    await _tap(tester, 'chart-timer-toggle');
+    expect(find.byType(BrewMonitor), findsOneWidget);
+    final commands = [...scale.commands];
+    scale.emit(0);
+    await rotate(tester, landscape);
+    await rotate(tester, portrait);
+    expect(find.byType(BrewMonitor), findsOneWidget);
+    await _tap(tester, 'minimize-extraction');
+    clock.elapsed = const Duration(seconds: 2);
+    scale.emit(5, timerRunning: true);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(BrewMonitor), findsNothing);
+    expect(model.timer.running, isTrue);
+    expect(scale.commands, commands);
+    await _tap(tester, 'expand-extraction');
+    await _tap(tester, 'monitor-timer');
+    expect(model.timer.running, isFalse);
+    expect(find.byType(BrewMonitor), findsOneWidget);
+  });
+
+  testWidgets('starting inside the monitor never stacks another monitor', (
+    tester,
+  ) async {
+    final (model, _, _) = await _mount(tester);
+    await model.services.brewMonitor.save(BrewMonitorMode.onStart);
+    await _tap(tester, 'expand-extraction');
+    await _tap(tester, 'monitor-timer');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(BrewMonitor), findsNothing);
+    expect(model.timer.running, isTrue);
+    model.timer.stop();
+  });
+
+  testWidgets('rotation mode starts in landscape and honors manual minimize', (
+    tester,
+  ) async {
+    final (model, _, _) = await _mount(tester, size: portrait);
+    await model.services.brewMonitor.save(BrewMonitorMode.rotate);
+    await rotate(tester, landscape);
+    expect(find.byType(BrewMonitor), findsNothing);
+    await _tap(tester, 'chart-timer-toggle');
+    expect(find.byType(BrewMonitor), findsOneWidget);
+    await _tap(tester, 'minimize-extraction');
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(BrewMonitor), findsNothing);
+    await rotate(tester, portrait);
+    await rotate(tester, landscape);
+    expect(find.byType(BrewMonitor), findsOneWidget);
+    model.timer.stop();
+  });
+
+  for (final espresso in [false, true]) {
+    testWidgets(
+      'repeated rotations preserve the recording (espresso=$espresso)',
+      (tester) async {
+        final (model, scale, clock) = await _mount(
+          tester,
+          espresso: espresso,
+          size: portrait,
+        );
+        await model.services.brewMonitor.save(BrewMonitorMode.rotate);
+        await _tap(tester, 'chart-timer-toggle');
+        expect(find.byType(BrewMonitor), findsNothing);
+        final commands = [...scale.commands];
+        scale.emit(0);
+        for (var i = 1; i <= 5; i++) {
+          clock.elapsed = Duration(seconds: i);
+          scale.emit(i * 3, timerRunning: true, timerMs: i * 1000);
+          await tester.pump(const Duration(seconds: 1));
+          await rotate(tester, i.isOdd ? landscape : portrait);
+          expect(
+            find.byType(BrewMonitor),
+            i.isOdd ? findsOneWidget : findsNothing,
+          );
+          expect(model.timer.running, isTrue);
+          expect(scale.commands, commands);
+        }
+        await _tap(tester, 'monitor-timer');
+        expect(model.timer.running, isFalse);
+        expect(find.byType(BrewMonitor), findsOneWidget);
+        await rotate(tester, portrait);
+        expect(find.byType(BrewMonitor), findsNothing);
+        expect(
+          model.devices.curve!.weight,
+          containsAllInOrder([3, 6, 9, 12, 15]),
+        );
+        expect(scale.commands, [...commands, ScaleCommand.stopTimer]);
+      },
+    );
+  }
+
   for (final espresso in [false, true]) {
     testWidgets(
       '${espresso ? "espresso" : "filter"} uses the full height between the header and footer',

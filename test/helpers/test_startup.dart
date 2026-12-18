@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:holybeans/app/startup_services.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/data/preferences/brew_monitor_settings.dart';
 import 'package:holybeans/data/preferences/release_notes_settings.dart';
 import 'package:holybeans/data/preferences/year_review_settings.dart';
 import 'package:holybeans/data/services/photo_store.dart';
@@ -59,6 +60,9 @@ class TestStartup extends StartupServices {
   @override
   Future<DriveSyncModel?> drive(AppDatabase database, PhotoStore photos) =>
       attempt('drive', null);
+  @override
+  Future<BrewMonitorSettings> brewMonitor() =>
+      attempt('brew monitor', BrewMonitorSettings());
   @override
   Future<YearReviewSettings> yearReviews() =>
       attempt('year reviews', YearReviewSettings());
