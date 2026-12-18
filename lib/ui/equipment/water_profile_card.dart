@@ -4,6 +4,7 @@ import 'package:holybeans/data/repositories/equipment_overview.dart';
 import 'package:holybeans/domain/water_chemistry.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
+import 'package:holybeans/ui/core/motion.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/equipment/water_profile_values.dart';
 import 'package:intl/intl.dart';
@@ -205,8 +206,28 @@ class _JournalSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     final number = NumberFormat('0.##', regionalLocale.toString());
+    final duration = motionDuration(context, const Duration(milliseconds: 200));
     return ExpansionTile(
       key: PageStorageKey('water-journal-$id'),
+      expansionAnimationStyle: AnimationStyle(duration: duration),
+      onExpansionChanged: (expanded) async {
+        if (!expanded) return;
+        // Wait for the full height so the history action clears the bottom bar.
+        await WidgetsBinding.instance.endOfFrame;
+        if (duration != Duration.zero) {
+          await Future<void>.delayed(duration);
+          await WidgetsBinding.instance.endOfFrame;
+        }
+        if (!context.mounted) return;
+        final scroll = Scrollable.maybeOf(context);
+        if (scroll == null || scroll.position.isScrollingNotifier.value) return;
+        await Scrollable.ensureVisible(
+          context,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          duration: duration,
+          curve: Curves.easeOut,
+        );
+      },
       tilePadding: EdgeInsets.zero,
       shape: const Border(),
       collapsedShape: const Border(),
