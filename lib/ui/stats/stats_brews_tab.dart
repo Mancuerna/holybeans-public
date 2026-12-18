@@ -9,6 +9,7 @@ import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/stats/stats_charts.dart';
 import 'package:holybeans/ui/stats/stats_data.dart';
 import 'package:holybeans/ui/stats/stats_widgets.dart';
+import 'package:holybeans/ui/stats/water_results_page.dart';
 import 'package:intl/intl.dart';
 
 /// "3:05" for [seconds].
@@ -42,6 +43,27 @@ class StatsBrewsTab extends StatelessWidget {
       key: const ValueKey('stats-list-brews'),
       children: [
         _TypicalFigures(filter: filter, espresso: espresso),
+        if (data.waters.overall.scores.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                key: const ValueKey('stats-water-results'),
+                leading: const Icon(Icons.water_drop_outlined),
+                title: Text(s.statsWaterResults),
+                subtitle: Text(
+                  '${s.statsWaterCount(data.waters.overall.scores.length)} · ${s.brewsCount(data.waters.count)}',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => WaterResultsPage(data: data),
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (stats.count == 0)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),

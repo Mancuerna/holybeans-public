@@ -21,6 +21,50 @@ const rao = WaterProfile(
 );
 
 void main() {
+  testWidgets('opening a journal near the bottom reveals the history action', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      localizedApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 360,
+            width: 340,
+            child: ListView(
+              controller: scroll,
+              children: [
+                const SizedBox(height: 350),
+                WaterProfileCard(
+                  profile: rao,
+                  onEdit: () {},
+                  onArchive: () {},
+                  onCalculate: () {},
+                  usage: (count: 1, rated: 0, rating: null, lastMs: 1),
+                  onShowBrews: () {},
+                ),
+                const SizedBox(height: 96),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final tile = find.text('In your journal');
+    await Scrollable.ensureVisible(tester.element(tile), alignment: .92);
+    await tester.pumpAndSettle();
+    final before = scroll.offset;
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    final history = find.byKey(const ValueKey('water-brews-rao'));
+    expect(tester.getRect(history).bottom, lessThanOrEqualTo(360.01));
+    expect(scroll.offset, greaterThan(before));
+    expect(find.text('0 rated'), findsOneWidget);
+    expect(history.hitTestable(), findsOneWidget);
+  });
+
   for (final language in ['es', 'en']) {
     for (final scale in [1.0, 1.5, 2.0]) {
       testWidgets(

@@ -101,6 +101,7 @@ class _HistoryTabState extends State<HistoryTab> {
       archived: filters.showArchived,
       ascending: ascending,
       coffeeId: filters.coffeeId,
+      waterProfileId: filters.water?.id,
       methodId: filters.methodId,
       methodName: filters.methodName,
       grinderName: filters.grinderName,
@@ -151,6 +152,7 @@ class _HistoryTabState extends State<HistoryTab> {
                   coffees: model.coffeeOptions,
                   tools: model.toolOptions,
                   grinders: model.grinders,
+                  waters: model.waters,
                   methods: {...model.methods, ?filters.methodName}.toList()
                     ..sort(
                       (a, b) => a.toLowerCase().compareTo(b.toLowerCase()),
@@ -211,6 +213,7 @@ class _HistoryTabState extends State<HistoryTab> {
             HistoryFilterChips(
               filters: filters,
               coffees: coffees,
+              waters: model.waters,
               tools: model.toolOptions,
             ),
           ],

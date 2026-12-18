@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/data/repositories/equipment_overview.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/domain/water_chemistry.dart';
 import 'package:holybeans/domain/water_presets.dart';
@@ -23,10 +24,12 @@ class WaterProfilesList extends StatefulWidget {
     super.key,
     required this.repository,
     required this.showArchived,
+    this.onShowBrews,
   });
 
   final JournalRepository repository;
   final bool showArchived;
+  final ValueChanged<WaterProfile>? onShowBrews;
 
   @override
   State<WaterProfilesList> createState() => _WaterProfilesListState();
@@ -35,6 +38,8 @@ class WaterProfilesList extends StatefulWidget {
 class _WaterProfilesListState extends State<WaterProfilesList> {
   late final Stream<List<WaterProfile>> profiles = widget.repository
       .watchWaterProfiles(includeArchived: true);
+
+  late final usage = widget.repository.reads.watchWaterUses();
 
   bool graph = false;
   bool references = false;
@@ -217,45 +222,53 @@ class _WaterProfilesListState extends State<WaterProfilesList> {
         ),
       );
     }
-    return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-      sliver: SliverList.separated(
-        itemCount: visible.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: (context, index) => WaterProfileCard(
-          profile: visible[index],
-          onEdit: () => _edit(visible[index]),
-          onArchive: () => _archive(visible[index]),
-          onDelete: () => deleteEquipmentAfterConfirming(
-            context,
-            name: visible[index].name,
-            check: () => widget.repository.waterProfileDeletionBlockers(
-              visible[index].id,
+    return StreamBuilder<Map<String, WaterUse>>(
+      stream: usage,
+      builder: (context, snapshot) => SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+        sliver: SliverList.separated(
+          itemCount: visible.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 8),
+          itemBuilder: (context, index) => WaterProfileCard(
+            key: ValueKey(visible[index].id),
+            profile: visible[index],
+            usage: snapshot.data?[visible[index].id],
+            onShowBrews: widget.onShowBrews == null
+                ? null
+                : () => widget.onShowBrews!(visible[index]),
+            onEdit: () => _edit(visible[index]),
+            onArchive: () => _archive(visible[index]),
+            onDelete: () => deleteEquipmentAfterConfirming(
+              context,
+              name: visible[index].name,
+              check: () => widget.repository.waterProfileDeletionBlockers(
+                visible[index].id,
+              ),
+              delete: () =>
+                  widget.repository.deleteUnusedWaterProfile(visible[index].id),
             ),
-            delete: () =>
-                widget.repository.deleteUnusedWaterProfile(visible[index].id),
+            onCalculate: () => showWaterCalculator(
+              context,
+              widget.repository,
+              initialWater: visible[index],
+            ),
+            onCompare: () => _compare(visible, visible[index]),
+            onTarget: () => showWaterCalculator(
+              context,
+              widget.repository,
+              targetWater: visible[index],
+            ),
+            onPrepare: visible[index].recipeJson == null
+                ? null
+                : () => prepareWater(context, visible[index]),
+            onRecipe: visible[index].recipeJson == null
+                ? null
+                : () => showWaterCalculator(
+                    context,
+                    widget.repository,
+                    seed: WaterRecipe.fromJson(visible[index].recipeJson!),
+                  ),
           ),
-          onCalculate: () => showWaterCalculator(
-            context,
-            widget.repository,
-            initialWater: visible[index],
-          ),
-          onCompare: () => _compare(visible, visible[index]),
-          onTarget: () => showWaterCalculator(
-            context,
-            widget.repository,
-            targetWater: visible[index],
-          ),
-          onPrepare: visible[index].recipeJson == null
-              ? null
-              : () => prepareWater(context, visible[index]),
-          onRecipe: visible[index].recipeJson == null
-              ? null
-              : () => showWaterCalculator(
-                  context,
-                  widget.repository,
-                  seed: WaterRecipe.fromJson(visible[index].recipeJson!),
-                ),
         ),
       ),
     );

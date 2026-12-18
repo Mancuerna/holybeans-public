@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:holybeans/data/repositories/journal_read_queries.dart';
 import 'package:holybeans/domain/grinder_consumption.dart';
 
+typedef WaterUse = ({int count, int rated, double? rating, int lastMs});
 typedef MethodUse = ({int count, double? rating, int? lastMs});
 typedef EquipmentOverview = ({
   Map<String, MethodUse> methods,
@@ -9,6 +10,30 @@ typedef EquipmentOverview = ({
 });
 
 extension EquipmentReads on JournalReadQueries {
+  /// The water list and its history include archived brews. Only an explicit
+  /// profile link counts, even when two waters happen to share a name.
+  Stream<Map<String, WaterUse>> watchWaterUses() => database
+      .customSelect(
+        '''
+    SELECT water_profile_id, count(*) AS n, count(rating) AS rated,
+      avg(rating) AS rating, max(brewed_at_ms) AS last_ms
+    FROM brews WHERE water_profile_id IS NOT NULL GROUP BY water_profile_id
+    ''',
+        readsFrom: {database.brews},
+      )
+      .watch()
+      .map(
+        (rows) => {
+          for (final row in rows)
+            row.read<String>('water_profile_id'): (
+              count: row.read<int>('n'),
+              rated: row.read<int>('rated'),
+              rating: row.readNullable<double>('rating'),
+              lastMs: row.read<int>('last_ms'),
+            ),
+        },
+      );
+
   Stream<Map<String, int>> watchRecipientUses() => database
       .customSelect(
         'SELECT recipient_id, count(*) AS n FROM brews WHERE recipient_id IS NOT NULL GROUP BY recipient_id',

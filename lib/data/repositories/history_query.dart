@@ -6,6 +6,7 @@ typedef HistoryQuery = ({
   bool archived,
   bool ascending,
   String? coffeeId,
+  String? waterProfileId,
   String? methodId,
   String? methodName,
   String? grinderName,
@@ -34,6 +35,10 @@ List<int> selectHistory(HistoryRequest request) {
     if (toolMatches != null && !toolMatches.contains(brew.id)) continue;
     if (!query.archived && brew.archivedAtMs != null) continue;
     if (query.coffeeId != null && brew.coffeeId != query.coffeeId) continue;
+    if (query.waterProfileId != null &&
+        brew.waterProfileId != query.waterProfileId) {
+      continue;
+    }
     if (query.methodId != null) {
       if (brew.methodId != null) {
         if (brew.methodId != query.methodId) continue;

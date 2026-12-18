@@ -20,6 +20,7 @@ const HistoryQuery selection = (
   endMs: null,
   grinderName: null,
   toolIds: <String>[],
+  waterProfileId: null,
   minimumRating: null,
 );
 Future<void> until(bool Function() ready) async {
@@ -98,6 +99,7 @@ void main() {
         endMs: null,
         grinderName: null,
         toolIds: const <String>[],
+        waterProfileId: null,
         minimumRating: null,
       ));
       await until(() => !model.busy);
@@ -208,6 +210,7 @@ void main() {
       endMs: null,
       grinderName: null,
       toolIds: const <String>[],
+      waterProfileId: null,
       minimumRating: null,
     ));
     await Future<void>.delayed(const Duration(milliseconds: 2));

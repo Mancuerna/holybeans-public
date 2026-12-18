@@ -28,6 +28,7 @@ HistoryQuery selection({
   toolIds: tools,
   startMs: null,
   endMs: null,
+  waterProfileId: null,
   minimumRating: rating,
 );
 

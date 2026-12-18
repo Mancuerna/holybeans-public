@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/brew_stats.dart';
 import 'package:holybeans/data/repositories/stats_insights.dart';
+import 'package:holybeans/data/repositories/water_results.dart';
 import 'package:holybeans/domain/freshness.dart';
 import 'package:holybeans/domain/grinder_consumption.dart';
 import 'package:holybeans/domain/stats_comparison.dart';
@@ -85,6 +86,7 @@ class StatsData {
                 (seconds: seconds, rating: brew.rating),
         ]);
   late final learning = learningCurve(allBrews, _rangeBrews);
+  late final waters = WaterResults.fromBrews(_rangeBrews);
   late final temperatures = ratingByTemperature(_rangeBrews);
   late final _purchaseLots = range == StatsRange.thisYear
       ? lots
@@ -160,6 +162,7 @@ class StatsData {
     bestEspressoTimes,
     learning,
     temperatures,
+    waters,
     bought,
     values,
     spent,

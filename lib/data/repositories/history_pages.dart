@@ -41,6 +41,15 @@ class HistoryPages {
       row.read<String>('method_name'),
   ];
 
+  Future<Map<String, String>> waters() async => {
+    for (final row in await reads.database.customSelect('''
+      SELECT w.id, w.name FROM water_profiles w
+      WHERE EXISTS (SELECT 1 FROM brews b WHERE b.water_profile_id = w.id)
+      ORDER BY lower(w.name), w.id
+    ''').get())
+      row.read<String>('id'): row.read<String>('name'),
+  };
+
   Future<List<String>> grinders() async => [
     for (final row
         in await reads.database
@@ -95,6 +104,9 @@ class HistoryPages {
           variables.addAll(ids.map(Variable.new));
         }
         if (query.coffeeId != null) where('b.coffee_id = ?', query.coffeeId!);
+        if (query.waterProfileId case final water?) {
+          where('b.water_profile_id = ?', water);
+        }
         if (query.methodId != null) {
           conditions.add(
             '(b.method_id = ? OR (b.method_id IS NULL AND b.method_name = ?))',

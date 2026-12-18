@@ -85,6 +85,7 @@ Future<void> runJournalAudit(
         endMs: null,
         grinderName: null,
         toolIds: <String>[],
+        waterProfileId: null,
         minimumRating: null,
       );
       late HistoryPage page;
@@ -113,6 +114,7 @@ Future<void> runJournalAudit(
       endMs: null,
       grinderName: null,
       toolIds: <String>[],
+      waterProfileId: null,
       minimumRating: null,
     );
     final first = await pages.page(query, live.data.coffees);

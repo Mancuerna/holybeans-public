@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/data/repositories/equipment_overview.dart';
 import 'package:holybeans/domain/water_chemistry.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/core/detail_widgets.dart';
+import 'package:holybeans/ui/core/motion.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/equipment/water_profile_values.dart';
 import 'package:intl/intl.dart';
@@ -18,6 +21,8 @@ class WaterProfileCard extends StatelessWidget {
     this.onPrepare,
     this.onCompare,
     this.onTarget,
+    this.usage,
+    this.onShowBrews,
   });
 
   final WaterProfile profile;
@@ -29,6 +34,8 @@ class WaterProfileCard extends StatelessWidget {
   final VoidCallback? onPrepare;
   final VoidCallback? onCompare;
   final VoidCallback? onTarget;
+  final WaterUse? usage;
+  final VoidCallback? onShowBrews;
 
   @override
   Widget build(BuildContext context) {
@@ -128,6 +135,12 @@ class WaterProfileCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+              if (usage case final use? when use.count > 0)
+                _JournalSummary(
+                  id: profile.id,
+                  use: use,
+                  onShowBrews: onShowBrews,
+                ),
               if (profile.archivedAtMs != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -177,6 +190,81 @@ class WaterProfileCard extends StatelessWidget {
         PopupMenuItem(value: 'delete', child: Text(strings.deleteWaterProfile)),
     ],
   );
+}
+
+class _JournalSummary extends StatelessWidget {
+  const _JournalSummary({
+    required this.id,
+    required this.use,
+    required this.onShowBrews,
+  });
+  final String id;
+  final WaterUse use;
+  final VoidCallback? onShowBrews;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppLocalizations.of(context);
+    final number = NumberFormat('0.##', regionalLocale.toString());
+    final duration = motionDuration(context, const Duration(milliseconds: 200));
+    return ExpansionTile(
+      key: PageStorageKey('water-journal-$id'),
+      expansionAnimationStyle: AnimationStyle(duration: duration),
+      onExpansionChanged: (expanded) async {
+        if (!expanded) return;
+        // Wait for the full height so the history action clears the bottom bar.
+        await WidgetsBinding.instance.endOfFrame;
+        if (duration != Duration.zero) {
+          await Future<void>.delayed(duration);
+          await WidgetsBinding.instance.endOfFrame;
+        }
+        if (!context.mounted) return;
+        final scroll = Scrollable.maybeOf(context);
+        if (scroll == null || scroll.position.isScrollingNotifier.value) return;
+        await Scrollable.ensureVisible(
+          context,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          duration: duration,
+          curve: Curves.easeOut,
+        );
+      },
+      tilePadding: EdgeInsets.zero,
+      shape: const Border(),
+      collapsedShape: const Border(),
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      dense: true,
+      title: Text(
+        s.waterJournal,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
+      children: [
+        StatGrid(
+          key: ValueKey('water-stats-$id'),
+          items: [
+            StatItem(s.statsBrews, number.format(use.count)),
+            StatItem(
+              s.methodAverage,
+              use.rating == null ? '—' : number.format(use.rating),
+              caption: s.statsRatedCount(use.rated),
+            ),
+            StatItem(
+              s.lastUsed,
+              DateFormat.MMMd(s.localeName)
+                  .format(DateTime.fromMillisecondsSinceEpoch(use.lastMs)),
+            ),
+          ],
+        ),
+        if (onShowBrews != null)
+          TextButton.icon(
+            key: ValueKey('water-brews-$id'),
+            onPressed: onShowBrews,
+            icon: const Icon(Icons.history_rounded),
+            label: Text(s.navHistory),
+          ),
+      ],
+    );
+  }
 }
 
 class _WaterSummary extends StatelessWidget {

@@ -654,6 +654,14 @@ class _JournalShellState extends State<JournalShell>
         onSectionChanged: (section) =>
             setState(() => equipmentSection = section),
         showArchived: showArchivedEquipment,
+        onShowWaterBrews: (water) {
+          historyFilters.update(() {
+            historyFilters.resetForNavigation();
+            historyFilters.water = (id: water.id, name: water.name);
+            historyFilters.showArchived = true;
+          });
+          setState(() => tab = 2);
+        },
         onShowMethodBrews: (method) {
           // Every brew of the method, archived ones too, as its card
           // counts them.
