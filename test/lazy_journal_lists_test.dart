@@ -5,6 +5,7 @@ import 'package:holybeans/main.dart';
 import 'package:holybeans/ui/beans/bean_card.dart';
 import 'package:holybeans/ui/beans/beans_tab.dart';
 import 'package:holybeans/ui/brews/brew_card.dart';
+import 'package:holybeans/ui/brews/brew_form.dart';
 import 'package:holybeans/ui/brews/history_tab.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/core/page_layout.dart';
@@ -86,7 +87,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
   });
 
-  testWidgets('history pins the local month and year in both directions', (
+  testWidgets('history pins the month and brew action in both directions', (
     tester,
   ) async {
     final database = memoryDatabase();
@@ -128,22 +129,32 @@ void main() {
     );
     final january = heading('January $year');
     final december = heading('December ${year - 1}');
+    final brewAction = find.byKey(const ValueKey('journal-brew')).hitTestable();
     expect(tester.getTopLeft(january).dy, greaterThan(top));
     for (final offset in [250.0, 550.0]) {
       position.jumpTo(offset);
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(january).dy, closeTo(top, 0.1));
+      expect(brewAction, findsOneWidget);
     }
     final lastCard = find.byKey(ValueKey('brew-card-$oldest'));
     for (var i = 0; i < 20 && lastCard.hitTestable().evaluate().isEmpty; i++) {
       await tester.drag(scroll, const Offset(0, -350));
       await tester.pumpAndSettle();
+      expect(brewAction, findsOneWidget);
     }
     expect(lastCard.hitTestable(), findsOneWidget);
     expect(tester.getTopLeft(december).dy, closeTo(top, 0.1));
+    expect(brewAction, findsOneWidget);
+    await tester.tap(brewAction);
+    await tester.pumpAndSettle();
+    expect(find.byType(BrewForm), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     position.jumpTo(300);
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(january).dy, closeTo(top, 0.1));
+    expect(brewAction, findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });

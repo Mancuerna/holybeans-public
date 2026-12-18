@@ -249,16 +249,10 @@ class _HistoryTabState extends State<HistoryTab> {
           for (final section in model.months)
             SliverMainAxisGroup(
               slivers: [
-                PinnedHeaderSliver(
-                  child: ColoredBox(
-                    color: Theme.of(context).scaffoldBackgroundColor,
-                    child: JournalHeading(
-                      title: _monthHeader(context, section.month),
-                      action: section.start == 0 && widget.brewAction != null
-                          ? widget.brewAction!
-                          : const SizedBox.shrink(),
-                    ),
-                  ),
+                _monthHeading(
+                  context,
+                  section.month,
+                  first: section.start == 0,
                 ),
                 _monthBrews(section.start, section.count),
               ],
@@ -316,16 +310,53 @@ class _HistoryTabState extends State<HistoryTab> {
     );
   }
 
-  Widget _monthHeader(BuildContext context, DateTime date) {
+  Widget _monthHeading(
+    BuildContext context,
+    DateTime date, {
+    required bool first,
+  }) {
+    final theme = Theme.of(context);
     final locale = AppLocalizations.of(context).localeName;
     final month = DateFormat.yMMMM(locale).format(date);
-    return Semantics(
+    final title = Semantics(
       header: true,
       child: Text(
         toBeginningOfSentenceCase(month),
-        style: Theme.of(context).textTheme.titleMedium
-            ?.copyWith(fontWeight: FontWeight.w700),
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
       ),
+    );
+    final action = widget.brewAction;
+    Widget heading({required bool showAction}) => PinnedHeaderSliver(
+      child: ColoredBox(
+        color: theme.scaffoldBackgroundColor,
+        child: JournalHeading(
+          title: title,
+          // Reserve the button's space so cards don't jump when the month pins.
+          action: action == null
+              ? const SizedBox.shrink()
+              : Visibility(
+                  visible: showAction,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: action,
+                ),
+        ),
+      ),
+    );
+
+    final active = heading(showAction: true);
+    if (first || action == null) return active;
+    final inactive = heading(showAction: false);
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final atTop =
+            constraints.remainingPaintExtent >=
+            constraints.viewportMainAxisExtent;
+        return atTop ? active : inactive;
+      },
     );
   }
 
