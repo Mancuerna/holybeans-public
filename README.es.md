@@ -34,7 +34,9 @@ en Google Drive y las conexiones con dispositivos son opcionales.
   Guarda el peso del portafiltro con su cesta y resta la tara para rellenar la
   dosis de espresso, a mano o desde una báscula conectada.
 - **Durante la preparación:** temporizadores, planes de vertido, curvas y conexión
-  opcional con básculas y sensores de presión.
+  opcional con básculas y sensores de presión. En espresso, amplía la gráfica
+  de la báscula para ver el tiempo y el peso en horizontal. Puedes volver al
+  formulario sin interrumpir la grabación.
 - **Cata y cafeterías:** notas personales, visitas a cafeterías y estadísticas de tus hábitos.
 - **Tu equipo:** molinos, cafeteras, herramientas y recetas de agua. Comparte fichas
   de cafés y preparaciones o imprime etiquetas con impresoras compatibles.
