@@ -8,6 +8,7 @@ import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/equipment/equipment_delete.dart';
 import 'package:holybeans/ui/equipment/water_calculator_page.dart';
 import 'package:holybeans/ui/equipment/water_chart.dart';
+import 'package:holybeans/ui/equipment/water_preparation.dart';
 import 'package:holybeans/ui/equipment/water_profile_card.dart';
 import 'package:holybeans/ui/equipment/water_profile_form.dart';
 import 'package:holybeans/ui/equipment/water_profile_values.dart';
@@ -33,7 +34,7 @@ class _WaterProfilesListState extends State<WaterProfilesList> {
       .watchWaterProfiles(includeArchived: true);
 
   bool graph = false;
-  bool references = true;
+  bool references = false;
 
   Future<void> _edit(WaterProfile profile) async {
     final result = await showWaterProfileForm(
@@ -85,63 +86,85 @@ class _WaterProfilesListState extends State<WaterProfilesList> {
             )
             .toList();
         final largeText = MediaQuery.textScalerOf(context).scale(10) > 13;
-        final header = Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              // A tool, not a heading: a row that reads as something
-              // to open, with what it does.
-              Expanded(
-                child: Card(
-                  color: Theme.of(context).colorScheme.secondaryContainer,
-                  child: ListTile(
-                    key: const ValueKey('open-water-calculator'),
-                    contentPadding: const EdgeInsetsDirectional.only(
-                      start: 16,
-                      end: 8,
-                    ),
-                    leading: const Icon(Icons.calculate_outlined),
-                    title: Text(strings.waterCalculator),
-                    // At large text the name alone says it.
-                    subtitle: largeText
-                        ? null
-                        : Text(strings.waterCalculatorEntryHint),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () =>
-                        showWaterCalculator(context, widget.repository),
-                  ),
-                ),
-              ),
-              IconButton(
-                key: const ValueKey('toggle-water-graph'),
-                tooltip: graph ? strings.waterList : strings.waterGraph,
-                icon: Icon(graph ? Icons.list : Icons.scatter_plot_outlined),
-                onPressed: () => setState(() => graph = !graph),
-              ),
-            ],
-          ),
+        final graphLabel = graph ? strings.waterList : strings.waterGraph;
+        final graphIcon = Icon(
+          graph ? Icons.list : Icons.scatter_plot_outlined,
         );
-        // At large text the header never takes more than part of a short
-        // screen; if it does not fit there it scrolls instead of overflowing.
+        void toggleGraph() => setState(() => graph = !graph);
         return LayoutBuilder(
-          builder: (context, constraints) => Column(
-            children: [
-              if (largeText)
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: constraints.maxHeight * .45,
-                  ),
-                  child: SingleChildScrollView(child: header),
-                )
-              else
-                header,
-              Expanded(
-                child: graph
-                    ? _graph(visible, strings)
-                    : _list(visible, strings),
+          builder: (context, constraints) {
+            final sideBySide =
+                constraints.maxHeight < 250 &&
+                constraints.maxWidth >= 620 &&
+                !largeText;
+            final calculator = Card(
+              color: Theme.of(context).colorScheme.secondaryContainer,
+              child: ListTile(
+                key: const ValueKey('open-water-calculator'),
+                contentPadding: const EdgeInsetsDirectional.only(
+                  start: 16,
+                  end: 8,
+                ),
+                leading: const Icon(Icons.calculate_outlined),
+                title: Text(strings.waterCalculator),
+                subtitle: largeText || sideBySide
+                    ? null
+                    : Text(strings.waterCalculatorEntryHint),
+                trailing: sideBySide
+                    ? null
+                    : const Icon(Icons.chevron_right_rounded),
+                onTap: () => showWaterCalculator(context, widget.repository),
               ),
-            ],
-          ),
+            );
+            final header = Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: sideBySide
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        calculator,
+                        TextButton.icon(
+                          key: const ValueKey('toggle-water-graph'),
+                          onPressed: toggleGraph,
+                          icon: graphIcon,
+                          label: Text(graphLabel),
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(child: calculator),
+                        IconButton(
+                          key: const ValueKey('toggle-water-graph'),
+                          tooltip: graphLabel,
+                          icon: graphIcon,
+                          onPressed: toggleGraph,
+                        ),
+                      ],
+                    ),
+            );
+            final list = CustomScrollView(
+              key: PageStorageKey('water-profiles-$graph-$sideBySide'),
+              slivers: [
+                if (!sideBySide) SliverToBoxAdapter(child: header),
+                if (graph)
+                  SliverToBoxAdapter(child: _graph(visible, strings))
+                else
+                  _list(visible, strings),
+              ],
+            );
+            if (!sideBySide) return list;
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 300,
+                  child: SingleChildScrollView(child: header),
+                ),
+                Expanded(child: list),
+              ],
+            );
+          },
         );
       },
     );
@@ -149,7 +172,7 @@ class _WaterProfilesListState extends State<WaterProfilesList> {
 
   Widget _list(List<WaterProfile> visible, AppLocalizations s) {
     if (visible.isEmpty) {
-      return Center(
+      return SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
@@ -159,92 +182,106 @@ class _WaterProfilesListState extends State<WaterProfilesList> {
         ),
       );
     }
-    return ListView.separated(
+    return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-      itemCount: visible.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (context, index) => WaterProfileCard(
-        profile: visible[index],
-        onEdit: () => _edit(visible[index]),
-        onArchive: () => _archive(visible[index]),
-        onDelete: () => deleteEquipmentAfterConfirming(
-          context,
-          name: visible[index].name,
-          check: () =>
-              widget.repository.waterProfileDeletionBlockers(visible[index].id),
-          delete: () =>
-              widget.repository.deleteUnusedWaterProfile(visible[index].id),
+      sliver: SliverList.separated(
+        itemCount: visible.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        itemBuilder: (context, index) => WaterProfileCard(
+          profile: visible[index],
+          onEdit: () => _edit(visible[index]),
+          onArchive: () => _archive(visible[index]),
+          onDelete: () => deleteEquipmentAfterConfirming(
+            context,
+            name: visible[index].name,
+            check: () => widget.repository.waterProfileDeletionBlockers(
+              visible[index].id,
+            ),
+            delete: () =>
+                widget.repository.deleteUnusedWaterProfile(visible[index].id),
+          ),
+          onCalculate: () => showWaterCalculator(
+            context,
+            widget.repository,
+            initialWater: visible[index],
+          ),
+          onTarget: () => showWaterCalculator(
+            context,
+            widget.repository,
+            targetWater: visible[index],
+          ),
+          onPrepare: visible[index].recipeJson == null
+              ? null
+              : () => prepareWater(context, visible[index]),
+          onRecipe: visible[index].recipeJson == null
+              ? null
+              : () => showWaterCalculator(
+                  context,
+                  widget.repository,
+                  seed: WaterRecipe.fromJson(visible[index].recipeJson!),
+                ),
         ),
-        onCalculate: () => showWaterCalculator(
-          context,
-          widget.repository,
-          initialWater: visible[index],
-        ),
-        onRecipe: visible[index].recipeJson == null
-            ? null
-            : () => showWaterCalculator(
-                context,
-                widget.repository,
-                seed: WaterRecipe.fromJson(visible[index].recipeJson!),
-              ),
       ),
     );
   }
 
-  Widget _graph(List<WaterProfile> visible, AppLocalizations s) => ListView(
+  Widget _graph(List<WaterProfile> visible, AppLocalizations s) => Padding(
     padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
-    children: [
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(s.waterReferences),
-        value: references,
-        onChanged: (value) => setState(() => references = value),
-      ),
-      WaterChart(
-        points: [
-          for (final profile in visible)
-            WaterChartPoint(
-              id: profile.id,
-              label: profile.name,
-              water: compositionOf(profile),
-            ),
-          if (references)
-            for (final preset in WaterPreset.values)
+    child: Column(
+      children: [
+        if (visible.isNotEmpty)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(s.waterReferences),
+            value: references,
+            onChanged: (value) => setState(() => references = value),
+          ),
+        WaterChart(
+          points: [
+            for (final profile in visible)
               WaterChartPoint(
-                id: 'preset-${preset.name}',
-                label: presetLabel(s, preset),
-                water: preset.composition,
-                kind: WaterPointKind.reference,
+                id: profile.id,
+                label: profile.name,
+                water: compositionOf(profile),
               ),
-        ],
-        onPoint: (point) async {
-          final profile = visible.where((p) => p.id == point.id).firstOrNull;
-          if (profile != null) {
-            await _edit(profile);
-          } else {
-            final preset = WaterPreset.values.singleWhere(
-              (p) => point.id == 'preset-${p.name}',
-            );
-            final doses = preset.gramsPerLitre(CalciumForm.dihydrate);
-            await showWaterCalculator(
-              context,
-              widget.repository,
-              seed: WaterRecipe(
-                litres: 1,
-                calcium: CalciumForm.dihydrate,
-                mode: WaterCalculationMode.preset,
-                base: WaterComposition.distilled(),
-                baseSource: WaterBaseSource.distilled,
-                target: preset.composition,
-                presetId: preset.name,
-                grams: doses,
-                availableSalts: doses.keys.toSet(),
-              ),
-            );
-          }
-        },
-      ),
-    ],
+            if (references || visible.isEmpty)
+              for (final preset in WaterPreset.values)
+                WaterChartPoint(
+                  id: 'preset-${preset.name}',
+                  label: presetLabel(s, preset),
+                  water: preset.composition,
+                  kind: WaterPointKind.reference,
+                ),
+          ],
+          onPoint: (point) async {
+            final profile = visible.where((p) => p.id == point.id).firstOrNull;
+            if (profile != null) {
+              await _edit(profile);
+            } else {
+              final preset = WaterPreset.values.singleWhere(
+                (p) => point.id == 'preset-${p.name}',
+              );
+              final doses = preset.gramsPerLitre(CalciumForm.dihydrate);
+              await showWaterCalculator(
+                context,
+                widget.repository,
+                seed: WaterRecipe(
+                  litres: 1,
+                  calcium: CalciumForm.dihydrate,
+                  mode: WaterCalculationMode.preset,
+                  base: WaterComposition.distilled(),
+                  baseSource: WaterBaseSource.distilled,
+                  target: preset.composition,
+                  presetId: preset.name,
+                  grams: doses,
+                  availableSalts: doses.keys.toSet(),
+                ),
+              );
+            }
+          },
+        ),
+      ],
+    ),
   );
 }
 

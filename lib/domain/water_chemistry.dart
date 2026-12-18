@@ -90,6 +90,18 @@ class WaterComposition {
         : calciumCarbonateMass * (ca / 40.078 + mg / 24.305);
   }
 
+  /// Allow for a GH rounded to whole ppm on a label.
+  bool get conflictingGh {
+    final calculated = calculatedGh;
+    return measuredGh != null &&
+        calculated != null &&
+        (measuredGh! - calculated).abs() > 0.5;
+  }
+
+  WaterComposition resolveGh({required bool useIons}) => useIons
+      ? WaterComposition(ions: ions, measuredKh: measuredKh)
+      : WaterComposition(measuredGh: gh, measuredKh: kh);
+
   double? get calciumMagnesiumMassRatio {
     final ca = this[WaterIon.calcium];
     final mg = this[WaterIon.magnesium];
@@ -339,6 +351,17 @@ class WaterRecipe {
   WaterComposition get added => waterFromSalts(grams, litres, calcium);
 
   WaterComposition get result => base.add(added);
+
+  bool get reachesHardnessAndAlkalinity {
+    final expected = target;
+    final actual = result;
+    return expected?.gh != null &&
+        expected?.kh != null &&
+        actual.gh != null &&
+        actual.kh != null &&
+        (actual.gh! - expected!.gh!).abs() <= .1 &&
+        (actual.kh! - expected.kh!).abs() <= .1;
+  }
 
   String toJson() => jsonEncode({
     'version': 1,

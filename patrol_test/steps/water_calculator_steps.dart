@@ -31,17 +31,16 @@ Future<void> checkWaterCalculator(
   await $.pumpAndSettle();
   await $.tap(find.text('Water'));
   await $.tap(find.byKey(const ValueKey('open-water-calculator')));
+  await $.tap(find.byKey(const ValueKey('water-task-preset')));
   await $.enterText(find.byKey(const ValueKey('water-litres')), '5');
-  await $.scrollUntilVisible(
-    finder: find.byKey(const ValueKey('water-preset')),
-  );
+  await $.tester.ensureVisible(find.byKey(const ValueKey('water-preset')));
+  await $.pumpAndSettle();
   await $.tap(find.byKey(const ValueKey('water-preset')));
   await $.tap(find.text('Rao/Perger (Gagné 2018)').last);
-  // Selecting a preset supplies its salts automatically.
+  await $.tap(find.text('Include recipe salts'));
   expect(find.byKey(const ValueKey('water-use-recipe-salts')), findsNothing);
   await $.scrollUntilVisible(
     finder: find.byKey(const ValueKey('water-calcium-form')),
-    scrollDirection: AxisDirection.up,
   );
   await $.tap(find.byKey(const ValueKey('water-calcium-form')));
   await $.tap(find.text('Anhydrous (CaCl₂)').last);
@@ -59,7 +58,7 @@ Future<void> checkWaterCalculator(
     scrollDirection: AxisDirection.up,
   );
   await $.tap(find.byKey(const ValueKey('water-mode')));
-  await $.tap(find.text('Doses for a target').last);
+  await $.tap(find.text('Reach a target').last);
   await $.scrollUntilVisible(
     finder: find.byKey(const ValueKey('water-alternatives')),
   );
@@ -104,10 +103,10 @@ Future<void> checkWaterCalculator(
     finder: find.byKey(const ValueKey('water-dose-calciumChloride')),
   );
   await $.takeNativeScreenshot('water-mixture-doses');
-  await $.tap(find.byKey(const ValueKey('water-save-result')));
+  await _reviewAndSave($);
   await $.tap(find.text('Cancel').last);
   expect(await database.select(database.waterProfiles).get(), isEmpty);
-  await $.tap(find.byKey(const ValueKey('water-save-result')));
+  await _reviewAndSave($);
   await $.enterText(
     find.widgetWithText(TextFormField, 'Profile name'),
     'Patrol Ca Mg mixture',
@@ -125,6 +124,9 @@ Future<void> checkWaterCalculator(
   expect(profiles.single.ph, isNull);
   await $.platformAutomator.android.pressBack();
   await $.waitUntilVisible(find.byKey(const ValueKey('toggle-water-graph')));
+  await $.tester.ensureVisible(
+    find.byKey(const ValueKey('toggle-water-graph')),
+  );
   await $.tap(find.byKey(const ValueKey('toggle-water-graph')));
   await $.scrollUntilVisible(
     finder: find.byKey(ValueKey('water-point-${profiles.single.id}')),
@@ -133,6 +135,9 @@ Future<void> checkWaterCalculator(
   await $.tap(find.byKey(ValueKey('water-point-${profiles.single.id}')));
   await $.waitUntilVisible(find.text('Edit water profile'));
   await $.tap(find.text('Cancel').last);
+  await $.tester.ensureVisible(
+    find.byKey(const ValueKey('toggle-water-graph')),
+  );
   await $.tap(find.byKey(const ValueKey('toggle-water-graph')));
   await $.tap(find.byTooltip('Actions'));
   await $.tap(find.text('Open recipe'));
@@ -158,6 +163,7 @@ Future<void> checkWaterCalculator(
   await $.platformAutomator.android.pressBack();
   await $.waitUntilVisible(find.byKey(const ValueKey('open-water-calculator')));
   await $.tap(find.byKey(const ValueKey('open-water-calculator')));
+  await $.tap(find.byKey(const ValueKey('water-task-preset')));
   await $.tap(find.byKey(const ValueKey('water-mineral')));
   await $.scrollUntilVisible(
     finder: find.byKey(const ValueKey('water-base-more-ions')),
@@ -180,7 +186,7 @@ Future<void> checkWaterCalculator(
     finder: find.byKey(const ValueKey('water-excess')),
   );
   await $.takeNativeScreenshot('water-bottle-excess-comparison');
-  await $.tap(find.byKey(const ValueKey('water-save-result')));
+  await _reviewAndSave($);
   await $.enterText(
     find.widgetWithText(TextFormField, 'Profile name'),
     'Patrol mineral bottle',
@@ -208,9 +214,10 @@ Future<void> checkWaterCalculator(
   );
   await $.tap(find.byKey(const ValueKey('water-add-salt')));
   await $.tap(find.text('Potassium bicarbonate').last);
-  await $.scrollUntilVisible(finder: find.byKey(const ValueKey('water-mode')));
+  await $.tester.ensureVisible(find.byKey(const ValueKey('water-mode')));
+  await $.pumpAndSettle();
   await $.tap(find.byKey(const ValueKey('water-mode')));
-  await $.tap(find.text('Result of my doses').last);
+  await $.tap(find.text('Calculate my mix').last);
   final potassiumDose = find.byKey(
     const ValueKey('water-amount-potassiumBicarbonate'),
   );
@@ -224,7 +231,7 @@ Future<void> checkWaterCalculator(
     finder: find.byKey(const ValueKey('water-potassium-added')),
   );
   expect(find.textContaining('K added 8.92 mg/L'), findsOneWidget);
-  await $.tap(find.byKey(const ValueKey('water-save-result')));
+  await _reviewAndSave($);
   await $.enterText(
     find.widgetWithText(TextFormField, 'Profile name'),
     'Patrol potassium bottle',
@@ -278,9 +285,11 @@ Future<void> checkDirectIonTarget(
     scrollDirection: AxisDirection.up,
   );
   await $.tap(find.byKey(const ValueKey('open-water-calculator')));
-  await $.scrollUntilVisible(finder: find.byKey(const ValueKey('water-mode')));
+  await $.tap(find.byKey(const ValueKey('water-task-preset')));
+  await $.tester.ensureVisible(find.byKey(const ValueKey('water-mode')));
+  await $.pumpAndSettle();
   await $.tap(find.byKey(const ValueKey('water-mode')));
-  await $.tap(find.text('Doses for a target').last);
+  await $.tap(find.text('Reach a target').last);
   expect(find.byKey(const ValueKey('water-alternatives')), findsNothing);
 
   for (final (key, value) in [
@@ -296,7 +305,6 @@ Future<void> checkDirectIonTarget(
   await $.takeNativeScreenshot('water-direct-ion-target');
   await $.scrollUntilVisible(
     finder: find.byKey(const ValueKey('water-remove-epsom')),
-    scrollDirection: AxisDirection.up,
   );
   await $.tap(find.byKey(const ValueKey('water-remove-epsom')));
   await $.scrollUntilVisible(
@@ -308,7 +316,7 @@ Future<void> checkDirectIonTarget(
     finder: find.byKey(const ValueKey('water-dose-magnesiumChloride')),
   );
   await $.takeNativeScreenshot('water-direct-ion-result');
-  await $.tap(find.byKey(const ValueKey('water-save-result')));
+  await _reviewAndSave($);
   await $.enterText(
     find.widgetWithText(TextFormField, 'Profile name'),
     'Patrol direct ions',
@@ -338,6 +346,7 @@ Future<void> checkSavedWaterTarget(
     scrollDirection: AxisDirection.up,
   );
   await $.tap(find.byKey(const ValueKey('open-water-calculator')));
+  await $.tap(find.byKey(const ValueKey('water-task-preset')));
   await $.enterText(find.byKey(const ValueKey('water-litres')), '3');
   await $.tap(find.byKey(const ValueKey('water-mineral')));
   for (final (key, value) in [
@@ -348,15 +357,10 @@ Future<void> checkSavedWaterTarget(
     await $.scrollUntilVisible(finder: find.byKey(ValueKey('water-base-$key')));
     await $.enterText(find.byKey(ValueKey('water-base-$key')), value);
   }
-  await $.scrollUntilVisible(
-    finder: find.byKey(const ValueKey('water-preset')),
-  );
+  await $.tester.ensureVisible(find.byKey(const ValueKey('water-preset')));
+  await $.pumpAndSettle();
   await $.tap(find.byKey(const ValueKey('water-preset')));
-  await $.tester.scrollUntilVisible(
-    find.text(source.name).hitTestable(),
-    120,
-    scrollable: find.byType(Scrollable).last,
-  );
+  await $.enterText(find.byKey(const ValueKey('water-search')), source.name);
   await $.pumpAndSettle();
   await $.takeNativeScreenshot('water-saved-target-menu');
   await $.tap(find.text(source.name).last);
@@ -374,7 +378,7 @@ Future<void> checkSavedWaterTarget(
   expect(result.grams[WaterSalt.epsom], greaterThan(0));
   expect(result.grams[WaterSalt.magnesiumChloride], 0);
   await $.takeNativeScreenshot('water-saved-target-result');
-  await $.tap(find.byKey(const ValueKey('water-save-result')));
+  await _reviewAndSave($);
   await $.enterText(
     find.widgetWithText(TextFormField, 'Profile name'),
     'Patrol saved target',
@@ -387,4 +391,12 @@ Future<void> checkSavedWaterTarget(
   );
   expect(saved.target!.toMap(), result.target!.toMap());
   expect(saved.presetId, isNull);
+}
+
+Future<void> _reviewAndSave(PatrolIntegrationTester $) async {
+  if (find.byKey(const ValueKey('water-view-result')).evaluate().isNotEmpty) {
+    await $.tap(find.byKey(const ValueKey('water-view-result')));
+    await $.pumpAndSettle();
+  }
+  await $.tap(find.byKey(const ValueKey('water-save-result')));
 }

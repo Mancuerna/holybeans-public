@@ -2,11 +2,23 @@ import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/domain/water_chemistry.dart';
 import 'package:holybeans/domain/water_presets.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/core/form_widgets.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:intl/intl.dart';
 
 String formatDoseGrams(double grams) =>
     NumberFormat('0.000', regionalLocale.toString()).format(grams);
+
+String formatWaterDose(double grams) {
+  if (grams >= .01 || grams == 0) return '${formatDoseGrams(grams)} g';
+  final mg = grams * 1000;
+  if (mg < .001) return '< ${fieldNumber(.001)} mg';
+  return '${fieldNumber(mg)} mg';
+}
+
+String waterSummary(WaterComposition water) =>
+    'GH ${water.gh == null ? "—" : fieldNumber(water.gh!, decimals: 2)}'
+    ' · KH ${water.kh == null ? "—" : fieldNumber(water.kh!, decimals: 2)}';
 
 WaterComposition compositionOf(WaterProfile profile) => WaterComposition(
   measuredGh: profile.ghPpmAsCaCO3,

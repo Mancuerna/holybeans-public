@@ -52,7 +52,7 @@ class WaterCompositionComparison extends StatelessWidget {
                           goal != null &&
                           value(waters[i]) != null &&
                           (value(waters[i])! - goal).abs() > .1
-                      ? Theme.of(context).colorScheme.tertiary
+                      ? Theme.of(context).colorScheme.error
                       : null,
                 ),
               ),
@@ -73,34 +73,48 @@ class WaterCompositionComparison extends StatelessWidget {
           s.waterCompositionUnits,
           style: Theme.of(context).textTheme.bodySmall,
         ),
-        Table(
-          columnWidths: const {0: FlexColumnWidth(1.3)},
-          children: [
-            TableRow(
-              children: [
-                const SizedBox.shrink(),
-                for (final label in labels)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 10,
-                      horizontal: 3,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final minWidth = MediaQuery.textScalerOf(context).scale(320);
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: constraints.maxWidth < minWidth
+                    ? minWidth
+                    : constraints.maxWidth,
+                child: Table(
+                  columnWidths: const {0: FlexColumnWidth(1.1)},
+                  children: [
+                    TableRow(
+                      children: [
+                        const SizedBox.shrink(),
+                        for (final label in labels)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 10,
+                              horizontal: 3,
+                            ),
+                            child: Text(
+                              label,
+                              textAlign: TextAlign.end,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                      ],
                     ),
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.end,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-              ],
-            ),
-            row('KH', (w) => w.kh),
-            for (final ion in waterDisplayIons)
-              row(ionSymbol(ion), (w) => w[ion]),
-            if (showDerived) ...[
-              row('GH', (w) => w.gh),
-              row(s.waterMassRatio, (w) => w.calciumMagnesiumMassRatio),
-            ],
-          ],
+                    row('KH', (w) => w.kh),
+                    for (final ion in waterDisplayIons)
+                      row(ionSymbol(ion), (w) => w[ion]),
+                    if (showDerived) ...[
+                      row('GH', (w) => w.gh),
+                      row(s.waterMassRatio, (w) => w.calciumMagnesiumMassRatio),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ],
     );

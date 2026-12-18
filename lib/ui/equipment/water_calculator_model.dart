@@ -8,7 +8,16 @@ import 'package:holybeans/ui/core/form_widgets.dart';
 import 'package:holybeans/ui/equipment/water_profile_values.dart';
 
 class WaterCalculatorModel extends ChangeNotifier {
-  WaterCalculatorModel({WaterRecipe? seed, WaterProfile? initialWater}) {
+  WaterCalculatorModel({
+    WaterRecipe? seed,
+    WaterProfile? initialWater,
+    WaterProfile? targetWater,
+    WaterCalculationMode initialMode = WaterCalculationMode.preset,
+  }) {
+    mode = initialMode;
+    if (initialMode == WaterCalculationMode.quantities && seed == null) {
+      scaleDoses = false;
+    }
     if (seed != null) {
       _loadRecipe(seed);
     } else if (initialWater != null) {
@@ -26,7 +35,11 @@ class WaterCalculatorModel extends ChangeNotifier {
       });
     }
     _manualVolume = seed?.litres ?? 1;
-    recalculate();
+    if (targetWater != null) {
+      useTarget(targetWater);
+    } else {
+      recalculate();
+    }
     if (seed != null) {
       final index = alternatives.indexWhere((r) => sameWaterDoses(r, seed));
       // Even if the current solver proposes different doses, open the exact
@@ -76,6 +89,25 @@ class WaterCalculatorModel extends ChangeNotifier {
     ...targetIons.values,
     ...amounts.values,
   ];
+  bool scaleDoses = true;
+  WaterProfile? targetProfile;
+
+  void resolveTargetGh({required bool useIons}) {
+    _savedTarget = _savedTarget!.resolveGh(useIons: useIons);
+    recalculate();
+  }
+
+  void resolveBaseGh({required bool useIons}) {
+    _settingFields = true;
+    _setBase(initialComposition!.resolveGh(useIons: useIons));
+    _settingFields = false;
+    recalculate();
+  }
+
+  bool get hasConflict =>
+      initialComposition?.conflictingGh == true ||
+      (isSavedTarget && _savedTarget?.conflictingGh == true);
+
   bool mineralWater = false;
   bool useSavedWater = false;
   String? savedBaseId;
@@ -131,7 +163,11 @@ class WaterCalculatorModel extends ChangeNotifier {
       <TextEditingController, ({String text, double value})>{};
 
   void _writeNumber(TextEditingController field, double? value) {
-    final text = value == null ? '' : fieldNumber(value);
+    final text = value == null
+        ? ''
+        : value > 0 && value < .01
+        ? fieldExact(value)
+        : fieldNumber(value);
     if (value == null) {
       _loadedNumbers.remove(field);
     } else {
@@ -234,6 +270,7 @@ class WaterCalculatorModel extends ChangeNotifier {
   void useTarget(WaterProfile profile) {
     mode = WaterCalculationMode.preset;
     isSavedTarget = true;
+    targetProfile = profile;
     savedTargetId = profile.id;
     savedTargetName = profile.name;
     _savedTarget = compositionOf(profile);
@@ -252,14 +289,15 @@ class WaterCalculatorModel extends ChangeNotifier {
     recalculate();
   }
 
-  Set<WaterSalt> get missingPresetSalts => isSavedTarget
-      ? {}
-      : preset
-            .gramsPerLitre(calcium)
-            .entries
-            .where((e) => e.value > 0 && !availableSalts.contains(e.key))
-            .map((e) => e.key)
-            .toSet();
+  Set<WaterSalt> get missingPresetSalts =>
+      isSavedTarget ? {} : missingFor(preset);
+
+  Set<WaterSalt> missingFor(WaterPreset reference) => reference
+      .gramsPerLitre(calcium)
+      .entries
+      .where((e) => e.value > 0 && !availableSalts.contains(e.key))
+      .map((e) => e.key)
+      .toSet();
 
   void usePresetSalts() {
     recipe = null;
@@ -267,16 +305,22 @@ class WaterCalculatorModel extends ChangeNotifier {
     recalculate();
   }
 
-  void choosePreset(WaterPreset value) {
+  void choosePreset(WaterPreset value, {bool includeSalts = true}) {
     preset = value;
     isSavedTarget = false;
+    targetProfile = null;
     savedTargetId = null;
     savedTargetName = null;
     _savedTarget = null;
-    usePresetSalts();
+    if (includeSalts) {
+      usePresetSalts();
+    } else {
+      recalculate();
+    }
   }
 
   void chooseMode(WaterCalculationMode value) {
+    if (value == mode) return;
     if (value == WaterCalculationMode.quantities && recipe != null) {
       _settingFields = true;
       for (final salt in WaterSalt.values) {
@@ -287,6 +331,7 @@ class WaterCalculatorModel extends ChangeNotifier {
     }
     mode = value;
     isSavedTarget = false;
+    targetProfile = null;
     savedTargetId = null;
     savedTargetName = null;
     _savedTarget = null;
@@ -297,6 +342,7 @@ class WaterCalculatorModel extends ChangeNotifier {
     final values = {
       for (final salt in availableSalts) salt: _read(amounts[salt]!) ?? 0,
     };
+    if (!scaleDoses) _manualVolume = volume;
     if (volume != _manualVolume) {
       _settingFields = true;
       for (final salt in availableSalts) {

@@ -29,12 +29,17 @@ class WaterAlternativesPicker extends StatelessWidget {
                   ? Icons.radio_button_checked
                   : Icons.radio_button_unchecked,
             ),
-            title: Text(i == 0 ? s.waterAutomaticProposal : s.waterAlternative),
+            title: Text(
+              i == 0
+                  ? s.waterAutomaticProposal
+                  : '${s.waterAlternative} $i · ${[for (final entry in model.alternatives[i].grams.entries)
+                      if (entry.value > 1e-8) saltFormula(entry.key, model.calcium)].join(' + ')}',
+            ),
             subtitle: Text(
               [
                 for (final salt in WaterSalt.values)
                   if (model.alternatives[i].grams[salt]! > 1e-8)
-                    '${saltLabel(s, salt)}: ${formatDoseGrams(model.alternatives[i].grams[salt]!)} g',
+                    '${saltLabel(s, salt)}: ${formatWaterDose(model.alternatives[i].grams[salt]!)}',
               ].join('\n'),
             ),
             onTap: () => model.selectAlternative(i),
