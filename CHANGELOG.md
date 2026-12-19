@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.43.1](https://github.com/Mancuerna/holybeans-public/compare/v1.43.0...v1.43.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **inventory:** complete frozen brew doses from confirmed stock ([#302](https://github.com/Mancuerna/holybeans-public/issues/302)) ([1f6db85](https://github.com/Mancuerna/holybeans-public/commit/1f6db852def783830c52108dcdad539d63b80216))
+* **settings:** move the full-screen chart option to Brewing and journal ([#299](https://github.com/Mancuerna/holybeans-public/issues/299)) ([92c1436](https://github.com/Mancuerna/holybeans-public/commit/92c1436b80b19e94ab5edf1851bb3f7db5b79a38))
+* **water:** show bicarbonate and explain missing calculator inputs ([#301](https://github.com/Mancuerna/holybeans-public/issues/301)) ([5762ff6](https://github.com/Mancuerna/holybeans-public/commit/5762ff6d988373b8e8d52fb937a2dabcc5c93f41))
+
 ## [1.43.0](https://github.com/Mancuerna/holybeans-public/compare/v1.42.0...v1.43.0) (2026-12-18)
 
 
