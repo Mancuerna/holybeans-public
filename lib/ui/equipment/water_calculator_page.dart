@@ -14,7 +14,6 @@ import 'package:holybeans/ui/equipment/water_calculator_result.dart';
 import 'package:holybeans/ui/equipment/water_choices.dart';
 import 'package:holybeans/ui/equipment/water_profile_form.dart';
 import 'package:holybeans/ui/equipment/water_profile_values.dart';
-import 'package:holybeans/ui/equipment/water_warning.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 Future<void> showWaterCalculator(
@@ -191,6 +190,10 @@ class _WaterCalculatorPageState extends State<WaterCalculatorPage> {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    // Keep the hint visible while typing, leaving room for the focused field
+    // in short landscape windows where the keyboard covers the action bar.
+    final liftBar = MediaQuery.sizeOf(context).height - keyboard >= 360;
     return Scaffold(
       appBar: AppBar(title: Text(s.waterCalculator)),
       body: FutureBuilder<List<WaterProfile>>(
@@ -218,9 +221,7 @@ class _WaterCalculatorPageState extends State<WaterCalculatorPage> {
                     ),
                     const SizedBox(height: 24),
                     SizedBox(key: resultKey),
-                    if (model.hasConflict)
-                      WaterWarning(s.waterConflictHint)
-                    else if (recipe != null) ...[
+                    if (recipe != null && !model.hasConflict) ...[
                       if (model.mode == WaterCalculationMode.preset)
                         Text(
                           model.isSavedTarget
@@ -244,17 +245,7 @@ class _WaterCalculatorPageState extends State<WaterCalculatorPage> {
                             ? () => _link(target, recipe)
                             : null,
                       ),
-                    ] else
-                      Text(
-                        model.missingTarget
-                            ? s.waterMissingTarget
-                            : model.missingMixtureBase
-                            ? s.waterMixtureMissingBase
-                            : model.missingBase
-                            ? s.waterMissingBase
-                            : s.waterInvalidCalculation,
-                        key: const ValueKey('water-calculation-error'),
-                      ),
+                    ],
                     if (model.mode == WaterCalculationMode.preset &&
                         !model.isSavedTarget)
                       Align(
@@ -276,14 +267,20 @@ class _WaterCalculatorPageState extends State<WaterCalculatorPage> {
         ),
       ),
       bottomNavigationBar: SafeArea(
+        top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            8,
+            20,
+            12 + (liftBar ? keyboard : 0),
+          ),
           child: ListenableBuilder(
             listenable: Listenable.merge([model, reviewing]),
             builder: (context, _) {
               final ready = model.recipe != null && !model.hasConflict;
               final save = reviewing.value && ready;
-              return Row(
+              final actions = Row(
                 children: [
                   if (reviewing.value)
                     IconButton(
@@ -317,10 +314,66 @@ class _WaterCalculatorPageState extends State<WaterCalculatorPage> {
                   ),
                 ],
               );
+              if (ready) return actions;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _calculationHint(s, model),
+                      key: const ValueKey('water-calculation-error'),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  actions,
+                ],
+              );
             },
           ),
         ),
       ),
     );
   }
+}
+
+String _calculationHint(AppLocalizations s, WaterCalculatorModel model) {
+  if (model.litres.text.trim().isEmpty) return s.waterMissingVolume;
+  if (model.hasConflict) return s.waterResolveGh;
+  if (model.missingTarget || model.missingBase || model.missingMixtureBase) {
+    final water = model.missingTarget
+        ? model.savedTarget!
+        : model.initialComposition!;
+    final needsIons = model.missingMixtureBase;
+    return [
+      if (model.missingTarget) s.waterMissingTarget,
+      if (needsIons || water.gh == null)
+        switch ((water[WaterIon.calcium], water[WaterIon.magnesium])) {
+          (null, null) =>
+            needsIons ? s.waterMixtureMissingBase : s.waterMissingHardness,
+          (null, _) =>
+            needsIons ? s.waterMissingCalcium : s.waterMissingCalciumOrGh,
+          _ =>
+            needsIons ? s.waterMissingMagnesium : s.waterMissingMagnesiumOrGh,
+        },
+      if (water.kh == null) s.waterMissingAlkalinity,
+    ].join(' ');
+  }
+  if (model.mode == WaterCalculationMode.custom) {
+    final missing = [
+      if (model.targetKh.text.trim().isEmpty) 'KH',
+      if (model.ionTargets)
+        for (final ion in [WaterIon.calcium, WaterIon.magnesium])
+          if (model.targetIons[ion]!.text.trim().isEmpty) ionSymbol(ion),
+      if (!model.ionTargets && model.targetGh.text.trim().isEmpty) 'GH',
+      if (!model.ionTargets &&
+          model.mixHardness &&
+          model.calciumPercent.text.trim().isEmpty)
+        s.waterCalciumPercent,
+    ];
+    if (missing.isNotEmpty) return s.waterMissingGoalFields(missing.join(', '));
+  }
+  return s.waterInvalidCalculation;
 }

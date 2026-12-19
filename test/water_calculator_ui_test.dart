@@ -25,6 +25,76 @@ void main() {
   });
 
   for (final locale in ['en', 'es']) {
+    testWidgets('bottle accepts KH or bicarbonate beside Ca and Mg ($locale)', (
+      tester,
+    ) async {
+      final language = Locale(locale);
+      final s = await AppLocalizations.delegate.load(language);
+      tester.platformDispatcher.localeTestValue = language;
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpWidget(
+        _harness(WaterCalculatorPage(repository: repo), locale: language),
+      );
+      await tester.pumpAndSettle();
+      Finder key(String id) => find.byKey(ValueKey('water-$id'));
+      final hint = key('calculation-error');
+      final action = key('view-result');
+      String? message() => tester.widget<Text>(hint).data;
+      Future<void> fill(String id, String value) async {
+        await tester.ensureVisible(key(id));
+        await tester.enterText(key(id), value);
+        await tester.pumpAndSettle();
+      }
+
+      await tester.tap(key('mineral'));
+      await tester.pumpAndSettle();
+      expect(find.text(s.waterKhOrBicarbonateHint), findsOneWidget);
+      expect(key('base-bicarbonate'), findsOneWidget);
+      expect(key('base-potassium'), findsNothing);
+      expect(message(), contains(s.waterMissingHardness));
+      await fill('litres', '5');
+      await fill('base-calcium', '2');
+      expect(message(), contains(s.waterMissingMagnesiumOrGh));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await fill('base-magnesium', locale == 'es' ? '0,5' : '0.5');
+      expect(message(), s.waterMissingAlkalinity);
+      expect(tester.widget<FilledButton>(action).onPressed, isNull);
+      expect(
+        tester.getBottomLeft(hint).dy,
+        lessThan(tester.getTopLeft(action).dy),
+      );
+      expect(tester.getBottomLeft(action).dy, lessThanOrEqualTo(500));
+
+      await fill('base-kh', '2');
+      expect(hint, findsNothing);
+      expect(tester.widget<FilledButton>(action).onPressed, isNotNull);
+      expect(
+        tester.widget<Text>(key('dose-epsom')).data,
+        locale == 'es' ? '0,898 g' : '0.898 g',
+      );
+      expect(
+        tester.widget<Text>(key('dose-sodiumBicarbonate')).data,
+        locale == 'es' ? '0,319 g' : '0.319 g',
+      );
+
+      await fill('base-kh', '');
+      expect(message(), s.waterMissingAlkalinity);
+      await fill('base-bicarbonate', '15');
+      expect(hint, findsNothing);
+      expect(tester.widget<FilledButton>(action).onPressed, isNotNull);
+      final result = tester.widget<WaterCalculatorResult>(
+        find.byType(WaterCalculatorResult),
+      );
+      expect(result.recipe.base.kh, closeTo(12.30, .01));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('mixture controls save and reopen in $locale', (tester) async {
       await tester.pumpWidget(
         _harness(WaterCalculatorPage(repository: repo), locale: Locale(locale)),
@@ -293,10 +363,6 @@ void main() {
 
       await fill('water-base-calcium', '10');
       await fill('water-base-magnesium', '5');
-      final extra = find.byKey(const ValueKey('water-base-more-ions'));
-      await tester.scrollUntilVisible(extra, 120, scrollable: scroll);
-      await tester.tap(extra);
-      await tester.pumpAndSettle();
       await fill('water-base-bicarbonate', '150');
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('water-excess')),

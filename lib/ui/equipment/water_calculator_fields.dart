@@ -65,19 +65,18 @@ class WaterCompositionInputs extends StatelessWidget {
           s,
           key: '$prefix-kh',
           optional: !target,
+          helperText: target ? null : s.waterKhOrBicarbonateHint,
         ),
         const SizedBox(height: 12),
         ionField(WaterIon.calcium, optional: !target),
         ionField(WaterIon.magnesium, optional: !target),
+        if (!target) ionField(WaterIon.bicarbonate),
         ExpansionTile(
           key: ValueKey('$prefix-more-ions'),
           tilePadding: EdgeInsets.zero,
           title: Text(s.waterOtherIons),
           subtitle: Text(target ? s.waterOptionalTargets : s.waterUnknownHint),
-          children: [
-            for (final ion in waterDisplayIons.skip(2)) ionField(ion),
-            if (!target) ...[ionField(WaterIon.bicarbonate)],
-          ],
+          children: [for (final ion in waterDisplayIons.skip(2)) ionField(ion)],
         ),
       ],
     );
