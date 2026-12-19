@@ -5,6 +5,7 @@ import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/preferences/brew_parameter_settings.dart';
 import 'package:holybeans/data/repositories/equipment_presets.dart';
+import 'package:holybeans/data/repositories/frozen_doses.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/services/meticulous_client.dart';
 import 'package:holybeans/data/services/meticulous_free_pour.dart';
@@ -268,9 +269,10 @@ class BrewFormModel extends ChangeNotifier {
   );
   String? lotId;
   BrewDoseSource? doseSourceCorrection;
+  late final _originalDoses = existing?.frozenDoses ?? const <String, double>{};
   List<FrozenPortion> get dosePortions => [
     for (final p in catalogs.portionsByLot[lotId] ?? const <FrozenPortion>[])
-      if (p.remainingGrams > 0 || p.id == existing?.frozenPortionId) p,
+      if (p.remainingGrams > 0 || _originalDoses.containsKey(p.id)) p,
   ];
 
   void selectDoseSource(String? portionId) {
@@ -702,12 +704,14 @@ class BrewFormModel extends ChangeNotifier {
             existing!.coffeeId != coffee)) {
       return null;
     }
+    final correction = doseSourceCorrection;
     final selectedLot = lotId;
     final dose = draft.dose.text;
     bool current() =>
         !_disposed &&
         coffeeId == coffee &&
         lotId == selectedLot &&
+        doseSourceCorrection == correction &&
         draft.dose.text == dose &&
         methodId == method.id;
     final equipment = BrewEquipment(
@@ -729,18 +733,21 @@ class BrewFormModel extends ChangeNotifier {
     saving = true;
     _notify();
     try {
-      final resolution =
-          await BrewDoseResolver(
-            repository.records,
-            repository.freezer,
-          ).resolve(
-            coffeeId: coffee,
-            lotId: selectedLot,
-            grams: parseNumber(dose),
-            source: pendingFrozenSource,
-            choose: existing == null ? chooseFrozen : null,
-            current: current,
-          );
+      final ResolvedDose? resolution = correction != null
+          ? (source: null)
+          : await BrewDoseResolver(
+              repository.records,
+              repository.freezer,
+            ).resolve(
+              coffeeId: coffee,
+              lotId: selectedLot,
+              grams: parseNumber(dose),
+              source: pendingFrozenSource,
+              existing: existing,
+              choose: chooseFrozen,
+              adjust: (value) => draft.dose.text = fieldExact(value),
+              current: current,
+            );
       if (resolution == null || !current()) return null;
       return await BrewFormPersistence(repository, draft, photoDraft).save(
         id: existing?.id,

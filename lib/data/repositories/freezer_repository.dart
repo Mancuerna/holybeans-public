@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:drift/drift.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/catalog_validation.dart';
+import 'package:holybeans/data/repositories/frozen_doses.dart';
 import 'package:holybeans/data/repositories/journal_inputs.dart';
 import 'package:uuid/uuid.dart';
 
@@ -233,14 +234,18 @@ class FreezerRepository {
         ),
       );
     }
-    await (database.update(
-      database.brews,
-    )..where((row) => row.frozenPortionId.equals(id))).write(
-      const BrewsCompanion(
-        frozenPortionId: Value(null),
-        frozenDoseGrams: Value(null),
-      ),
-    );
+    for (final brew in await brewsUsingPortion(database, portion)) {
+      final kept = brew.frozenDoses..remove(id);
+      await (database.update(
+        database.brews,
+      )..where((b) => b.id.equals(brew.id))).write(
+        BrewsCompanion(
+          frozenPortionId: Value(kept.keys.firstOrNull),
+          frozenDoseGrams: Value(kept.values.firstOrNull),
+          extraFrozenDosesJson: Value(encodeExtraDoses(kept)),
+        ),
+      );
+    }
     await (database.delete(
       database.frozenPortions,
     )..where((row) => row.id.equals(id))).go();

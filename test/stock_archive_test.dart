@@ -146,7 +146,7 @@ void main() {
     },
   );
 
-  for (final dose in [20.0, 30.0]) {
+  for (final dose in [20.0, 15.0, 30.0]) {
     test(
       'thawing 20 g for a $dose g brew keeps the remaining portion active',
       () async {
@@ -162,7 +162,7 @@ void main() {
         );
         final lot = (await repository.coffeeLots(coffee)).single.id;
         final portion = (await repository.frozenPortionsForLot(lot)).single.id;
-        final outcome = await repository.saveBrewWithOutcome(
+        final saving = repository.saveBrewWithOutcome(
           BrewInput(
             coffeeId: coffee,
             lotId: lot,
@@ -175,11 +175,21 @@ void main() {
             ),
           ),
         );
+        if (dose > 20) {
+          await expectLater(saving, throwsA(isA<InsufficientBrewStock>()));
+          expect(
+            (await repository.frozenPortionsForLot(lot)).single.remainingGrams,
+            250,
+          );
+          expect(await repository.allBrews(), isEmpty);
+          return;
+        }
+        final outcome = await saving;
         expect(
           (await repository.frozenPortionsForLot(lot)).single.remainingGrams,
           230,
         );
-        expect((await repository.coffeeLot(lot))!.remainingGrams, 0);
+        expect((await repository.coffeeLot(lot))!.remainingGrams, 20 - dose);
         expect(outcome.overdrawIncreased, isFalse);
         expect(await repository.archiveSuggestionForBrew(outcome.id), isNull);
       },

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:holybeans/data/repositories/frozen_doses.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/brews/brew_dose_breakdown.dart';
 import 'package:holybeans/ui/brews/brew_form_model.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart' show formatGrams;
 import 'package:holybeans/ui/core/form_widgets.dart';
@@ -13,6 +15,7 @@ class BrewDoseSourceField extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     final brew = model.existing!;
+    final doses = brew.frozenDoses;
     final sameLot = brew.lotId == model.lotId;
     final portions = model.dosePortions;
     final original = portions
@@ -69,14 +72,14 @@ class BrewDoseSourceField extends StatelessWidget {
                 if (value == null) return s.doseSourceRequired;
                 if (correction == null || destination == null) return null;
                 if (dose == null) return s.brewFrozenNeedsDose;
-                final credit = original?.id == destination.id
-                    ? brew.frozenDoseGrams ?? 0
-                    : 0;
+                final credit = doses[destination.id] ?? 0;
                 return dose > destination.remainingGrams + credit + 1e-6
                     ? s.dosePortionTooSmall
                     : null;
               },
             ),
+            if (sameLot && correction == null && doses.length > 1)
+              BrewDoseBreakdown(brew: brew, portions: portions),
             if (correction != null &&
                 dose != null &&
                 brew.doseGrams != null &&

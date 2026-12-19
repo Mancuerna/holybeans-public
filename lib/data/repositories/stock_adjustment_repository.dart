@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/catalog_validation.dart';
 import 'package:holybeans/data/repositories/coffee_profile_writer.dart';
+import 'package:holybeans/data/repositories/frozen_doses.dart';
 import 'package:holybeans/data/repositories/journal_inputs.dart';
 import 'package:holybeans/data/repositories/journal_record_queries.dart';
 import 'package:uuid/uuid.dart';
@@ -219,12 +220,7 @@ class StockAdjustmentRepository {
     FrozenPortion portion,
     double after,
   ) async {
-    final brews = await (database.select(
-      database.brews,
-    )..where((r) => r.frozenPortionId.equals(portion.id))).get();
-    final used = brews
-        .where((b) => b.stockReviewPending != true)
-        .fold<double>(0, (sum, b) => sum + (b.frozenDoseGrams ?? 0));
+    final used = await attributedGrams(database, portion);
     if (after > portion.initialGrams - used + stockTolerance) {
       throw const StockAdjustmentException('capacity');
     }

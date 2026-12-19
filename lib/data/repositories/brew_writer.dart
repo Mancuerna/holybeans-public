@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/catalog_validation.dart';
 import 'package:holybeans/data/repositories/equipment_repository.dart';
+import 'package:holybeans/data/repositories/frozen_doses.dart';
 import 'package:holybeans/data/repositories/journal_inputs.dart';
 import 'package:holybeans/data/repositories/journal_record_queries.dart';
 import 'package:holybeans/data/repositories/photos_repository.dart';
@@ -172,7 +173,7 @@ class BrewWriter {
     required Brew? previous,
     required BrewCatalog catalog,
     required WaterProfile? waterProfile,
-    required ({String? portionId, double? grams}) source,
+    required Map<String, double> source,
   }) {
     final cleanMethod = input.methodName.trim();
     final methodSnapshot = catalog.methodMatchesPrevious
@@ -221,8 +222,9 @@ class BrewWriter {
       grinderName: previousGrinderMatches ? previous.grinderName : grinderName,
       grindSetting: input.isPreGround ? null : trimOrNull(input.grindSetting),
       doseGrams: input.doseGrams,
-      frozenPortionId: source.portionId,
-      frozenDoseGrams: source.grams,
+      frozenPortionId: source.keys.firstOrNull,
+      frozenDoseGrams: source.values.firstOrNull,
+      extraFrozenDosesJson: encodeExtraDoses(source),
       waterGrams: input.waterGrams,
       beverageGrams: input.beverageGrams,
       recipientId: input.replaceRecipient || input.recipient != null

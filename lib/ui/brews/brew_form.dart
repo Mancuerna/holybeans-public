@@ -349,9 +349,9 @@ class _BrewFormState extends State<BrewForm> {
     }
     try {
       final outcome = await model.save(
-        chooseFrozen: (portions, grams) async {
+        chooseFrozen: (gap) async {
           if (!mounted) return null;
-          return chooseFrozenForBrew(context, portions, grams);
+          return chooseFrozenForBrew(context, gap);
         },
       );
       if (outcome == null || !mounted) return;
@@ -364,6 +364,8 @@ class _BrewFormState extends State<BrewForm> {
           rated: model.rating != null,
         ),
       );
+    } on InsufficientBrewStock {
+      if (mounted) showMessage(context, s.brewStockChanged);
     } on BrewStockReviewRequiredException {
       if (mounted) showMessage(context, s.stockReviewRequired);
     } on BrewArchivedWithCoffeeException {
