@@ -324,8 +324,11 @@ class Brews extends Table {
     onDelete: KeyAction.setNull,
   )();
 
-  /// Part of the dose taken from that portion; the rest used available coffee.
+  /// Part of the dose taken from the first portion.
   RealColumn get frozenDoseGrams => real().nullable()();
+
+  /// Ordered additional portions in this lot, only for split frozen doses.
+  TextColumn get extraFrozenDosesJson => text().nullable()();
   RealColumn get waterGrams => real().nullable()();
   RealColumn get beverageGrams => real().nullable()();
   TextColumn get recipientId => text().nullable().references(
@@ -539,7 +542,7 @@ class AppDatabase extends _$AppDatabase {
   late final $BrewsTable displayBrews = _BrewDisplayRows(this);
 
   /// The schema this version of the app writes.
-  static const currentSchema = 46;
+  static const currentSchema = 47;
 
   /// Where the journal lives.
   static Future<File> file() async {
@@ -627,6 +630,8 @@ class AppDatabase extends _$AppDatabase {
                 schema.waterProfiles.recipeJson,
               );
             },
+            from46To47: (m, schema) =>
+                m.addColumn(schema.brews, schema.brews.extraFrozenDosesJson),
             from45To46: (m, schema) async {
               await m.createTable(schema.maintenanceReminders);
               await m.createTable(schema.maintenanceEvents);

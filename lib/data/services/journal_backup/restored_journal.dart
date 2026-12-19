@@ -586,6 +586,7 @@ class _RestoredJournal {
   void _checkBrews() {
     final favoritePairs = <(String, String)>{};
     final frozenUsed = <String, double>{};
+    final portions = {for (final p in frozenPortions) p.id: p};
     for (final brew in brews) {
       _checkBrewRelations(brew);
       if (brew.brix != null || brew.brixFactor != null) {
@@ -600,13 +601,18 @@ class _RestoredJournal {
       if (brew.feederRpm != null && brew.feederRpm! <= 0) {
         throw const FormatException('Invalid feeder RPM');
       }
-      if (brew.frozenPortionId case final portionId?
-          when brew.stockReviewPending != true) {
-        frozenUsed.update(
-          portionId,
-          (grams) => grams + brew.frozenDoseGrams!,
-          ifAbsent: () => brew.frozenDoseGrams!,
-        );
+      var total = 0.0;
+      for (final entry in brew.frozenDoses.entries) {
+        final portion = portions[entry.key];
+        total += entry.value;
+        if (portion == null ||
+            portion.lotId != brew.lotId ||
+            total > (brew.doseGrams ?? 0) + 1e-6) {
+          throw const FormatException('Brew has an invalid frozen source');
+        }
+        if (brew.stockReviewPending != true) {
+          frozenUsed[entry.key] = (frozenUsed[entry.key] ?? 0) + entry.value;
+        }
       }
       if (brew.isFavorite &&
           (brew.methodId == null ||
@@ -643,22 +649,6 @@ class _RestoredJournal {
   /// The coffee, lot, method, grinder and water profile [brew] names exist,
   /// and its lot belongs to its coffee.
   void _checkBrewRelations(Brew brew) {
-    if (brew.frozenPortionId case final portionId?) {
-      final portion = frozenPortions
-          .where((row) => row.id == portionId)
-          .firstOrNull;
-      final grams = brew.frozenDoseGrams;
-      if (portion == null ||
-          portion.lotId != brew.lotId ||
-          grams == null ||
-          !grams.isFinite ||
-          grams <= 0 ||
-          grams > (brew.doseGrams ?? 0)) {
-        throw const FormatException('Brew has an invalid frozen source');
-      }
-    } else if (brew.frozenDoseGrams != null) {
-      throw const FormatException('Frozen dose has no source portion');
-    }
     if (!_coffeeIds.contains(brew.coffeeId)) {
       throw const FormatException('Brew references a missing coffee');
     }

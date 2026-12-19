@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/domain/brew_pours.dart';
+import 'package:holybeans/domain/frozen_brew.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/main.dart';
 import 'package:holybeans/ui/brews/brew_details_sheet.dart';
@@ -61,6 +62,44 @@ void main() {
     await tester.tap(find.text('Ordered coffee').first);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('history shows the grams from each portion and unfrozen coffee', (
+    tester,
+  ) async {
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    final repo = JournalRepository(db);
+    final coffee = await repo.createCoffee(
+      name: 'Ordered coffee',
+      roaster: 'R',
+      initialGrams: 20,
+    );
+    final lot = (await repo.coffeeLots(coffee)).single.id;
+    await repo.freezeCoffeePortions(
+      lotId: lot,
+      amounts: [10, 5],
+      frozenDate: '2026-10-19',
+    );
+    final portions = await repo.frozenPortionsForLot(lot);
+    await repo.createBrew(
+      coffeeId: coffee,
+      lotId: lot,
+      methodName: 'V60',
+      doseGrams: 16,
+      frozenSource: FrozenBrewSource(
+        portionId: portions.first.id,
+        lotId: lot,
+        grams: 10,
+        additional: {portions.last.id: 4},
+      ),
+    );
+    await openBrew(tester, db);
+    expect(_detail('${portions.first.label} · 10 g'), findsOneWidget);
+    expect(_detail('${portions.last.label} · 4 g'), findsOneWidget);
+    expect(_detail('Unfrozen coffee · 2 g'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 10));
+  });
 
   for (final category in ['filter', 'espresso']) {
     testWidgets(

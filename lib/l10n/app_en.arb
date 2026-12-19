@@ -2646,7 +2646,27 @@
     }
   },
   "freezeRemainderHint": "Save them as another portion. Uncheck to leave them unfrozen.",
-  "brewChooseFrozen": "This brew needs another {grams} of unfrozen coffee. Choose the portion you took them from. They will be deducted when saved.",
+  "brewCompleteDose": "Complete the dose",
+  "brewDoseCovered": "{grams} already covered.",
+  "@brewDoseCovered": {
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "brewUnfrozen": "Unfrozen coffee",
+  "brewAdjustDose": "Set dose to {grams}",
+  "@brewAdjustDose": {
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "brewStockChanged": "Not enough coffee in the selected source. Check the dose and stock.",
+  "brewDoseReady": "Dose covered. The selected amounts will be deducted when you save.",
+  "brewChooseFrozen": "You need {grams} more. Choose where to take it from.",
   "@brewChooseFrozen": {
     "placeholders": {
       "grams": {
@@ -2654,7 +2674,7 @@
       }
     }
   },
-  "brewFrozenTooSmall": "No single portion covers this amount. Cancel and thaw the amounts used from the coffee details first, then save this brew again.",
+  "brewFrozenTooSmall": "This bag does not have enough coffee. Reduce the dose or check your stock.",
   "frozenBatchSaved": "Froze {count} portions. Their labels are shown in the coffee details.",
   "@frozenBatchSaved": {
     "placeholders": {

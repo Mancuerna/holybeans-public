@@ -3,8 +3,7 @@ import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
-import 'package:holybeans/ui/core/detail_widgets.dart' show formatGrams;
-import 'package:holybeans/ui/core/regional_dates.dart';
+import 'package:holybeans/ui/core/form_widgets.dart' show fieldNumber;
 import 'package:holybeans/ui/shell/journal_actions.dart';
 import 'package:holybeans/ui/sync/journal_write_feedback.dart';
 
@@ -29,21 +28,19 @@ Future<void> deleteBrewAfterConfirming(
       builder: (context) => AlertDialog(
         key: const ValueKey('delete-brew-dialog'),
         title: Text(s.deleteBrewTitle),
+        scrollable: true,
         content: Text(
           [
             s.deleteBrewDescription,
             if (brew.stockReviewPending != true) ...[
-              if (returns.frozenGrams > 0)
+              for (final portion in returns.portions)
                 s.deleteBrewGivesBackFrozen(
-                  formatGrams(returns.frozenGrams, regionalLocale.toString()),
-                  returns.portionLabel!,
+                  '${fieldNumber(portion.grams)} g',
+                  portion.label,
                 ),
               if (returns.availableGrams > 0)
                 s.deleteBrewGivesBack(
-                  formatGrams(
-                    returns.availableGrams,
-                    regionalLocale.toString(),
-                  ),
+                  '${fieldNumber(returns.availableGrams)} g',
                 ),
             ],
           ].join('\n\n'),

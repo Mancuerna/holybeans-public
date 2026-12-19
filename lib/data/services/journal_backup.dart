@@ -6,6 +6,7 @@ import 'package:archive/archive.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/preferences/share_template_settings.dart';
+import 'package:holybeans/data/repositories/frozen_doses.dart';
 import 'package:holybeans/data/repositories/maintenance_repository.dart';
 import 'package:holybeans/data/repositories/tool_catalog.dart';
 import 'package:holybeans/data/services/journal_lock.dart';
@@ -43,7 +44,7 @@ class JournalBackup {
   /// Fires after any write to the journal, so automatic copies know when
   /// there is something new to save.
   Stream<void> watchChanges() => database.tableUpdates().map((_) {});
-  static const version = 44;
+  static const version = 45;
 
   /// Name of the journal inside a ZIP backup; photos go under `photos/`.
   static const archiveJournal = 'holybeans-backup.json';
@@ -96,6 +97,7 @@ class JournalBackup {
     42,
     43,
     44,
+    45,
   };
   static const _collections = {
     'maintenanceReminders',

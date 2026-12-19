@@ -103,6 +103,8 @@ void main() {
     42,
     43,
     44,
+    45,
+    46,
   ]) {
     test(
       'dumped schema $from migrates to exactly the current schema',

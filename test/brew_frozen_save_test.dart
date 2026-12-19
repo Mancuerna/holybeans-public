@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/preferences/brew_parameter_settings.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
+import 'package:holybeans/ui/brews/brew_dose_resolver.dart';
 import 'package:holybeans/ui/brews/brew_form_model.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 
@@ -55,10 +55,12 @@ void main() {
           model.draft.dose.text = '18';
           var prompts = 0;
           final result = await model.save(
-            chooseFrozen: (portions, grams) async {
+            chooseFrozen: (gap) async {
               prompts++;
-              expect(grams, 18 - fresh);
-              return portions.single;
+              expect(gap.needed, 18 - fresh);
+              return DoseCompletion(
+                frozen: {gap.portions.single.id: gap.needed},
+              );
             },
           );
           expect(result, isNotNull);
@@ -115,9 +117,9 @@ void main() {
         try {
           await ready(model);
           final entered = Completer<void>();
-          final response = Completer<FrozenPortion?>();
+          final response = Completer<DoseCompletion?>();
           final saving = model.save(
-            chooseFrozen: (_, _) {
+            chooseFrozen: (_) {
               entered.complete();
               return response.future;
             },
@@ -129,7 +131,11 @@ void main() {
           response.complete(
             change == 'cancel'
                 ? null
-                : (await repo.frozenPortionsForLot(lot)).single,
+                : DoseCompletion(
+                    frozen: {
+                      (await repo.frozenPortionsForLot(lot)).single.id: 18,
+                    },
+                  ),
           );
           expect(await saving, isNull);
           expect(await repo.allBrews(), isEmpty);

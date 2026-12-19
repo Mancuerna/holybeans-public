@@ -3484,7 +3484,27 @@
     }
   },
   "freezeRemainderHint": "Se guardarán como otra porción. Si lo desmarcas, quedarán sin congelar.",
-  "brewChooseFrozen": "Faltan {grams} sin congelar para esta preparación. Elige de qué porción los has sacado. Se descontarán al guardar.",
+  "brewCompleteDose": "Completar la dosis",
+  "brewDoseCovered": "Ya tienes {grams} para esta dosis.",
+  "@brewDoseCovered": {
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "brewUnfrozen": "Café sin congelar",
+  "brewAdjustDose": "Ajustar a {grams}",
+  "@brewAdjustDose": {
+    "placeholders": {
+      "grams": {
+        "type": "String"
+      }
+    }
+  },
+  "brewStockChanged": "No hay suficiente café en el origen elegido. Revisa la dosis y las existencias.",
+  "brewDoseReady": "Dosis completa. Se descontarán las cantidades seleccionadas al guardar.",
+  "brewChooseFrozen": "Faltan {grams}. Elige de dónde completar la dosis.",
   "@brewChooseFrozen": {
     "placeholders": {
       "grams": {
@@ -3492,7 +3512,7 @@
       }
     }
   },
-  "brewFrozenTooSmall": "Ninguna porción cubre esa cantidad. Cancela y descongela primero las cantidades utilizadas desde la ficha del café; después vuelve a guardar esta preparación.",
+  "brewFrozenTooSmall": "No hay suficiente café en esta bolsa. Reduce la dosis o revisa el inventario.",
   "frozenBatchSaved": "Congeladas {count} porciones. Puedes ver sus etiquetas en la ficha del café.",
   "@frozenBatchSaved": {
     "placeholders": {

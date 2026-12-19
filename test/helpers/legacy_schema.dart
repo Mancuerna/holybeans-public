@@ -29,6 +29,11 @@ Future<void> reconstructLegacySchema(AppDatabase db, int version) async {
     ]) {
       await db.customStatement('DROP INDEX IF EXISTS $name');
     }
+    if (version < 47) {
+      await db.customStatement(
+        'ALTER TABLE brews DROP COLUMN extra_frozen_doses_json',
+      );
+    }
     if (version < 46) {
       await db.customStatement('DROP TABLE maintenance_events');
       await db.customStatement('DROP TABLE maintenance_reminders');

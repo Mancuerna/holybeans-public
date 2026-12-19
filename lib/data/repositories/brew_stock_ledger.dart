@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:drift/drift.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/freezer_repository.dart';
+import 'package:holybeans/data/repositories/frozen_doses.dart';
 import 'package:holybeans/data/repositories/journal_inputs.dart';
 import 'package:holybeans/data/repositories/journal_record_queries.dart';
 import 'package:holybeans/data/repositories/stock.dart';
@@ -50,22 +51,13 @@ class BrewStockLedger {
     } else if (row.frozenPortionId != null) {
       // Accepting a manually corrected balance must still produce a
       // restorable backup: all attributed frozen doses must fit the portion.
-      final portion = await _freezer.requirePortion(row.frozenPortionId!);
-      final attributed =
-          await (database.select(database.brews)..where(
-                (b) =>
-                    b.frozenPortionId.equals(portion.id) &
-                    (b.stockReviewPending.isNull() |
-                        b.stockReviewPending.equals(false)),
-              ))
-              .get();
-      final used = attributed.fold<double>(
-        row.frozenDoseGrams ?? 0,
-        (sum, b) => sum + (b.frozenDoseGrams ?? 0),
-      );
-      if (used + portion.remainingGrams >
-          portion.initialGrams + stockTolerance) {
-        throw StateError('Frozen balance does not include this dose');
+      for (final entry in row.frozenDoses.entries) {
+        final portion = await _freezer.requirePortion(entry.key);
+        final used = await attributedGrams(database, portion) + entry.value;
+        if (used + portion.remainingGrams >
+            portion.initialGrams + stockTolerance) {
+          throw StateError('Frozen balance does not include this dose');
+        }
       }
     }
     await (database.update(
@@ -95,111 +87,133 @@ class BrewStockLedger {
     );
   }
 
-  /// The current destination of the dose, including a surviving frozen portion.
   Future<BrewStockReturn> brewStockReturn(Brew brew) async {
     final dose = brew.lotId == null ? 0.0 : brew.doseGrams ?? 0.0;
-    final portionId = brew.frozenPortionId;
-    final portion = portionId == null
-        ? null
-        : await (database.select(
-            database.frozenPortions,
-          )..where((row) => row.id.equals(portionId))).getSingleOrNull();
-    final frozen = portion?.lotId == brew.lotId && portion != null
-        ? (brew.frozenDoseGrams ?? 0).clamp(0.0, dose)
-        : 0.0;
+    final portions = <FrozenReturn>[];
+    var fresh = dose;
+    for (final entry in brew.frozenDoses.entries) {
+      final portion = await (database.select(
+        database.frozenPortions,
+      )..where((row) => row.id.equals(entry.key))).getSingleOrNull();
+      if (portion == null || portion.lotId != brew.lotId) continue;
+      portions.add((id: portion.id, label: portion.label, grams: entry.value));
+      fresh -= entry.value;
+    }
     return BrewStockReturn(
-      availableGrams: dose - frozen,
-      frozenGrams: frozen,
-      portionLabel: frozen > 0 ? portion?.label : null,
+      availableGrams: fresh < stockTolerance ? 0 : fresh,
+      portions: portions,
     );
   }
 
-  Future<({String? portionId, double? grams})> saveBrewStock(
+  /// Within the brew transaction, compute the net movements before touching
+  /// any balance. Old overdrafts need not be paid off to use frozen coffee,
+  /// but a frozen brew cannot increase them.
+  Future<Map<String, double>> saveBrewStock(
     Brew? previous, {
     required String? lotId,
     required double? doseGrams,
     required FrozenBrewSource? frozenSource,
     required BrewDoseSource? correction,
   }) async {
-    if (previous?.archivedByCoffee == true &&
-        previous?.frozenPortionId != null &&
-        (previous!.lotId != lotId || previous.doseGrams != doseGrams)) {
-      throw const BrewArchivedWithCoffeeException();
+    final old = previous?.frozenDoses ?? <String, double>{};
+    final next = <String, double>{};
+    final dose = doseGrams ?? 0.0;
+    final sameLot = previous != null && previous.lotId == lotId;
+    final changes = _doseChanges(previous, lotId: lotId, doseGrams: doseGrams);
+    final frozenChanges = <String, double>{};
+    if (previous != null && brewAdjustsStock(previous)) {
+      frozenChanges.addAll(old);
     }
-    String? portionId;
-    double? frozenGrams;
+
     if (correction != null) {
       if (previous == null ||
           frozenSource != null ||
           lotId == null ||
           (correction.portionId != null && doseGrams == null)) {
-        throw ArgumentError(
-          'A dose source correction requires an existing brew, lot and dose',
-        );
+        throw ArgumentError('Invalid dose source correction');
       }
       if (correction.portionId case final id?) {
-        final portion = await _freezer.requirePortion(id);
+        if ((await _freezer.requirePortion(id)).lotId != lotId) {
+          throw ArgumentError('Frozen portion does not belong to selected lot');
+        }
+        next[id] = dose;
+      }
+    } else if (sameLot) {
+      var left = dose;
+      for (final entry in old.entries) {
+        if (left <= stockTolerance) break;
+        next[entry.key] = min(left, entry.value);
+        left -= entry.value;
+      }
+    }
+    if (previous != null && !brewAdjustsStock(previous)) return old;
+    for (final entry in next.entries) {
+      frozenChanges[entry.key] = (frozenChanges[entry.key] ?? 0) - entry.value;
+    }
+
+    final thaw = <String, double>{};
+    if (frozenSource != null) {
+      if (lotId == null ||
+          doseGrams == null ||
+          frozenSource.lotId != lotId ||
+          frozenSource.additional.containsKey(frozenSource.portionId) ||
+          (previous != null &&
+              (!sameLot || old.isEmpty || dose <= previous.doseGrams!))) {
+        throw ArgumentError('Invalid frozen brew source');
+      }
+      thaw[frozenSource.portionId] = frozenSource.grams;
+      thaw.addAll(frozenSource.additional);
+      var left = dose - (previous?.doseGrams ?? 0);
+      for (final entry in thaw.entries) {
+        validatePositiveGrams(entry.value, 'grams');
+        final portion = await _freezer.requirePortion(entry.key);
         if (portion.lotId != lotId) {
           throw ArgumentError('Frozen portion does not belong to selected lot');
         }
-        portionId = id;
-        frozenGrams = doseGrams;
-      }
-    } else if (frozenSource != null) {
-      if (previous != null || lotId == null || doseGrams == null) {
-        throw ArgumentError('A frozen source needs a new brew, lot and dose');
-      }
-      final portion = await _freezer.requirePortion(frozenSource.portionId);
-      if (portion.lotId != lotId || frozenSource.lotId != lotId) {
-        throw ArgumentError('Frozen portion does not belong to selected lot');
-      }
-      // Saving and thawing share the outer brew transaction. Cancellation,
-      // validation errors and failed inserts leave the freezer unchanged.
-      await _freezer.thawCoffee(portion.id, frozenSource.grams);
-      portionId = portion.id;
-      frozenGrams = min(doseGrams, frozenSource.grams);
-    } else if (previous != null && previous.lotId == lotId) {
-      final origin = await brewStockReturn(previous);
-      final retained = min(doseGrams ?? 0, origin.frozenGrams);
-      if (retained > 0) {
-        portionId = previous.frozenPortionId;
-        frozenGrams = retained;
+        if (entry.value > portion.remainingGrams + stockTolerance) {
+          throw InsufficientBrewStock();
+        }
+        // A single deliberate thaw can exceed the final dose. Its unused
+        // remainder becomes unfrozen stock as in earlier journals.
+        if (thaw.length > 1 && entry.value > left + stockTolerance) {
+          throw ArgumentError('Frozen contributions exceed dose');
+        }
+        next[entry.key] = (next[entry.key] ?? 0) + min(left, entry.value);
+        left -= entry.value;
       }
     }
 
-    final changes = _doseChanges(previous, lotId: lotId, doseGrams: doseGrams);
-    final frozenChanges = <String, double>{};
-    if (previous != null && brewAdjustsStock(previous)) {
-      final origin = await brewStockReturn(previous);
-      if (origin.frozenGrams > 0) {
-        frozenChanges[previous.frozenPortionId!] = origin.frozenGrams;
+    if (lotId != null &&
+        (old.isNotEmpty || next.isNotEmpty || correction != null)) {
+      final previousFresh = sameLot
+          ? (previous.doseGrams ?? 0) - old.values.fold(0.0, (a, b) => a + b)
+          : 0.0;
+      final needed =
+          dose - next.values.fold(0.0, (a, b) => a + b) - previousFresh;
+      if (needed > stockTolerance) {
+        final lot = await _records.coffeeLot(lotId);
+        if (lot == null ||
+            needed > (freshStockGrams(lot) ?? 0) + stockTolerance) {
+          throw InsufficientBrewStock();
+        }
       }
     }
-    if (frozenSource == null &&
-        portionId != null &&
-        (previous == null || brewAdjustsStock(previous))) {
-      frozenChanges.update(
-        portionId,
-        (grams) => grams - frozenGrams!,
-        ifAbsent: () => -frozenGrams!,
-      );
+
+    for (final entry in thaw.entries) {
+      await _freezer.thawCoffee(entry.key, entry.value);
     }
     await _adjustFrozenStock(frozenChanges, changes);
     await _applyStockChanges(changes);
-    return (portionId: portionId, grams: frozenGrams);
+    return next;
   }
 
   Future<void> changeBrewStock(Brew brew, {required bool consume}) async {
     if (brew.lotId == null || brew.doseGrams == null) return;
-    final origin = await brewStockReturn(brew);
     final changes = {brew.lotId!: consume ? -brew.doseGrams! : brew.doseGrams!};
-    if (origin.frozenGrams > 0) {
-      await _adjustFrozenStock({
-        brew.frozenPortionId!: consume
-            ? -origin.frozenGrams
-            : origin.frozenGrams,
-      }, changes);
-    }
+    await _adjustFrozenStock({
+      for (final entry in brew.frozenDoses.entries)
+        entry.key: consume ? -entry.value : entry.value,
+    }, changes);
     await _applyStockChanges(changes);
   }
 

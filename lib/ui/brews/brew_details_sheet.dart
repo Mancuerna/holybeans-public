@@ -12,6 +12,7 @@ import 'package:holybeans/domain/extraction_profile.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/bag_label.dart';
+import 'package:holybeans/ui/brews/brew_dose_breakdown.dart';
 import 'package:holybeans/ui/brews/brew_pours_fields.dart';
 import 'package:holybeans/ui/brews/brew_pours_from_curve.dart';
 import 'package:holybeans/ui/brews/brew_profile_section.dart';
@@ -362,6 +363,14 @@ class _BrewDetailsSheetState extends State<BrewDetailsSheet> {
                       if (shows(parameter)) item,
                   ],
                 ),
+                if (brew.frozenPortionId != null && shows(BrewParameter.dose))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: BrewDoseBreakdown(
+                      brew: brew,
+                      portions: actions.read.portions,
+                    ),
+                  ),
                 if (hiddenCount > 0)
                   _RevealHiddenButton(
                     count: hiddenCount,

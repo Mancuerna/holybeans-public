@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/ui/beans/freezer_widgets.dart';
+import 'package:holybeans/ui/brews/brew_dose_resolver.dart';
 import 'package:holybeans/ui/brews/brew_frozen_picker.dart';
 
 import 'helpers/test_database.dart';
@@ -157,14 +157,19 @@ void main() {
         frozenDate: '2026-10-19',
       );
       final portions = await repo.frozenPortionsForLot(lot);
-      FrozenPortion? chosen;
+      DoseCompletion? chosen;
       await tester.pumpWidget(
         localizedApp(
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
                 onPressed: () async {
-                  chosen = await chooseFrozenForBrew(context, portions, 18);
+                  chosen = await chooseFrozenForBrew(context, (
+                    portions: portions,
+                    base: 0.0,
+                    fresh: 0.0,
+                    needed: 18.0,
+                  ));
                 },
                 child: const Text('Open'),
               ),
@@ -181,8 +186,85 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(ValueKey('brew-frozen-${portions.last.id}')));
       await tester.pumpAndSettle();
-      expect(chosen!.id, portions.last.id);
+      await tester.tap(find.byKey(const ValueKey('brew-complete-dose')));
+      await tester.pumpAndSettle();
+      expect(chosen!.frozen, {portions.last.id: 18});
       expect((await repo.frozenPortionsForLot(lot)).last.remainingGrams, 800);
+    },
+  );
+
+  testWidgets(
+    'Spanish picker combines partial amounts and offers a safe reduction',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      final repo = JournalRepository(db);
+      final coffee = await repo.createCoffee(
+        name: 'C',
+        roaster: 'R',
+        initialGrams: 20,
+      );
+      final lot = (await repo.coffeeLots(coffee)).single.id;
+      final id = await repo.freezeCoffee(
+        lotId: lot,
+        grams: 10,
+        frozenDate: '2026-10-19',
+      );
+      final portions = await repo.frozenPortionsForLot(lot);
+      DoseCompletion? chosen;
+      var enough = true;
+      await tester.pumpWidget(
+        localizedApp(
+          locale: const Locale('es'),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async {
+                  chosen = await chooseFrozenForBrew(context, (
+                    base: 10.0,
+                    needed: 6.0,
+                    fresh: enough ? 10.0 : 0.0,
+                    portions: enough ? portions : [],
+                  ));
+                },
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      Future<void> tap(Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.text('Open'));
+      expect(find.textContaining('Faltan 6 g'), findsOneWidget);
+      final save = find.byKey(const ValueKey('brew-complete-dose'));
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+      await tap(find.byKey(const ValueKey('brew-unfrozen')));
+      final field = find.byKey(const ValueKey('brew-completion-grams-null'));
+      await tester.enterText(field, '7');
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+      await tester.enterText(field, '2');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Faltan 4 g'), findsOneWidget);
+      await tap(find.byKey(ValueKey('brew-frozen-$id')));
+      await tap(save);
+      expect(chosen!.fresh, 2);
+      expect(chosen!.frozen, {id: 4});
+      enough = false;
+      await tap(find.text('Open'));
+      expect(find.textContaining('No hay suficiente café'), findsOneWidget);
+      expect(save, findsNothing);
+      await tap(find.byKey(const ValueKey('brew-adjust-dose')));
+      expect(chosen!.adjust, isTrue);
+      expect(tester.takeException(), isNull);
     },
   );
 }
