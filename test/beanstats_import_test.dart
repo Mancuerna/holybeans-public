@@ -1,11 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/cafe_repository.dart';
+import 'package:holybeans/data/repositories/import_attachments.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/services/beanstats_backup.dart';
 import 'package:holybeans/data/services/journal_backup.dart';
+import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/domain/beanconqueror/bq_import_plan.dart';
 
 import 'helpers/test_database.dart';
@@ -272,4 +276,273 @@ void main() {
       expect(backup.plan.aliases.single.$2, 'local');
     },
   );
+  group('reimporting a Beanstats coffee', () {
+    late AppDatabase db;
+    late JournalRepository repository;
+    late Map<String, Object?> bean;
+    late Map<String, Object?> data;
+    late List<Map<String, Object?>> brews;
+    late List<Map<String, Object?>> portions;
+    const cover = '00000000-0000-0000-0000-000000000001.jpg';
+    const newCover = '00000000-0000-0000-0000-000000000002.jpg';
+    const other = '00000000-0000-0000-0000-000000000003.jpg';
+
+    setUp(() {
+      db = memoryDatabase();
+      addTearDown(db.close);
+      repository = JournalRepository(db);
+      bean = {
+        'uuid': 'a',
+        'name': 'Natural',
+        'createdAt': '2026-01-01',
+        'initialWeightGrams': 100,
+      };
+      brews = [];
+      portions = [];
+      data = {
+        'metadata': metadata,
+        'beans': [bean],
+        'homeBrews': brews,
+        'freezeEntries': portions,
+      };
+    });
+
+    void brew([double grams = 18]) => brews.add({
+      'uuid': 'brew-${brews.length}',
+      'beanUuid': 'a',
+      'coffeeWeightGrams': grams,
+      'timestamp': '2026-01-02',
+    });
+    Future<BqImportPlan> preview() async =>
+        read(data, await repository.beanstats.beanconquerorJournal()).plan;
+    Future<BqImportSummary> save({
+      String? photo,
+      Set<BeanstatsChoice> choices = const {},
+    }) async {
+      final plan = await preview();
+      return repository.beanstats.importBeanconqueror(
+        plan,
+        choices: choices,
+        photos: photo == null
+            ? const {}
+            : {plan.selectedPhotos(choices).single: photo},
+      );
+    }
+
+    Future<CoffeeLot> lot() => db.select(db.coffeeLots).getSingle();
+    Future<Coffee> coffee() => db.select(db.coffees).getSingle();
+
+    test('100 g minus two new brews gives 64 g exactly once, including dose corrections', () async {
+      await save();
+      brew();
+      brew();
+      final summary = await save();
+      expect(summary.brews, 2);
+      expect(summary.updated, 1);
+      expect((await lot()).remainingGrams, 64);
+      expect((await preview()).isEmpty, isTrue);
+      await save();
+      expect((await lot()).remainingGrams, 64);
+      expect(await db.select(db.brews).get(), hasLength(2));
+      brews.first['coffeeWeightGrams'] = 85;
+      await save();
+      expect((await lot()).remainingGrams, 0);
+      expect((await lot()).overdrawGrams, 3);
+      brews.first['coffeeWeightGrams'] = 20;
+      await save();
+      expect((await lot()).remainingGrams, 62);
+      expect((await lot()).overdrawGrams, isNull);
+      data.remove('homeBrews');
+      bean['name'] = 'Washed';
+      await save();
+      expect((await lot()).remainingGrams, 62);
+    });
+
+    test(
+      'repairs a stale balance from before sync without importing brews again',
+      () async {
+        brew();
+        brew();
+        await save();
+        final record = await (db.select(
+          db.importRecords,
+        )..where((r) => r.kind.equals('bean'))).getSingle();
+        await (db.update(
+          db.legacyPayloads,
+        )..where((p) => p.importRecordId.equals(record.id))).write(
+          LegacyPayloadsCompanion(
+            rawJson: Value(jsonEncode({...bean, 'freezeEntries': <Object?>[]})),
+          ),
+        );
+        await db
+            .update(db.coffeeLots)
+            .write(const CoffeeLotsCompanion(remainingGrams: Value(100)));
+        expect((await save()).brews, 0);
+        expect((await lot()).remainingGrams, 64);
+        expect((await preview()).isEmpty, isTrue);
+      },
+    );
+
+    test('replacing a cover removes only unreferenced files', () async {
+      final directory = Directory.systemTemp.createTempSync();
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final store = PhotoStore(directory);
+      Future<String> importPhoto(String image) async {
+        bean['imageBase64'] = image;
+        final backup = read(
+          data,
+          await repository.beanstats.beanconquerorJournal(),
+        );
+        final attachments = ImportAttachments(backup.plan, backup, store);
+        addTearDown(attachments.close);
+        await attachments.save(repository.beanstats, (stage, [done, total]) {});
+        return (await repository.photoRecords.coffeePhotos((await coffee()).id))
+            .single;
+      }
+
+      brew();
+      final shared = await importPhoto('AQID');
+      await repository.photoRecords.setBrewPhotos(
+        (await db.select(db.brews).getSingle()).id,
+        [shared],
+      );
+      final replaced = await importPhoto('BAUG');
+      final last = await importPhoto('BwgJ');
+      expect(await store.names(), {shared, last});
+      expect(store.file(replaced).existsSync(), isFalse);
+      bean.remove('imageBase64');
+      expect((await preview()).isEmpty, isTrue);
+    });
+
+    test(
+      'local notes survive automatic balance and cover updates and a restore',
+      () async {
+        bean['imageBase64'] = 'AQID';
+        await save(photo: cover);
+        final id = (await coffee()).id;
+        await repository.photoRecords.setCoffeePhotos(id, [cover, other]);
+        await db
+            .update(db.coffees)
+            .write(const CoffeesCompanion(notes: Value('local')));
+        expect((await preview()).isEmpty, isTrue);
+        bean['imageBase64'] = 'BAUG';
+        brew();
+        await save(photo: newCover);
+        expect(await repository.photoRecords.coffeePhotos(id), [
+          newCover,
+          other,
+        ]);
+        expect((await lot()).remainingGrams, 82);
+        expect((await coffee()).notes, 'local');
+        final backup = JournalBackup(db);
+        await backup.restoreJson(await backup.exportJson());
+        expect((await preview()).isEmpty, isTrue);
+        bean['personalNotes'] = 'source';
+        expect((await preview()).changedCoffees.single.beanstats!.conflicts, {
+          BeanstatsField.details,
+        });
+        await save();
+        expect((await coffee()).notes, 'local');
+        expect((await preview()).isEmpty, isTrue);
+        bean['personalNotes'] = 'newer';
+        await save(choices: {(id, BeanstatsField.details)});
+        expect((await coffee()).notes, 'newer');
+      },
+    );
+
+    test(
+      'resolves cover and stock independently and protects later purchases',
+      () async {
+        bean['imageBase64'] = 'AQID';
+        await save(photo: cover);
+        final id = (await coffee()).id;
+        await repository.photoRecords.setCoffeePhotos(id, [other]);
+        await db
+            .update(db.coffeeLots)
+            .write(const CoffeeLotsCompanion(remainingGrams: Value(50)));
+        await db
+            .into(db.coffeeLots)
+            .insert(
+              (await lot()).copyWith(
+                id: 'later',
+                separatePurchase: const Value(true),
+                remainingGrams: const Value(95),
+              ),
+            );
+        expect((await preview()).isEmpty, isTrue);
+        bean['imageBase64'] = 'BAUG';
+        brew();
+        final plan = await preview();
+        expect(plan.photoNames, isEmpty);
+        expect(plan.changedCoffees.single.beanstats!.conflicts, {
+          BeanstatsField.photo,
+          BeanstatsField.stock,
+        });
+        await save(choices: {(id, BeanstatsField.photo)}, photo: newCover);
+        expect(await repository.photoRecords.coffeePhotos(id), [newCover]);
+        Future<List<double?>> balances() async =>
+            (await db.select(db.coffeeLots).get())
+                .map((l) => l.remainingGrams)
+                .toList();
+        expect(await balances(), unorderedEquals([50, 95]));
+        expect((await preview()).isEmpty, isTrue);
+        brew();
+        await save(choices: {(id, BeanstatsField.stock)});
+        expect(await balances(), unorderedEquals([64, 95]));
+        expect((await preview()).isEmpty, isTrue);
+      },
+    );
+
+    test(
+      'updates frozen portions by UUID and balances both sides together',
+      () async {
+        Map<String, Object?> frozen(String id) => {
+          'uuid': id,
+          'beanUuid': 'a',
+          'tag': 'BS',
+          'freezeDate': '2026-01-01',
+          'originalWeightGrams': 20,
+          'remainingFrozenGrams': 20,
+        };
+        portions.add(frozen('one'));
+        await save();
+        final first = await db.select(db.frozenPortions).getSingle();
+        portions.single['remainingFrozenGrams'] = 8;
+        portions.insert(0, frozen('two'));
+        brew();
+        await save();
+        expect((await lot()).remainingGrams, 54);
+        final updated = await db.select(db.frozenPortions).get();
+        expect(updated, hasLength(2));
+        expect(updated.singleWhere((p) => p.id == first.id).remainingGrams, 8);
+        expect(updated.map((p) => p.label), unorderedEquals(['BS', 'BS-2']));
+        expect((await preview()).isEmpty, isTrue);
+        portions.clear();
+        await save();
+        expect((await lot()).remainingGrams, 82);
+        expect(
+          (await db.select(db.frozenPortions).get()).every(
+            (p) => p.remainingGrams == 0,
+          ),
+          isTrue,
+        );
+        expect((await preview()).isEmpty, isTrue);
+      },
+    );
+
+    test('an edit after the preview aborts the whole import', () async {
+      await save();
+      brew();
+      final plan = await preview();
+      await db
+          .update(db.coffeeLots)
+          .write(const CoffeeLotsCompanion(remainingGrams: Value(40)));
+      await expectLater(
+        repository.beanstats.importBeanconqueror(plan),
+        throwsStateError,
+      );
+      expect((await lot()).remainingGrams, 40);
+      expect(await db.select(db.brews).get(), isEmpty);
+    });
+  });
 }

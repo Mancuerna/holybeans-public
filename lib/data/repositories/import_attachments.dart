@@ -2,6 +2,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/repositories/beanconqueror_repository.dart';
+import 'package:holybeans/data/repositories/photos_repository.dart';
 import 'package:holybeans/data/services/beanconqueror_archive.dart';
 import 'package:holybeans/data/services/beanconqueror_sources.dart';
 import 'package:holybeans/data/services/beanstats_backup.dart';
@@ -19,6 +20,8 @@ class ImportAttachments {
   ImportAttachments(this.plan, this.extra, this.photos);
 
   final BqImportPlan plan;
+  final choices = <BeanstatsChoice>{};
+  Set<String> get photoNames => plan.selectedPhotos(choices);
   final BqExtraFiles? extra;
   final PhotoStore? photos;
   final _workspace = ImportWorkspace();
@@ -36,7 +39,7 @@ class ImportAttachments {
       _bundles.any((bundle) => bundle.names.contains(name));
 
   Future<void> add(List<XFile> files) async {
-    final wanted = {if (photos != null) ...plan.photoNames, ...plan.curveNames};
+    final wanted = {if (photos != null) ...photoNames, ...plan.curveNames};
     for (final file in files) {
       final name = bqFileName(file.name.isEmpty ? file.path : file.name);
       if (wanted.contains(name)) _picked[name] = file;
@@ -92,12 +95,33 @@ class ImportAttachments {
       show(ImportStage.saving);
 
       final backup = extra;
-      return await importer.importBeanconqueror(
+      final result = await importer.importBeanconqueror(
         plan,
+        choices: choices,
         photos: stored,
         curves: curves,
         readCurve: backup is BeanstatsBackup ? backup.readCurve : null,
       );
+      // Shared files must survive replacement. Cleanup after commit cannot
+      // roll back a successful import or discard the new photos.
+      try {
+        final replaced = [
+          for (final change in plan.changedCoffees)
+            if (change.beanstats
+                    ?.selected(change.localId, choices)
+                    .contains(BeanstatsField.photo) ==
+                true)
+              ?change.beanstats?.before.cover,
+        ];
+        if (replaced.isNotEmpty && photos != null) {
+          final unused = await PhotoRepository(importer.database)
+              .unreferencedPhotos(replaced);
+          await photos!.deleteBestEffort(unused);
+        }
+      } catch (error, stack) {
+        reportError(error, stack);
+      }
+      return result;
     } on Object {
       await photos?.deleteBestEffort(stored.values);
       rethrow;
@@ -116,7 +140,7 @@ class ImportAttachments {
     Map<String, String> stored,
     BqProgress reportProgress,
   ) async {
-    final total = plan.photoNames.where(available).length;
+    final total = photoNames.where(available).length;
     if (total == 0) return;
     var done = 0;
     void report() => reportProgress(done, total);
@@ -131,7 +155,7 @@ class ImportAttachments {
     report();
     final loose = [
       for (final MapEntry(key: name, value: file) in _picked.entries)
-        if (plan.photoNames.contains(name)) (name, file),
+        if (photoNames.contains(name)) (name, file),
     ];
     for (var start = 0; start < loose.length; start += _photoBatch) {
       await keep([
@@ -140,7 +164,7 @@ class ImportAttachments {
       ]);
     }
     for (final bundle in _bundles) {
-      final wanted = _fromBundle(bundle, plan.photoNames, stored.keys).toList()
+      final wanted = _fromBundle(bundle, photoNames, stored.keys).toList()
         ..sort();
       final batchSize = bundle is BeanstatsBackup ? 1 : _photoBatch;
       for (var start = 0; start < wanted.length; start += batchSize) {

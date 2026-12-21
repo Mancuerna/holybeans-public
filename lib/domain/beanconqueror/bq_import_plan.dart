@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'package:holybeans/domain/beanconqueror/beanstats_sync.dart';
 import 'package:holybeans/domain/beanconqueror/bq_plan_models.dart';
 import 'package:holybeans/domain/beanconqueror/bq_values.dart';
 import 'package:holybeans/domain/calendar_days.dart';
 import 'package:holybeans/domain/flavor_notes.dart';
 import 'package:holybeans/domain/https_link.dart';
 
+export 'package:holybeans/domain/beanconqueror/beanstats_sync.dart';
 export 'package:holybeans/domain/beanconqueror/bq_plan_models.dart';
 
 typedef BqObject = Map<String, dynamic>;
@@ -46,6 +48,7 @@ abstract final class BqKind {
 class BqJournal {
   const BqJournal({
     this.imported = const {},
+    this.beanstats = const {},
     this.beanconquerorOrigins = const {},
     this.methodsByName = const {},
     this.grindersByName = const {},
@@ -57,6 +60,7 @@ class BqJournal {
     this.editedHere = const {},
   });
 
+  final Map<String, BeanstatsSnapshot> beanstats;
   final Map<String, Map<String, String>> imported;
   final Map<String, Map<String, (String, int)>> beanconquerorOrigins;
 
