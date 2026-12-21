@@ -202,6 +202,7 @@ class BeanconquerorRepository {
       if (before == null) continue;
       final current = journal.beanstats[change.localId];
       if (current == null ||
+          before.needsLotArchive != current.needsLotArchive ||
           jsonEncode(before.source) != jsonEncode(current.source) ||
           BeanstatsField.values.any(
             (f) => before.local[f] != current.local[f],
@@ -380,11 +381,13 @@ class BeanconquerorRepository {
       )..where((row) => row.id.equals(localId))).getSingleOrNull();
       if (current == null) continue;
       final originalLot = await writer.lotOf(localId);
-      if (originalLot != null &&
-          selected?.contains(BeanstatsField.stock) == true) {
+      final updateStock = selected?.contains(BeanstatsField.stock) == true;
+      final updateDetails =
+          selected == null || selected.contains(BeanstatsField.details);
+      if (originalLot != null && updateStock) {
         await writer.syncStock(localId, originalLot, coffee);
       }
-      if (selected == null || selected.contains(BeanstatsField.details)) {
+      if (updateDetails) {
         await (database.update(
           database.coffees,
         )..where((row) => row.id.equals(localId))).write(
@@ -445,8 +448,11 @@ class BeanconquerorRepository {
             ),
           );
         }
-        // Finished or back in use: its brews follow, as when archiving here.
-        final archived = coffee.archivedAtMs;
+      }
+      // A repeated backup can repair an old archived balance without
+      // replacing the user's choice of coffee details.
+      final archived = coffee.archivedAtMs;
+      if (updateDetails || beanstats?.repairArchive == true) {
         final additional =
             await (database.select(database.coffeeLots)
                   ..where(
@@ -456,7 +462,18 @@ class BeanconquerorRepository {
                   )
                   ..limit(1))
                 .getSingleOrNull();
-        if (additional != null && originalLot != null) {
+        if (beanstats != null && originalLot != null) {
+          // The original bag follows the coffee, unless a newer purchase
+          // keeps the coffee active while the original is retired.
+          final lotArchive = updateDetails || additional != null
+              ? archived
+              : current.archivedAtMs;
+          if (updateDetails || lotArchive != null) {
+            await (database.update(database.coffeeLots)
+                  ..where((l) => l.id.equals(originalLot)))
+                .write(CoffeeLotsCompanion(archivedAtMs: Value(lotArchive)));
+          }
+        } else if (additional != null && originalLot != null) {
           final frozen =
               await (database.select(database.frozenPortions)
                     ..where(
@@ -473,15 +490,18 @@ class BeanconquerorRepository {
               archivedAtMs: Value(frozen == null ? archived : null),
             ),
           );
-        } else if (additional == null &&
-            (archived != null) != (current.archivedAtMs != null)) {
+        }
+        final archiveChanged = beanstats == null
+            ? (archived != null) != (current.archivedAtMs != null)
+            : archived != current.archivedAtMs;
+        if (updateDetails && additional == null && archiveChanged) {
           await (database.update(database.coffees)
                 ..where((row) => row.id.equals(localId)))
               .write(CoffeesCompanion(archivedAtMs: Value(archived)));
           await (database.update(database.brews)..where(
                 (row) =>
                     row.coffeeId.equals(localId) &
-                    (archived == null
+                    (archived == null || current.archivedAtMs != null
                         ? row.archivedByCoffee.equals(true)
                         : row.archivedAtMs.isNull()),
               ))

@@ -448,6 +448,25 @@ class CoffeeRepository with _CoffeeBagWriter, CoffeeCommands {
     )..where((row) => row.id.equals(id))).getSingleOrNull();
     if (coffee == null) throw StateError('Coffee not found');
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    // The Beanstats original bag shares its coffee's archive timestamp.
+    // Independently retired bags must stay out of subsequent purchases.
+    if (!archived && coffee.archivedAtMs != null) {
+      final records = database.importRecords;
+      final imported = database.selectOnly(records)
+        ..addColumns([records.localId])
+        ..where(
+          records.source.equals('beanstats') & records.kind.equals('bean'),
+        );
+      await (database.update(database.coffeeLots)..where(
+            (lot) =>
+                lot.coffeeId.equals(id) &
+                lot.coffeeId.isInQuery(imported) &
+                lot.archivedAtMs.equals(coffee.archivedAtMs!) &
+                (lot.separatePurchase.isNull() |
+                    lot.separatePurchase.equals(false)),
+          ))
+          .write(const CoffeeLotsCompanion(archivedAtMs: Value(null)));
+    }
     await (database.update(
       database.coffees,
     )..where((row) => row.id.equals(id))).write(
