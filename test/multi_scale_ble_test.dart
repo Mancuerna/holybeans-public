@@ -34,6 +34,71 @@ void main() {
     scale.dispose();
     await database.close();
   });
+  group('one remembered BOOKOO after power loss', () {
+    setUp(() async {
+      await scale.forgetScale(mini.id);
+      await scale.connect();
+      expect(platform.scans, 0);
+      platform.lose(ultra.id);
+      await Future<void>.delayed(Duration.zero);
+      platform.events.clear();
+      platform.fail.add(ultra.id);
+    });
+
+    test('rediscovers the saved scale after a direct failure', () async {
+      platform.nearby = [ultra];
+      platform.scanning = Completer<void>();
+      final pending = scale.connect(automatic: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(platform.events, ['failed:ultra', 'disconnect:ultra']);
+      expect(platform.scans, 1);
+      expect(scale.status, DeviceStatus.connecting);
+      await scale.connect(automatic: true);
+      platform.fail.clear();
+      platform.scanning!.complete();
+      await pending;
+      expect(platform.scans, 1);
+      expect(platform.events.skip(2), ['connect:ultra', 'subscribe:ultra']);
+      expect(scale.activeScaleId, ultra.id);
+      expect(platform.writes, isEmpty);
+    });
+
+    test('ignores a namesake and allows a later direct retry', () async {
+      platform.nearby = [FoundDevice(id: 'other', name: ultra.name)];
+      await scale.connect(automatic: true);
+      expect(platform.scans, 1);
+      expect(platform.events, ['failed:ultra', 'disconnect:ultra']);
+      expect(scale.status, DeviceStatus.idle);
+      platform.fail.clear();
+      await scale.connect(automatic: true);
+      expect(scale.activeScaleId, ultra.id);
+      expect(platform.scans, 1);
+    });
+
+    test('stops after one failed retry even when advertised', () async {
+      platform.nearby = [ultra];
+      await scale.connect(automatic: true);
+      expect(platform.scans, 1);
+      expect(platform.events.where((e) => e == 'failed:ultra'), hasLength(2));
+      expect(scale.status, DeviceStatus.failed);
+    });
+
+    test('manual disconnect cancels recovery and automatic retries', () async {
+      platform.nearby = [ultra];
+      platform.scanning = Completer<void>();
+      final pending = scale.connect(automatic: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(platform.scans, 1);
+      await scale.disconnect();
+      platform.fail.clear();
+      platform.scanning!.complete();
+      await pending;
+      await scale.connect(automatic: true);
+      expect(scale.connected, isFalse);
+      expect(platform.events, ['failed:ultra', 'disconnect:ultra']);
+    });
+  });
+
   test('connects to the available known scale and remembers the choice across restart', () async {
     platform.nearby = [
       ultra,

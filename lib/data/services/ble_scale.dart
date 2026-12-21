@@ -30,11 +30,17 @@ class BleScale extends BleLink<ScaleReading> implements Scale {
   @override
   String? get activeScaleId => connectedId;
 
+  // After auto-off a BOOKOO can be advertising again while a direct
+  // connection still fails. Only retry if we see the same Bluetooth ID.
+  @override
+  bool get tryDirectBeforeDiscovery =>
+      _scales.length == 1 && isBookooScaleName(_scales.single.name);
+
   @override
   Future<List<FoundDevice>> reconnectCandidates(FoundDevice preferred) =>
-      _scales.length < 2
-      ? super.reconnectCandidates(preferred)
-      : _discovery.nearby(_scales);
+      _scales.length > 1 || tryDirectBeforeDiscovery
+      ? _discovery.nearby(_scales)
+      : super.reconnectCandidates(preferred);
 
   @override
   void cancelReconnect() => _discovery.cancel();
