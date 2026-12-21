@@ -28,6 +28,7 @@ class _BqWriter {
 
   final _records = <ImportRecordsCompanion>[];
   final _payloads = <LegacyPayloadsCompanion>[];
+  final portionIds = <String, Map<String, String>>{};
   final _lotOfCoffee = <String, String>{};
   final _brewRows = <BrewsCompanion>[];
   final _toolRows = <BrewToolSelectionsCompanion>[];
@@ -355,25 +356,71 @@ class _BqWriter {
         archivedAtMs: Value(coffee.archivedAtMs),
       ),
     );
+    _writePortions(batch, coffee, id, lotId);
+  }
+
+  void _writePortions(
+    Batch batch,
+    PlannedCoffee coffee,
+    String id,
+    String lotId,
+  ) {
+    final ids = portionIds[id] = {};
     for (final portion in [?coffee.portion, ...coffee.portions]) {
-      batch.insert(
-        _database.frozenPortions,
-        FrozenPortionsCompanion.insert(
-          id: _uuid.v4(),
-          lotId: lotId,
-          label: portion.label,
-          container: Value(portion.container),
-          frozenDate: portion.frozenDate,
-          initialGrams: portion.initialGrams ?? portion.grams,
-          thawedAtMs: Value(portion.thawedAtMs),
-          remainingGrams: portion.grams,
-          notes: Value(portion.notes),
-          createdAtMs: coffee.createdAtMs,
-          updatedAtMs: now,
-        ),
+      final portionId = portion.localId ?? _uuid.v4();
+      if (portion.externalId case final key?) ids[key] = portionId;
+      final values = FrozenPortionsCompanion.insert(
+        id: portionId,
+        lotId: lotId,
+        label: portion.label,
+        container: Value(portion.container),
+        frozenDate: portion.frozenDate,
+        initialGrams: portion.initialGrams ?? portion.grams,
+        thawedAtMs: Value(portion.thawedAtMs),
+        remainingGrams: portion.grams,
+        notes: Value(portion.notes),
+        createdAtMs: coffee.createdAtMs,
+        updatedAtMs: now,
       );
+      if (portion.localId == null) {
+        batch.insert(_database.frozenPortions, values);
+      } else {
+        batch.update(
+          _database.frozenPortions,
+          values.copyWith(createdAtMs: const Value.absent()),
+          where: (p) => p.id.equals(portionId) & p.lotId.equals(lotId),
+        );
+      }
     }
   }
+
+  Future<void> syncStock(String id, String lotId, PlannedCoffee coffee) =>
+      _database.batch((batch) {
+        final lot = coffee.lot;
+        batch.update(
+          _database.coffeeLots,
+          CoffeeLotsCompanion(
+            initialGrams: Value.absentIfNull(lot.initialGrams),
+            remainingGrams: Value.absentIfNull(lot.remainingGrams),
+            overdrawGrams: lot.remainingGrams == null
+                ? const Value.absent()
+                : Value(lot.overdrawGrams),
+            updatedAtMs: Value(now),
+          ),
+          where: (l) => l.id.equals(lotId),
+        );
+        // Retain historical IDs referenced by brews, including split doses.
+        batch.update(
+          _database.frozenPortions,
+          FrozenPortionsCompanion(
+            remainingGrams: const Value(0),
+            updatedAtMs: Value(now),
+          ),
+          where: (p) =>
+              p.lotId.equals(lotId) & p.remainingGrams.isBiggerThanValue(0),
+        );
+        _writePortions(batch, coffee, id, lotId);
+      });
 
   /// Prepares the brews whose coffee was imported, with their tools,
   /// photos and curve; returns how many.

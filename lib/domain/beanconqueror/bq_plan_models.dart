@@ -3,6 +3,7 @@
 /// repository writes and the import page shows.
 library;
 
+import 'package:holybeans/domain/beanconqueror/beanstats_sync.dart';
 import 'package:holybeans/domain/cafe_journal.dart';
 
 /// Where a record came from: its BeanConqueror ID and original JSON, kept
@@ -178,6 +179,8 @@ class PlannedLot {
 class PlannedPortion {
   const PlannedPortion({
     required this.label,
+    this.externalId,
+    this.localId,
     required this.frozenDate,
     required this.grams,
     this.initialGrams,
@@ -186,6 +189,8 @@ class PlannedPortion {
     this.notes,
   });
 
+  final String? externalId;
+  final String? localId;
   final String label;
   final String frozenDate;
   final double grams;
@@ -340,7 +345,9 @@ class PlannedBrew {
 /// A record imported before that changed in BeanConqueror since and was
 /// not edited here: [planned] replaces what [localId] holds.
 class PlannedChange<T> {
-  const PlannedChange(this.localId, this.planned);
+  const PlannedChange(this.localId, this.planned, {this.beanstats});
+
+  final BeanstatsChange? beanstats;
 
   final String localId;
   final T planned;
@@ -420,12 +427,19 @@ class BqImportPlan {
       changedBrews.isEmpty;
 
   /// Every photo file name the import refers to.
-  Set<String> get photoNames => {
+  Set<String> get photoNames => selectedPhotos(const {});
+
+  Set<String> selectedPhotos(Set<BeanstatsChoice> choices) => {
     for (final (_, drink) in cafeDrinks) ...drink.photos,
     for (final coffee in coffees) ...coffee.photos,
     for (final brew in brews) ...brew.photos,
     for (final update in updates) ...update.photos,
-    for (final change in changedCoffees) ...change.planned.photos,
+    for (final change in changedCoffees)
+      if (change.beanstats
+              ?.selected(change.localId, choices)
+              .contains(BeanstatsField.photo) ??
+          true)
+        ...change.planned.photos,
     for (final change in changedBrews) ...change.planned.photos,
   };
 

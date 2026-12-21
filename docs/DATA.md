@@ -23,8 +23,17 @@ to the journal. Both preview additions, detect repeat imports and preserve local
 For Beanstats, select a backup JSON with backup version 1.0. Embedded photos
 are included. A coffee or home brew carrying the external ID of a previous
 BeanConqueror import links to the existing journal entry. Recipe steps are
-included in method notes. On subsequent imports, local bag and freezer
-balances are retained. Deleting a cafe visit clears its import mapping and
+included in method notes. On subsequent imports, the preview compares the
+coffee details, cover photo and original bag inventory separately. Changes
+made only in Beanstats are applied automatically. If both apps changed the
+same group, the preview keeps HolyBeans by default and lets you choose
+Beanstats for that group. The balance is recalculated from the initial
+weight, the doses in the backup and the remaining frozen portions. Repeating
+a backup never deducts those doses twice. Later purchases and additional
+photos stay intact. The saved coffee payload includes the last imported
+consumption, local fingerprints and frozen portion IDs for the next comparison.
+
+Deleting a cafe visit clears its import mapping and
 original payload so the same visit can be imported again. Migration and
 restore also clean up mappings left by previously deleted visits.
 

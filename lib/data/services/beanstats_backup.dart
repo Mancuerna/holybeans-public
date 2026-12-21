@@ -110,6 +110,11 @@ class _Planner {
     final row = value;
     (json[key] as List).add(row);
     final id = row['uuid'] as String;
+    if (key == 'beans') {
+      row.remove('_holyBeansSync');
+      row.remove('_holyBeansUsed');
+      row.remove('imageFile');
+    }
     if (key == 'beans' || key == 'homeBrews' || key == 'cafeBrews') {
       final encoded = row.remove('imageBase64');
       if (encoded is String && encoded.isNotEmpty) {
@@ -257,11 +262,11 @@ class _Planner {
     for (final brew in brews.values) {
       final bean = bqText(brew['beanUuid']);
       if (bean != null) {
-        used.update(
-          bean,
-          (n) => n + (bqPositive(brew['coffeeWeightGrams']) ?? 0),
-          ifAbsent: () => bqPositive(brew['coffeeWeightGrams']) ?? 0,
-        );
+        final dose =
+            bqPositive(brew['coffeeWeightGrams']) ??
+            bqPositive(brew['coffeeGroundWeightGrams']) ??
+            0;
+        used[bean] = (used[bean] ?? 0) + dose;
       }
       final method = methodOf(brew);
       if (method != null) {
@@ -347,17 +352,53 @@ class _Planner {
       archive[id] = row['isArchived'] == true
           ? ms(row['archivedDate']) ?? created ?? now.millisecondsSinceEpoch
           : null;
-      final frozen = freezes.values.where((r) => r['beanUuid'] == id).toList();
-      final stock = bqPositive(row['initialWeightGrams']);
+      final localId = journal.imported[BqKind.bean]?[id];
+      final previous = journal.beanstats[localId];
+      // An omitted collection in a partial backup is not an empty collection.
+      final frozen = !json.containsKey('freezeEntries') && previous != null
+          ? (previous.source['freezeEntries'] as List<Object?>? ?? [])
+                .whereType<_Row>()
+                .toList()
+          : freezes.values.where((r) => r['beanUuid'] == id).toList();
+      final stock =
+          bqPositive(row['initialWeightGrams']) ??
+          bqPositive(previous?.source['initialWeightGrams']);
+      final consumed = !json.containsKey('homeBrews') && previous != null
+          ? previous.source['_holyBeansUsed'] as num?
+          : used[id] ?? 0;
       final frozenGrams = frozen.fold(
         0.0,
         (n, r) => n + (bqPositive(r['remainingFrozenGrams']) ?? 0),
       );
-      final left = stock == null
+      final left = stock == null || consumed == null
           ? null
-          : ((stock - (used[id] ?? 0) - frozenGrams) * 10).round() / 10;
+          : ((stock - consumed - frozenGrams) * 10).round() / 10;
       final files = photos(row);
-      final source = origin(BqKind.bean, {...row, 'freezeEntries': frozen});
+      final payload = <String, dynamic>{
+        ...row,
+        'initialWeightGrams': ?stock,
+        if (files.isEmpty && previous?.source['imageFile'] != null)
+          'imageFile': previous!.source['imageFile'],
+        'freezeEntries': frozen,
+        '_holyBeansUsed': consumed,
+      };
+      final source = origin(BqKind.bean, payload);
+      final remaining = archive[id] != null
+          ? 0.0
+          : left == null
+          ? null
+          : math.max(0.0, left);
+      final change = previous?.compare(
+        payload,
+        remaining,
+        hasPhoto: files.isNotEmpty,
+      );
+      if (change != null &&
+          change.automatic.isEmpty &&
+          change.conflicts.isEmpty) {
+        skip(BqKind.bean, id);
+        continue;
+      }
       final coffee = PlannedCoffee(
         origin: source,
         name: name(row, 200),
@@ -398,23 +439,23 @@ class _Planner {
         ],
         lot: PlannedLot(
           initialGrams: stock,
-          remainingGrams: archive[id] != null
-              ? 0
-              : left == null
-              ? null
-              : math.max(0, left),
+          remainingGrams: remaining,
           overdrawGrams: left != null && left < 0 ? -left : null,
           roastDate: bqLocalDate(row['roastDate']),
           purchaseDate: bqLocalDate(row['purchaseDate']),
         ),
         portions: [
-          if (!journal.wasImported(BqKind.bean, id))
-            for (final r in frozen) portion(r),
+          if (localId == null ||
+              change?.automatic.contains(BeanstatsField.stock) == true ||
+              change?.conflicts.contains(BeanstatsField.stock) == true)
+            for (final r in frozen) portion(r, previous),
         ],
-        photos: journal.withPhotos.contains(journal.imported[BqKind.bean]?[id])
-            ? []
-            : files,
+        photos: files,
       );
+      if (change != null && localId != null) {
+        changedCoffees.add(PlannedChange(localId, coffee, beanstats: change));
+        continue;
+      }
       addRecord(
         source,
         coffee,
@@ -575,11 +616,14 @@ class _Planner {
     );
   }
 
-  PlannedPortion portion(_Row r) {
+  PlannedPortion portion(_Row r, BeanstatsSnapshot? previous) {
+    final externalId = r['uuid'] as String;
+    final localId = previous?.portionIds[externalId];
+    final existing = previous?.labels[localId];
     final base = bqText(r['tag']) ?? 'BS';
     var label = base.substring(0, math.min(12, base.length));
     var index = 2;
-    while (!labels.add(label)) {
+    while (existing == null && !labels.add(label)) {
       final suffix = '-${index++}';
       label =
           base.substring(0, math.min(12 - suffix.length, base.length)) + suffix;
@@ -587,7 +631,9 @@ class _Planner {
     final date = bqLocalDate(r['freezeDate']);
     if (date == null) throw const FormatException('Missing freeze date');
     return PlannedPortion(
-      label: label,
+      externalId: externalId,
+      localId: existing == null ? null : localId,
+      label: existing ?? label,
       frozenDate: date,
       grams: bqPositive(r['remainingFrozenGrams']) ?? 0,
       initialGrams: bqPositive(r['originalWeightGrams']),

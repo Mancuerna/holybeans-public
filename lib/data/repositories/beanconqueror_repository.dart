@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/cafe_repository.dart';
@@ -9,6 +11,7 @@ import 'package:holybeans/domain/favorite_brews.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 import 'package:uuid/uuid.dart';
 
+part 'beanconqueror_repository/beanstats.dart';
 part 'beanconqueror_repository/writer.dart';
 
 /// What an import from BeanConqueror added.
@@ -132,6 +135,10 @@ class BeanconquerorRepository {
       }
     }
     return BqJournal(
+      beanstats:
+          importSource == 'beanstats' && imported.containsKey(BqKind.bean)
+          ? await _beanstatsSnapshots()
+          : const {},
       beanconquerorOrigins: original,
       imported: imported,
       fingerprints: fingerprints,
@@ -179,6 +186,7 @@ class BeanconquerorRepository {
   /// missing photos are left out.
   Future<BqImportSummary> importBeanconqueror(
     BqImportPlan plan, {
+    Set<BeanstatsChoice> choices = const {},
     Map<String, String> photos = const {},
     Map<String, ShotCurve> curves = const {},
     Future<ShotCurve?> Function(String)? readCurve,
@@ -188,9 +196,22 @@ class BeanconquerorRepository {
       return curves[name] ?? await readCurve?.call(name);
     }
 
+    final journal = await beanconquerorJournal();
+    for (final change in plan.changedCoffees) {
+      final before = change.beanstats?.before;
+      if (before == null) continue;
+      final current = journal.beanstats[change.localId];
+      if (current == null ||
+          jsonEncode(before.source) != jsonEncode(current.source) ||
+          BeanstatsField.values.any(
+            (f) => before.local[f] != current.local[f],
+          )) {
+        throw StateError('Coffee changed since import preview');
+      }
+    }
     final writer = _BqWriter(
       this,
-      known: (await beanconquerorJournal()).imported,
+      known: journal.imported,
       photos: photos,
       recording: recording,
     );
@@ -246,17 +267,15 @@ class BeanconquerorRepository {
     await writer.completeEarlier(plan.updates);
     final changes = await _applyBqChanges(
       plan,
-      now: writer.now,
-      favorites: writer.favorites,
-      local: writer.local,
-      lotOf: writer.lotOf,
-      jugOf: writer.jugOf,
-      stored: writer.stored,
-      recording: recording,
+      writer: writer,
+      choices: choices,
       methodNames: methodNames,
       grinderNames: grinderNames,
     );
     await writer.flush();
+    if (importSource == 'beanstats') {
+      await _rememberBeanstats(plan, writer, choices);
+    }
     await RoasterRegistry(database).backfill();
     await _adoptBqFavorites(writer.favorites);
     return BqImportSummary(
@@ -312,22 +331,12 @@ class BeanconquerorRepository {
   }
 
   /// Brings beans and brews that changed in BeanConqueror, and not here,
-  /// up to date. Stock stays as it is here. Returns how many changed and
+  /// up to date. Only Beanstats reconciles stock. Returns how many changed and
   /// the curves and photos they brought.
   Future<({int updated, int curves, int photos})> _applyBqChanges(
     BqImportPlan plan, {
-    required int now,
-    required List<FavoriteCandidate> favorites,
-    required String? Function(String kind, String? externalId) local,
-    required Future<String?> Function(String coffeeId) lotOf,
-    required Future<Recipient?> Function(
-      PlannedBrew brew,
-      String? methodId,
-      String methodName,
-    )
-    jugOf,
-    required List<String> Function(List<String> names) stored,
-    required Future<ShotCurve?> Function(String?) recording,
+    required _BqWriter writer,
+    required Set<BeanstatsChoice> choices,
     required Map<String, String> methodNames,
     required Map<String, String> grinderNames,
   }) async {
@@ -347,7 +356,7 @@ class BeanconquerorRepository {
       )..where((row) => row.id.equals(record.id))).write(
         ImportRecordsCompanion(
           fingerprint: Value(bqFingerprint(rawJson)),
-          importedAtMs: Value(now),
+          importedAtMs: Value(writer.now),
         ),
       );
       await database
@@ -363,138 +372,158 @@ class BeanconquerorRepository {
     var updated = 0;
     var curveCount = 0;
     var photoCount = 0;
-    for (final PlannedChange(:localId, planned: coffee)
+    for (final PlannedChange(:localId, planned: coffee, :beanstats)
         in plan.changedCoffees) {
+      final selected = beanstats?.selected(localId, choices);
       final current = await (database.select(
         database.coffees,
       )..where((row) => row.id.equals(localId))).getSingleOrNull();
       if (current == null) continue;
-      await (database.update(
-        database.coffees,
-      )..where((row) => row.id.equals(localId))).write(
-        CoffeesCompanion(
-          name: Value(coffee.name),
-          roaster: Value(coffee.roaster),
-          notes: Value(coffee.notes),
-          paidPriceCents: Value(coffee.paidPriceCents),
-          rating: Value(coffee.rating),
-          roastLevel: Value(coffee.roastLevel),
-          flavorProfile: Value(coffee.flavorProfile),
-          // Marking a favourite here is not an edit, so the coffee may be
-          // updated; a heart set on either side stays.
-          isFavorite: Value(current.isFavorite || coffee.isFavorite),
-          isDecaf: Value(coffee.isDecaf),
-          shopUrl: Value(coffee.shopUrl),
-          updatedAtMs: Value(now),
-        ),
-      );
-      await (database.delete(
-        database.coffeeComponents,
-      )..where((row) => row.coffeeId.equals(localId))).go();
-      for (final (position, component) in coffee.components.indexed) {
-        await database
-            .into(database.coffeeComponents)
-            .insert(
-              CoffeeComponentsCompanion.insert(
-                id: _uuid.v4(),
-                coffeeId: localId,
-                position: position,
-                country: Value(component.country),
-                region: Value(component.region),
-                farm: Value(component.farm),
-                producer: Value(component.producer),
-                variety: Value(component.variety),
-                process: Value(component.process),
-                altitudeMeters: Value(component.altitudeMeters),
-                altitudeMaxMeters: Value(component.altitudeMaxMeters),
-                harvest: Value(component.harvest),
-              ),
-            );
+      final originalLot = await writer.lotOf(localId);
+      if (originalLot != null &&
+          selected?.contains(BeanstatsField.stock) == true) {
+        await writer.syncStock(localId, originalLot, coffee);
       }
-      final originalLot = await lotOf(localId);
-      if (originalLot case final lotId?) {
+      if (selected == null || selected.contains(BeanstatsField.details)) {
         await (database.update(
-          database.coffeeLots,
-        )..where((row) => row.id.equals(lotId))).write(
-          CoffeeLotsCompanion(
-            roastDate: Value(coffee.lot.roastDate),
-            purchasePriceCents: Value(coffee.paidPriceCents),
-            purchaseDate: Value(coffee.lot.purchaseDate),
-            openedDate: Value(coffee.lot.openedDate),
-            initialGrams: Value(coffee.lot.initialGrams),
-            updatedAtMs: Value(now),
+          database.coffees,
+        )..where((row) => row.id.equals(localId))).write(
+          CoffeesCompanion(
+            name: Value(coffee.name),
+            roaster: Value(coffee.roaster),
+            notes: Value(coffee.notes),
+            paidPriceCents: Value(coffee.paidPriceCents),
+            rating: Value(coffee.rating),
+            roastLevel: Value(coffee.roastLevel),
+            flavorProfile: Value(coffee.flavorProfile),
+            // Marking a favourite here is not an edit, so the coffee may be
+            // updated; a heart set on either side stays.
+            isFavorite: Value(current.isFavorite || coffee.isFavorite),
+            isDecaf: Value(coffee.isDecaf),
+            shopUrl: Value(coffee.shopUrl),
+            updatedAtMs: Value(writer.now),
           ),
         );
-      }
-      // Finished or back in use: its brews follow, as when archiving here.
-      final archived = coffee.archivedAtMs;
-      final additional =
-          await (database.select(database.coffeeLots)
-                ..where(
-                  (l) =>
-                      l.coffeeId.equals(localId) &
-                      l.separatePurchase.equals(true),
-                )
-                ..limit(1))
-              .getSingleOrNull();
-      if (additional != null && originalLot != null) {
-        final frozen =
-            await (database.select(database.frozenPortions)
+        await (database.delete(
+          database.coffeeComponents,
+        )..where((row) => row.coffeeId.equals(localId))).go();
+        for (final (position, component) in coffee.components.indexed) {
+          await database
+              .into(database.coffeeComponents)
+              .insert(
+                CoffeeComponentsCompanion.insert(
+                  id: _uuid.v4(),
+                  coffeeId: localId,
+                  position: position,
+                  country: Value(component.country),
+                  region: Value(component.region),
+                  farm: Value(component.farm),
+                  producer: Value(component.producer),
+                  variety: Value(component.variety),
+                  process: Value(component.process),
+                  altitudeMeters: Value(component.altitudeMeters),
+                  altitudeMaxMeters: Value(component.altitudeMaxMeters),
+                  harvest: Value(component.harvest),
+                ),
+              );
+        }
+        if (originalLot case final lotId?) {
+          await (database.update(
+            database.coffeeLots,
+          )..where((row) => row.id.equals(lotId))).write(
+            CoffeeLotsCompanion(
+              roastDate: Value(coffee.lot.roastDate),
+              purchasePriceCents: Value(coffee.paidPriceCents),
+              purchaseDate: Value(coffee.lot.purchaseDate),
+              openedDate: selected == null
+                  ? Value(coffee.lot.openedDate)
+                  : const Value.absent(),
+              initialGrams: selected == null
+                  ? Value(coffee.lot.initialGrams)
+                  : const Value.absent(),
+              updatedAtMs: Value(writer.now),
+            ),
+          );
+        }
+        // Finished or back in use: its brews follow, as when archiving here.
+        final archived = coffee.archivedAtMs;
+        final additional =
+            await (database.select(database.coffeeLots)
                   ..where(
-                    (p) =>
-                        p.lotId.equals(originalLot) &
-                        p.remainingGrams.isBiggerThanValue(0),
+                    (l) =>
+                        l.coffeeId.equals(localId) &
+                        l.separatePurchase.equals(true),
                   )
                   ..limit(1))
                 .getSingleOrNull();
-        await (database.update(
-          database.coffeeLots,
-        )..where((l) => l.id.equals(originalLot))).write(
-          CoffeeLotsCompanion(
-            archivedAtMs: Value(frozen == null ? archived : null),
-          ),
-        );
-      } else if (additional == null &&
-          (archived != null) != (current.archivedAtMs != null)) {
-        await (database.update(database.coffees)
-              ..where((row) => row.id.equals(localId)))
-            .write(CoffeesCompanion(archivedAtMs: Value(archived)));
-        await (database.update(database.brews)..where(
-              (row) =>
-                  row.coffeeId.equals(localId) &
-                  (archived == null
-                      ? row.archivedByCoffee.equals(true)
-                      : row.archivedAtMs.isNull()),
-            ))
-            .write(
-              BrewsCompanion(
-                archivedAtMs: Value(archived),
-                archivedByCoffee: Value(archived != null),
-              ),
-            );
+        if (additional != null && originalLot != null) {
+          final frozen =
+              await (database.select(database.frozenPortions)
+                    ..where(
+                      (p) =>
+                          p.lotId.equals(originalLot) &
+                          p.remainingGrams.isBiggerThanValue(0),
+                    )
+                    ..limit(1))
+                  .getSingleOrNull();
+          await (database.update(
+            database.coffeeLots,
+          )..where((l) => l.id.equals(originalLot))).write(
+            CoffeeLotsCompanion(
+              archivedAtMs: Value(frozen == null ? archived : null),
+            ),
+          );
+        } else if (additional == null &&
+            (archived != null) != (current.archivedAtMs != null)) {
+          await (database.update(database.coffees)
+                ..where((row) => row.id.equals(localId)))
+              .write(CoffeesCompanion(archivedAtMs: Value(archived)));
+          await (database.update(database.brews)..where(
+                (row) =>
+                    row.coffeeId.equals(localId) &
+                    (archived == null
+                        ? row.archivedByCoffee.equals(true)
+                        : row.archivedAtMs.isNull()),
+              ))
+              .write(
+                BrewsCompanion(
+                  archivedAtMs: Value(archived),
+                  archivedByCoffee: Value(archived != null),
+                ),
+              );
+        }
       }
-      final files = stored(coffee.photos);
-      if (files.isNotEmpty && (await _photos.coffeePhotos(localId)).isEmpty) {
-        await _photos.setCoffeePhotos(localId, files);
-        photoCount += files.length;
+      final files = writer.stored(coffee.photos);
+      if (files.isNotEmpty) {
+        final existing = await _photos.coffeePhotos(localId);
+        if (selected?.contains(BeanstatsField.photo) == true) {
+          await _photos.setCoffeePhotos(localId, [
+            files.first,
+            ...existing.skip(1),
+          ]);
+          photoCount++;
+        } else if (selected == null && existing.isEmpty) {
+          await _photos.setCoffeePhotos(localId, files);
+          photoCount += files.length;
+        }
       }
       await refresh(coffee.origin);
-      updated++;
+      if (selected == null || selected.isNotEmpty) updated++;
     }
 
     for (final PlannedChange(:localId, planned: brew) in plan.changedBrews) {
       final current = await (database.select(
         database.brews,
       )..where((row) => row.id.equals(localId))).getSingleOrNull();
-      final coffeeId = local(BqKind.bean, brew.beanId);
+      final coffeeId = writer.local(BqKind.bean, brew.beanId);
       if (current == null || coffeeId == null || coffeeId.isEmpty) continue;
-      final methodId = local(BqKind.preparation, brew.preparationId);
-      final grinderId = local(BqKind.mill, brew.millId);
+      final methodId = writer.local(BqKind.preparation, brew.preparationId);
+      final grinderId = writer.local(BqKind.mill, brew.millId);
       if (methodId != null && brew.isFavorite) {
-        favorites.add(_bqFavorite(localId, coffeeId, methodId, brew));
+        writer.favorites.add(_bqFavorite(localId, coffeeId, methodId, brew));
       }
       final methodName = methodNames[methodId] ?? brew.methodName;
-      final jug = await jugOf(brew, methodId, methodName);
+      final jug = await writer.jugOf(brew, methodId, methodName);
       await (database.update(
         database.brews,
       )..where((row) => row.id.equals(localId))).write(
@@ -509,11 +538,11 @@ class BeanconquerorRepository {
           lotId: Value(
             coffeeId == current.coffeeId
                 ? current.lotId
-                : await lotOf(coffeeId),
+                : await writer.lotOf(coffeeId),
           ),
           methodId: Value(methodId),
           grinderId: Value(grinderId),
-          waterProfileId: Value(local(BqKind.water, brew.waterId)),
+          waterProfileId: Value(writer.local(BqKind.water, brew.waterId)),
           waterProfileName: Value(brew.waterName),
           methodName: Value(methodName),
           grinderName: Value(grinderNames[grinderId] ?? brew.grinderName),
@@ -538,14 +567,15 @@ class BeanconquerorRepository {
           rating: Value(brew.rating),
           notes: Value(brew.notes),
           brewedAtMs: Value(brew.brewedAtMs),
-          updatedAtMs: Value(now),
+          updatedAtMs: Value(writer.now),
         ),
       );
       await (database.delete(
         database.brewToolSelections,
       )..where((row) => row.brewId.equals(localId))).go();
       for (final toolId in {
-        for (final external in brew.toolIds) ?local(BqKind.tool, external),
+        for (final external in brew.toolIds)
+          ?writer.local(BqKind.tool, external),
       }) {
         await database
             .into(database.brewToolSelections)
@@ -557,7 +587,7 @@ class BeanconquerorRepository {
             );
       }
       // A curve recorded since replaces the one here.
-      if (await recording(brew.flowProfile) case final curve?
+      if (await writer.recording(brew.flowProfile) case final curve?
           when !curve.isEmpty) {
         await database
             .into(database.brewCurves)
@@ -570,7 +600,7 @@ class BeanconquerorRepository {
             );
         curveCount++;
       }
-      final files = stored(brew.photos);
+      final files = writer.stored(brew.photos);
       if (files.isNotEmpty && (await _photos.brewPhotos(localId)).isEmpty) {
         await _photos.setBrewPhotos(localId, files);
         photoCount += files.length;

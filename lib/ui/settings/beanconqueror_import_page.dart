@@ -14,6 +14,7 @@ import 'package:holybeans/data/services/photo_store.dart';
 import 'package:holybeans/domain/beanconqueror/bq_import_plan.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/app_services.dart';
+import 'package:holybeans/ui/core/detail_widgets.dart' show formatGrams;
 import 'package:holybeans/ui/core/form_widgets.dart';
 
 /// What an import brought, in one line.
@@ -358,6 +359,66 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
     }
   }
 
+  Iterable<Widget> _coffeeChanges(AppLocalizations s) sync* {
+    String grams(double? value) =>
+        value == null ? s.unknownStock : formatGrams(value, s.localeName);
+    final choices = attachments.choices;
+    final changes = plan.changedCoffees;
+    if (changes.any((c) => c.beanstats?.conflicts.isNotEmpty == true)) {
+      yield const Divider(height: 32);
+      yield Text(s.beanstatsConflicts);
+    }
+    for (final change in changes) {
+      final sync = change.beanstats;
+      if (sync == null) continue;
+      final coffee = change.planned;
+      final before = sync.before;
+      final frozen = coffee.portions.fold(0.0, (n, p) => n + p.grams);
+      final fields = <BeanstatsField, String>{
+        BeanstatsField.details: before.name == coffee.name
+            ? s.beanstatsDetails
+            : '${before.name} → ${coffee.name}',
+        BeanstatsField.stock: [
+          '${s.bag}  ${grams(before.remaining)} → ${grams(coffee.lot.remainingGrams)}',
+          if (before.frozen > 0 || frozen > 0)
+            '${s.frozen}  ${grams(before.frozen)} → ${grams(frozen)}',
+        ].join('\n'),
+        BeanstatsField.photo: s.bagPhoto,
+      };
+      yield Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: Text(
+          before.name,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+      );
+      for (final field in sync.automatic) {
+        yield Text(fields[field]!);
+      }
+      for (final field in sync.conflicts) {
+        final key = (change.localId, field);
+        yield CheckboxListTile(
+          key: ValueKey(key),
+          contentPadding: EdgeInsets.zero,
+          title: Text(fields[field]!),
+          subtitle: Text(
+            choices.contains(key) ? s.beanstatsUseSource : 'HolyBeans',
+          ),
+          value: choices.contains(key),
+          onChanged: importing || picking
+              ? null
+              : (value) => setState(() {
+                  if (value == true) {
+                    choices.add(key);
+                  } else {
+                    choices.remove(key);
+                  }
+                }),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
@@ -411,9 +472,12 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
       if (frozen > 0) s.bqFrozen(frozen),
       if (archived > 0) s.bqArchived(archived),
       if (skipped > 0) s.bqSkipped(skipped),
-      if (plan.changedCoffees.length + plan.changedBrews.length
+      if ((widget.beanstats ? 0 : plan.changedCoffees.length) +
+              plan.changedBrews.length
           case final changed when changed > 0)
-        s.bqChanged(changed),
+        widget.beanstats
+            ? s.beanstatsChangedBrews(changed)
+            : s.bqChanged(changed),
       if (plan.conflicts > 0) s.bqConflicts(plan.conflicts),
       if (plan.updates.isNotEmpty) s.bqUpdates(plan.updates.length),
       if (plan.warnings[BqWarning.brewWithoutBean] case final n?) s.bqNoBean(n),
@@ -421,7 +485,7 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
     ];
     final photoNames = widget.photos == null
         ? const <String>{}
-        : plan.photoNames;
+        : attachments.photoNames;
     final curveNames = plan.curveNames;
     int found(Set<String> names) => names.where(attachments.available).length;
     final complete =
@@ -439,7 +503,10 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
             if (plan.isEmpty)
               Text(s.bqNothingNew, key: const ValueKey('bq-nothing-new'))
             else ...[
-              Text(s.bqIntro, style: muted),
+              Text(
+                widget.beanstats ? s.beanstatsIntro : s.bqIntro,
+                style: muted,
+              ),
               const SizedBox(height: 12),
               for (final (icon, number, label) in added)
                 if (number > 0)
@@ -454,6 +521,7 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(note, style: muted),
               ),
+            if (widget.beanstats) ..._coffeeChanges(s),
             if (photoNames.isNotEmpty || curveNames.isNotEmpty) ...[
               const Divider(height: 32),
               if (photoNames.isNotEmpty)
