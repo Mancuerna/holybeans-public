@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.43.2](https://github.com/Mancuerna/holybeans-public/compare/v1.43.1...v1.43.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **import:** reconcile Beanstats coffee inventory and photos on reimport ([#305](https://github.com/Mancuerna/holybeans-public/issues/305)) ([4a5b756](https://github.com/Mancuerna/holybeans-public/commit/4a5b7560d1ac3430adfa742d0cb15ac661d4a524))
+* **scales:** rediscover a saved BOOKOO after a failed reconnect ([#303](https://github.com/Mancuerna/holybeans-public/issues/303)) ([41f611c](https://github.com/Mancuerna/holybeans-public/commit/41f611c4c45eb4773eb59542dfbc33947f17c6d3))
+
 ## [1.43.1](https://github.com/Mancuerna/holybeans-public/compare/v1.43.0...v1.43.1) (2026-12-19)
 
 
