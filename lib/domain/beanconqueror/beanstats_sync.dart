@@ -71,7 +71,8 @@ class BeanstatsSnapshot {
     final repairArchive =
         source['isArchived'] == true &&
         !edited.contains(BeanstatsField.stock) &&
-        (needsLotArchive || forcedZero);
+        (forcedZero ||
+            (needsLotArchive && !edited.contains(BeanstatsField.details)));
     final stockChanged =
         repairArchive ||
         bqPositive(source['initialWeightGrams']) != initial ||

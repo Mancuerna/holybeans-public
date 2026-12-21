@@ -260,12 +260,19 @@ class BeanconquerorRepository {
       for (final row in await database.select(database.grinders).get())
         row.id: row.name,
     };
-    final brewCount = await writer.addBrews(
-      plan.brews,
-      methodNames: methodNames,
-      grinderNames: grinderNames,
-    );
-    await writer.completeEarlier(plan.updates);
+    Future<int> addBrews() async {
+      final count = await writer.addBrews(
+        plan.brews,
+        methodNames: methodNames,
+        grinderNames: grinderNames,
+      );
+      await writer.completeEarlier(plan.updates);
+      return count;
+    }
+
+    // Beanstats can keep a local archive choice. Resolve the owners first,
+    // even when a large import flushes new brews in several batches.
+    final earlierCount = importSource == 'beanstats' ? null : await addBrews();
     final changes = await _applyBqChanges(
       plan,
       writer: writer,
@@ -273,6 +280,7 @@ class BeanconquerorRepository {
       methodNames: methodNames,
       grinderNames: grinderNames,
     );
+    final brewCount = earlierCount ?? await addBrews();
     await writer.flush();
     if (importSource == 'beanstats') {
       await _rememberBeanstats(plan, writer, choices);
@@ -431,9 +439,25 @@ class BeanconquerorRepository {
               );
         }
         if (originalLot case final lotId?) {
-          await (database.update(
-            database.coffeeLots,
-          )..where((row) => row.id.equals(lotId))).write(
+          final update = database.update(database.coffeeLots)
+            ..where((row) => row.id.equals(lotId));
+          // A coffee-only edit must not invalidate undo of a measured
+          // balance. That check uses the bag's last modification time.
+          if (selected != null) {
+            update.where(
+              (row) =>
+                  row.roastDate.isNotExp(
+                    Variable<String>(coffee.lot.roastDate),
+                  ) |
+                  row.purchasePriceCents.isNotExp(
+                    Variable<int>(coffee.paidPriceCents),
+                  ) |
+                  row.purchaseDate.isNotExp(
+                    Variable<String>(coffee.lot.purchaseDate),
+                  ),
+            );
+          }
+          await update.write(
             CoffeeLotsCompanion(
               roastDate: Value(coffee.lot.roastDate),
               purchasePriceCents: Value(coffee.paidPriceCents),
@@ -468,7 +492,16 @@ class BeanconquerorRepository {
           final lotArchive = updateDetails || additional != null
               ? archived
               : current.archivedAtMs;
-          if (updateDetails || lotArchive != null) {
+          // Keep locally managed stock accessible on repurchase, regardless
+          // of whether the purchase or the source archive arrived first.
+          final keepLocalStock =
+              lotArchive != null &&
+              !updateStock &&
+              beanstats.before.edited.contains(BeanstatsField.stock) &&
+              (additional != null ||
+                  beanstats.before.frozen > 0 ||
+                  await _hasStockAdjustment(originalLot));
+          if (!keepLocalStock && (updateDetails || lotArchive != null)) {
             await (database.update(database.coffeeLots)
                   ..where((l) => l.id.equals(originalLot)))
                 .write(CoffeeLotsCompanion(archivedAtMs: Value(lotArchive)));
@@ -531,6 +564,10 @@ class BeanconquerorRepository {
       if (selected == null || selected.isNotEmpty) updated++;
     }
 
+    if (importSource == 'beanstats' &&
+        (plan.brews.isNotEmpty || plan.changedBrews.isNotEmpty)) {
+      await writer.loadBeanstatsArchives();
+    }
     for (final PlannedChange(:localId, planned: brew) in plan.changedBrews) {
       final current = await (database.select(
         database.brews,
@@ -544,6 +581,15 @@ class BeanconquerorRepository {
       }
       final methodName = methodNames[methodId] ?? brew.methodName;
       final jug = await writer.jugOf(brew, methodId, methodName);
+      final lotId = coffeeId == current.coffeeId
+          ? current.lotId
+          : await writer.lotOf(coffeeId);
+      // An independently archived brew keeps its own date when reassigned.
+      final followOwner =
+          importSource == 'beanstats' &&
+          coffeeId != current.coffeeId &&
+          (current.archivedAtMs == null || current.archivedByCoffee == true);
+      final archive = writer.brewArchive(coffeeId, lotId, brew);
       await (database.update(
         database.brews,
       )..where((row) => row.id.equals(localId))).write(
@@ -555,11 +601,11 @@ class BeanconquerorRepository {
                 current.methodId == methodId,
           ),
           coffeeId: Value(coffeeId),
-          lotId: Value(
-            coffeeId == current.coffeeId
-                ? current.lotId
-                : await writer.lotOf(coffeeId),
-          ),
+          lotId: Value(lotId),
+          archivedAtMs: followOwner ? Value(archive.at) : const Value.absent(),
+          archivedByCoffee: followOwner
+              ? Value(archive.byCoffee)
+              : const Value.absent(),
           methodId: Value(methodId),
           grinderId: Value(grinderId),
           waterProfileId: Value(writer.local(BqKind.water, brew.waterId)),

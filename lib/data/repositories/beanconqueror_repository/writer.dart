@@ -30,6 +30,8 @@ class _BqWriter {
   final _payloads = <LegacyPayloadsCompanion>[];
   final portionIds = <String, Map<String, String>>{};
   final _lotOfCoffee = <String, String>{};
+  final _coffeeArchives = <String, int>{};
+  final _lotArchives = <String, int>{};
   final _brewRows = <BrewsCompanion>[];
   final _toolRows = <BrewToolSelectionsCompanion>[];
   final _photoRows = <BrewPhotosCompanion>[];
@@ -425,6 +427,38 @@ class _BqWriter {
         _writePortions(batch, coffee, id, lotId);
       });
 
+  // Resolve once after applying local choices, before writing any brews.
+  // A partial backup may omit the owner or predate a local repurchase.
+  Future<void> loadBeanstatsArchives() async {
+    final coffees = _database.coffees;
+    final lots = _database.coffeeLots;
+    final archivedCoffees = _database.selectOnly(coffees)
+      ..addColumns([coffees.id, coffees.archivedAtMs])
+      ..where(coffees.archivedAtMs.isNotNull());
+    for (final row in await archivedCoffees.get()) {
+      _coffeeArchives[row.read(coffees.id)!] = row.read(coffees.archivedAtMs)!;
+    }
+    final archivedLots = _database.selectOnly(lots)
+      ..addColumns([lots.id, lots.archivedAtMs])
+      ..where(lots.archivedAtMs.isNotNull());
+    for (final row in await archivedLots.get()) {
+      _lotArchives[row.read(lots.id)!] = row.read(lots.archivedAtMs)!;
+    }
+  }
+
+  ({int? at, bool? byCoffee}) brewArchive(
+    String coffeeId,
+    String? lotId,
+    PlannedBrew brew,
+  ) {
+    final beanstats = repository.importSource == 'beanstats';
+    final owner = beanstats ? _coffeeArchives[coffeeId] : brew.archivedAtMs;
+    if (owner != null) return (at: owner, byCoffee: true);
+    // History of a retired bag can be restored individually after repurchase.
+    final retired = _lotArchives[lotId];
+    return (at: retired, byCoffee: retired == null ? null : false);
+  }
+
   /// Prepares the brews whose coffee was imported, with their tools,
   /// photos and curve; returns how many.
   ///
@@ -450,11 +484,13 @@ class _BqWriter {
       }
       final methodName = methodNames[methodId] ?? brew.methodName;
       final jug = await jugOf(brew, methodId, methodName);
+      final lotId = await lotOf(coffeeId);
+      final archive = brewArchive(coffeeId, lotId, brew);
       _brewRows.add(
         BrewsCompanion.insert(
           id: id,
           coffeeId: coffeeId,
-          lotId: Value(await lotOf(coffeeId)),
+          lotId: Value(lotId),
           methodId: Value(methodId),
           grinderId: Value(grinderId),
           waterProfileId: Value(local(BqKind.water, brew.waterId)),
@@ -482,8 +518,8 @@ class _BqWriter {
           brewedAtMs: brew.brewedAtMs,
           createdAtMs: brew.brewedAtMs,
           updatedAtMs: now,
-          archivedAtMs: Value(brew.archivedAtMs),
-          archivedByCoffee: Value(brew.archivedAtMs == null ? null : true),
+          archivedAtMs: Value(archive.at),
+          archivedByCoffee: Value(archive.byCoffee),
         ),
       );
       await _addBrewExtras(id, brew);
