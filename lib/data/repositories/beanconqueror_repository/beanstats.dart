@@ -3,6 +3,17 @@ part of '../beanconqueror_repository.dart';
 /// Keep the comparison data with the original bean, so backups and restores
 /// carry it too. Never fetch the much larger home brew payloads here.
 extension _BeanstatsJournal on BeanconquerorRepository {
+  Future<bool> _hasStockAdjustment(String lotId) async {
+    final adjustment =
+        await (database.select(database.stockAdjustments)
+              ..where(
+                (row) => row.lotId.equals(lotId) & row.reversedAtMs.isNull(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    return adjustment != null;
+  }
+
   Future<Map<String, BeanstatsSnapshot>> _beanstatsSnapshots() async {
     final records = database.importRecords;
     final payloads = database.legacyPayloads;

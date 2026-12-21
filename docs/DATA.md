@@ -36,7 +36,11 @@ consumption, local fingerprints and frozen portion IDs for the next comparison.
 Archiving a Beanstats coffee retires its original bag and preserves the
 calculated balance, including any frozen portions. Archived cards show the
 archive date instead of stock. Restoring the coffee makes its balance available
-again. Buying another bag keeps the retired bag separate. Reimporting the
+again. Buying another bag keeps the retired bag separate. When keeping local
+stock, a bag with local frozen portions or outstanding adjustments stays
+accessible after repurchase. New and reassigned brews follow the coffee's
+archive state in HolyBeans. History imported for a retired bag after a new
+purchase can be restored individually. Reimporting the
 backup repairs zeros saved by earlier versions when the original inventory
 has not been edited locally.
 
