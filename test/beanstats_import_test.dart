@@ -332,6 +332,158 @@ void main() {
     Future<CoffeeLot> lot() => db.select(db.coffeeLots).getSingle();
     Future<Coffee> coffee() => db.select(db.coffees).getSingle();
 
+    for (final firstImport in [true, false]) {
+      test(
+        'archive preserves leftovers and frozen portions on ${firstImport ? 'import' : 'reimport'}',
+        () async {
+          brew(72.5);
+          portions.add({
+            'uuid': 'frozen',
+            'beanUuid': 'a',
+            'freezeDate': '2026-01-02',
+            'remainingFrozenGrams': 20,
+            'originalWeightGrams': 20,
+          });
+          if (!firstImport) await save();
+          bean['isArchived'] = true;
+          bean['archivedDate'] = '2026-01-03';
+          await save();
+          final archived = await coffee();
+          final bag = await lot();
+          expect(archived.archivedAtMs, isNotNull);
+          expect(bag.remainingGrams, 7.5);
+          expect(bag.archivedAtMs, archived.archivedAtMs);
+          expect(await repository.coffeeLots(archived.id), isEmpty);
+          expect((await preview()).isEmpty, isTrue);
+          final portion = await db.select(db.frozenPortions).getSingle();
+          expect(portion.remainingGrams, 20);
+          if (firstImport) {
+            await repository.setCoffeeArchived(archived.id, archived: false);
+          } else {
+            bean['isArchived'] = false;
+            await save();
+          }
+          expect((await coffee()).archivedAtMs, isNull);
+          expect(
+            (await repository.coffeeLots(archived.id)).single.remainingGrams,
+            7.5,
+          );
+          expect((await db.select(db.brews).getSingle()).archivedAtMs, isNull);
+          expect(
+            (await db.select(db.frozenPortions).getSingle()).id,
+            portion.id,
+          );
+          expect((await preview()).isEmpty, isTrue);
+        },
+      );
+    }
+
+    test('archived stock can be unknown, exhausted or overdrawn', () async {
+      bean['isArchived'] = true;
+      bean.remove('initialWeightGrams');
+      await save();
+      expect((await lot()).remainingGrams, isNull);
+      bean['initialWeightGrams'] = 100;
+      brew(100);
+      await save();
+      expect((await lot()).remainingGrams, 0);
+      expect((await lot()).overdrawGrams, isNull);
+      brew(2);
+      await save();
+      expect((await lot()).overdrawGrams, 2);
+      expect((await preview()).isEmpty, isTrue);
+    });
+
+    test('correcting the archive date keeps the bag linked and a local stock edit intact', () async {
+      await save();
+      await db
+          .update(db.coffeeLots)
+          .write(const CoffeeLotsCompanion(remainingGrams: Value(12)));
+      bean['isArchived'] = true;
+      bean['archivedDate'] = '2026-01-02';
+      await save();
+      bean['archivedDate'] = '2026-01-05';
+      await save();
+      final archived = await coffee();
+      expect(
+        archived.archivedAtMs,
+        DateTime(2026, 1, 5).millisecondsSinceEpoch,
+      );
+      expect((await lot()).archivedAtMs, archived.archivedAtMs);
+      await repository.setCoffeeArchived(archived.id, archived: false);
+      expect(
+        (await repository.coffeeLots(archived.id)).single.remainingGrams,
+        12,
+      );
+      expect((await preview()).isEmpty, isTrue);
+    });
+
+    test('a later purchase stays available when Beanstats retires the original bag', () async {
+      brew(94);
+      await save();
+      final id = (await coffee()).id;
+      final original = (await lot()).id;
+      await repository.coffees.saveBag(
+        id,
+        requestId: 'repurchase',
+        roastDate: null,
+        purchaseDate: null,
+        priceCents: null,
+        grams: 250,
+      );
+      bean['isArchived'] = true;
+      await save();
+      expect((await coffee()).archivedAtMs, isNull);
+      expect((await repository.coffeeLot(original))!.remainingGrams, 6);
+      expect((await repository.coffeeLots(id)).single.remainingGrams, 250);
+      await repository.setCoffeeArchived(id, archived: true);
+      await repository.setCoffeeArchived(id, archived: false);
+      expect((await repository.coffeeLots(id)).single.id, 'repurchase');
+      expect((await preview()).isEmpty, isTrue);
+    });
+
+    test('reimport repairs a synchronized archived zero once, without overriding local edits', () async {
+      bean['isArchived'] = true;
+      brew(92);
+      await save();
+      final id = (await coffee()).id;
+      // Simulate 1.43.2 remembering the forced zero as its import baseline.
+      await db
+          .update(db.coffeeLots)
+          .write(
+            const CoffeeLotsCompanion(
+              remainingGrams: Value(0),
+              archivedAtMs: Value(null),
+            ),
+          );
+      final state =
+          (await repository.beanstats.beanconquerorJournal()).beanstats[id]!;
+      final payload = await (db.select(
+        db.legacyPayloads,
+      )..where((p) => p.importRecordId.equals(state.recordId))).getSingle();
+      final raw = jsonDecode(payload.rawJson) as Map<String, dynamic>;
+      (raw['_holyBeansSync'] as Map<String, dynamic>)['stock'] =
+          state.local[BeanstatsField.stock];
+      await (db.update(db.legacyPayloads)
+            ..where((p) => p.importRecordId.equals(state.recordId)))
+          .write(LegacyPayloadsCompanion(rawJson: Value(jsonEncode(raw))));
+      expect((await save()).updated, 1);
+      expect((await lot()).remainingGrams, 8);
+      expect((await lot()).archivedAtMs, (await coffee()).archivedAtMs);
+      expect((await preview()).isEmpty, isTrue);
+      await db
+          .update(db.coffeeLots)
+          .write(const CoffeeLotsCompanion(remainingGrams: Value(0)));
+      expect((await preview()).isEmpty, isTrue);
+      brew(1);
+      expect((await preview()).changedCoffees.single.beanstats!.conflicts, {
+        BeanstatsField.stock,
+      });
+      await save();
+      expect((await lot()).remainingGrams, 0);
+      expect((await preview()).isEmpty, isTrue);
+    });
+
     test('100 g minus two new brews gives 64 g exactly once, including dose corrections', () async {
       await save();
       brew();

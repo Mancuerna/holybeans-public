@@ -28,6 +28,7 @@ class BeanCard extends StatelessWidget {
   const BeanCard({
     super.key,
     required this.coffee,
+    required this.archivedRoastDate,
     required this.stock,
     required this.data,
     required this.actions,
@@ -36,6 +37,7 @@ class BeanCard extends StatelessWidget {
   });
 
   final Coffee coffee;
+  final DateTime? archivedRoastDate;
   final CoffeeStock stock;
   final JournalData data;
   final JournalActions actions;
@@ -49,7 +51,7 @@ class BeanCard extends StatelessWidget {
     id: coffee.id,
     createdAtMs: coffee.createdAtMs,
     builder: (context, fill) => _BeanTile(
-      facts: _BeanFacts(coffee, data, stock),
+      facts: _BeanFacts(coffee, data, stock, archivedRoastDate),
       data: data,
       actions: actions,
       compact: compact,
@@ -62,7 +64,7 @@ class BeanCard extends StatelessWidget {
 /// What the cards say about a coffee: its origins, active bags, freezer
 /// and brews.
 class _BeanFacts {
-  _BeanFacts(this.coffee, JournalData data, this.stock)
+  _BeanFacts(this.coffee, JournalData data, this.stock, this.archivedRoastDate)
     : components = data.componentsOf(coffee.id),
       hasPurchases = data.hasPurchases(coffee.id),
       brewCount = data.brewCount(coffee.id);
@@ -72,6 +74,7 @@ class _BeanFacts {
   final CoffeeStock stock;
   final int brewCount;
   final bool hasPurchases;
+  final DateTime? archivedRoastDate;
 
   bool get canDelete =>
       !hasPurchases &&
@@ -87,7 +90,8 @@ class _BeanFacts {
       .join(' ');
 
   late final referenceBag = referenceFreshnessBag(stock.lots);
-  DateTime? get roastDate => DateTime.tryParse(referenceBag?.roastDate ?? '');
+  DateTime? get roastDate =>
+      archivedRoastDate ?? DateTime.tryParse(referenceBag?.roastDate ?? '');
 
   int? get roastAge => switch (roastDate) {
     final date? => daysSinceRoast(date, DateTime.now()),
@@ -154,7 +158,7 @@ class _BeanTile extends StatelessWidget {
                     _BeanFactsPanel(
                       facts: facts,
                       compact: compact,
-                      freshness: compact
+                      freshness: compact || coffee.archivedAtMs != null
                           ? null
                           : actions.read.freshnessToday(coffee),
                       fill: fill,
@@ -337,7 +341,9 @@ class _BeanFactsPanel extends StatelessWidget {
     final coffee = facts.coffee;
     final stock = facts.stock;
     final locale = regionalLocale.toString();
-    final age = stock.frozenOnlyAge ?? facts.roastAge;
+    final archived = coffee.archivedAtMs;
+    final frozenOnlyAge = archived == null ? stock.frozenOnlyAge : null;
+    final age = frozenOnlyAge ?? facts.roastAge;
     final roastLevel = compact || coffee.roastLevel == null
         ? null
         : roastLevelLabel(s, coffee.roastLevel!);
@@ -348,24 +354,22 @@ class _BeanFactsPanel extends StatelessWidget {
       else if (facts.roastDate case final date?)
         formatRegionalDate(date, regionalLocale),
     ];
-    final archived = coffee.archivedAtMs;
     final date = archived == null
         ? null
         : DateFormat.yMMM(s.localeName)
               .format(DateTime.fromMillisecondsSinceEpoch(archived));
-    final frozen = stock.frozenGrams > 0
+    final frozen = archived == null && stock.frozenGrams > 0
         ? formatGrams(stock.frozenGrams, locale)
         : null;
-    final stockLevel = compact ? null : facts.stockLevel;
+    final stockLevel = compact || archived != null ? null : facts.stockLevel;
     final summary = _FactRow(
-      leading: _weight(context, frozen),
-      middle: compact && date != null
-          ? CardFact(
+      leading: date == null
+          ? _weight(context, frozen)
+          : CardFact(
               Icons.archive_outlined,
               date,
               semanticLabel: s.archivedOn(date),
-            )
-          : null,
+            ),
       trailing: roast.isEmpty
           ? null
           : CardFact(
@@ -373,7 +377,7 @@ class _BeanFactsPanel extends StatelessWidget {
               roast.join(' · '),
               semanticLabel: [
                 ?roastLevel,
-                if (stock.frozenOnlyAge case final days?)
+                if (frozenOnlyAge case final days?)
                   s.frozenAtAge(days)
                 else if (age != null)
                   s.roastedDaysAgo(age)
@@ -399,9 +403,8 @@ class _BeanFactsPanel extends StatelessWidget {
           null,
           (most, days) => most == null || days > most ? days : most,
         );
-    final frozenOnlyAge = stock.frozenOnlyAge;
     final brewCount = facts.brewCount;
-    final consumed = switch (stock.consumedGrams) {
+    final consumed = switch (archived == null ? stock.consumedGrams : null) {
       final grams? when grams > 0 => formatGrams(
         grams,
         regionalLocale.toString(),
@@ -453,12 +456,6 @@ class _BeanFactsPanel extends StatelessWidget {
           ].join(', '),
         ),
       if (coffee.isDecaf) CardFact(Icons.bedtime_outlined, s.decaf),
-      if (date != null)
-        CardFact(
-          Icons.archive_outlined,
-          date,
-          semanticLabel: s.archivedOn(date),
-        ),
     ];
     if (summary.empty && activity.empty && extras.isEmpty) {
       return const SizedBox.shrink();
@@ -501,25 +498,21 @@ class _BeanFactsPanel extends StatelessWidget {
 /// Switch the entire row at a common width, never based on a single
 /// coffee's name, weight or roast description.
 class _FactRow extends StatelessWidget {
-  const _FactRow({this.leading, this.middle, this.trailing});
+  const _FactRow({this.leading, this.trailing});
   final Widget? leading;
-  final Widget? middle;
   final Widget? trailing;
 
-  bool get empty => leading == null && middle == null && trailing == null;
+  bool get empty => leading == null && trailing == null;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      if (leading == null && trailing == null && middle != null) {
-        return Align(alignment: Alignment.centerLeft, child: middle);
-      }
       final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
       if (box.maxWidth < 218 * scale) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 4,
-          children: [?leading, ?middle, ?trailing],
+          children: [?leading, ?trailing],
         );
       }
       return Row(
@@ -527,10 +520,7 @@ class _FactRow extends StatelessWidget {
           Expanded(
             child: Align(alignment: Alignment.centerLeft, child: leading),
           ),
-          if (middle != null)
-            Expanded(child: Center(child: middle))
-          else
-            const SizedBox(width: 6),
+          const SizedBox(width: 6),
           Expanded(
             child: Align(alignment: Alignment.centerRight, child: trailing),
           ),

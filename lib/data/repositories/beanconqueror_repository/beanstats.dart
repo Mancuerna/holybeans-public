@@ -127,6 +127,7 @@ extension _BeanstatsJournal on BeanconquerorRepository {
         portionIds: ids,
         labels: {for (final p in frozen) p.id: p.label},
         remaining: lot.remainingGrams,
+        needsLotArchive: bean.archivedAtMs != null && lot.archivedAtMs == null,
         frozen: frozen.fold(0.0, (n, p) => n + p.remainingGrams),
         cover: cover,
         name: bean.name,

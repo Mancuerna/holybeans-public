@@ -401,7 +401,10 @@ class _BqWriter {
           _database.coffeeLots,
           CoffeeLotsCompanion(
             initialGrams: Value.absentIfNull(lot.initialGrams),
-            remainingGrams: Value.absentIfNull(lot.remainingGrams),
+            remainingGrams:
+                lot.initialGrams == null && coffee.archivedAtMs != null
+                ? const Value(null)
+                : Value.absentIfNull(lot.remainingGrams),
             overdrawGrams: lot.remainingGrams == null
                 ? const Value.absent()
                 : Value(lot.overdrawGrams),

@@ -86,7 +86,7 @@ void main() {
 
   for (final archived in [false, true]) {
     testWidgets(
-      'short and long names align stock and roast in ${archived ? 'archived' : 'available'} cards',
+      'short and long names align roast with ${archived ? 'archive date' : 'stock'}',
       (tester) async {
         tester.view.physicalSize = const Size(375, 1200);
         tester.view.devicePixelRatio = 1;
@@ -112,6 +112,13 @@ void main() {
             flavorProfile: 'very long tasting note, fresh fir, apple',
           );
           if (archived) {
+            if (cards.isEmpty) {
+              await repo.freezeCoffee(
+                lotId: (await repo.coffeeLots(id)).single.id,
+                grams: 50,
+                frozenDate: roast.toIso8601String().substring(0, 10),
+              );
+            }
             await repo.setCoffeeArchived(
               id,
               archived: true,
@@ -148,18 +155,15 @@ void main() {
             tester.getCenter(inside(find.textContaining('32 d'))).dy,
             center,
           );
-          expect(
-            tester
-                .getCenter(inside(find.text(archived ? '50 g' : '50 / 50 g')))
-                .dy,
-            center,
-          );
           if (archived) {
+            expect(inside(find.text('50 g')), findsNothing);
+            expect(inside(find.text('0 g')), findsNothing);
             expect(
               tester.getCenter(inside(find.byIcon(Icons.archive_outlined))).dy,
               center,
             );
           } else {
+            expect(tester.getCenter(inside(find.text('50 / 50 g'))).dy, center);
             expect(
               tester.getCenter(inside(find.text('very long tasting note'))).dy,
               tester.getCenter(inside(find.text('+2'))).dy,
@@ -171,6 +175,32 @@ void main() {
           tester.getSize(cards.first).height,
           closeTo(tester.getSize(cards.last).height, 1),
         );
+        if (archived) {
+          await tester.tap(find.byKey(const ValueKey('beans-view-menu')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const ValueKey('bean-density-toggle')));
+          await tester.pumpAndSettle();
+          for (final card in cards) {
+            expect(
+              find.descendant(of: card, matching: find.textContaining('0 g')),
+              findsNothing,
+            );
+            expect(
+              find.descendant(
+                of: card,
+                matching: find.byType(LinearProgressIndicator),
+              ),
+              findsNothing,
+            );
+            expect(
+              find.descendant(
+                of: card,
+                matching: find.byIcon(Icons.archive_outlined),
+              ),
+              findsOneWidget,
+            );
+          }
+        }
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(const Duration(milliseconds: 10));

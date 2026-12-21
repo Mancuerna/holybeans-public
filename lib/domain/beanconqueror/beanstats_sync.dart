@@ -17,6 +17,7 @@ class BeanstatsSnapshot {
     required this.portionIds,
     required this.labels,
     required this.remaining,
+    required this.needsLotArchive,
     required this.frozen,
     required this.cover,
     required this.name,
@@ -29,6 +30,7 @@ class BeanstatsSnapshot {
   final Map<String, String> portionIds;
   final Map<String, String> labels;
   final double? remaining;
+  final bool needsLotArchive;
   final double frozen;
   final String? cover;
   final String name;
@@ -61,10 +63,18 @@ class BeanstatsSnapshot {
     final oldPhoto = source['imageFile'];
     final newPhoto = next['imageFile'];
     final oldUsed = source['_holyBeansUsed'];
+    // Older imports stored a forced zero in the sync baseline. Reconcile
+    // even an unchanged backup once, but respect a locally chosen zero.
+    final initial = bqPositive(next['initialWeightGrams']);
+    final forcedZero =
+        remaining == 0 && ((remainingGrams ?? 0) > 0 || initial == null);
+    final repairArchive =
+        source['isArchived'] == true &&
+        !edited.contains(BeanstatsField.stock) &&
+        (needsLotArchive || forcedZero);
     final stockChanged =
-        bqPositive(source['initialWeightGrams']) !=
-            bqPositive(next['initialWeightGrams']) ||
-        (source['isArchived'] == true) != (next['isArchived'] == true) ||
+        repairArchive ||
+        bqPositive(source['initialWeightGrams']) != initial ||
         jsonEncode(source['freezeEntries']) !=
             jsonEncode(next['freezeEntries']) ||
         (remainingGrams != null &&
@@ -83,13 +93,20 @@ class BeanstatsSnapshot {
       this,
       changed.difference(edited),
       changed.intersection(edited),
+      repairArchive: repairArchive,
     );
   }
 }
 
 class BeanstatsChange {
-  const BeanstatsChange(this.before, this.automatic, this.conflicts);
+  const BeanstatsChange(
+    this.before,
+    this.automatic,
+    this.conflicts, {
+    required this.repairArchive,
+  });
   final BeanstatsSnapshot before;
+  final bool repairArchive;
   final Set<BeanstatsField> automatic;
   final Set<BeanstatsField> conflicts;
 

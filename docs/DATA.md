@@ -33,6 +33,13 @@ a backup never deducts those doses twice. Later purchases and additional
 photos stay intact. The saved coffee payload includes the last imported
 consumption, local fingerprints and frozen portion IDs for the next comparison.
 
+Archiving a Beanstats coffee retires its original bag and preserves the
+calculated balance, including any frozen portions. Archived cards show the
+archive date instead of stock. Restoring the coffee makes its balance available
+again. Buying another bag keeps the retired bag separate. Reimporting the
+backup repairs zeros saved by earlier versions when the original inventory
+has not been edited locally.
+
 Deleting a cafe visit clears its import mapping and
 original payload so the same visit can be imported again. Migration and
 restore also clean up mappings left by previously deleted visits.

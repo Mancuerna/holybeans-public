@@ -383,11 +383,8 @@ class _Planner {
         '_holyBeansUsed': consumed,
       };
       final source = origin(BqKind.bean, payload);
-      final remaining = archive[id] != null
-          ? 0.0
-          : left == null
-          ? null
-          : math.max(0.0, left);
+      // Archiving removes a bag from inventory without consuming its balance.
+      final remaining = left == null ? null : math.max(0.0, left);
       final change = previous?.compare(
         payload,
         remaining,
