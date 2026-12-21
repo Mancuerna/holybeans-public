@@ -26,6 +26,13 @@ replacement connection. These cases are covered by simulated transport tests.
 They do not establish the cause of every physical disconnect; reports during
 measurement still need a device log and confirmation on the affected hardware.
 
+When a BOOKOO is the only saved scale, HolyBeans first reconnects directly.
+If that fails, it scans for up to three seconds and retries once if the same
+Bluetooth ID appears. A matching name alone is insufficient. While the app is
+open, regular reconnect attempts continue until the scale connects or you
+select **Disconnect**. Recovery after auto-off has been tested with simulated
+Bluetooth events and still needs confirmation on a physical Themis Ultra.
+
 Android permits cleartext HTTP (`usesCleartextTraffic="true"`) so Meticulous and
 Gaggimate can be reached at their configured addresses on the local network.
 That manifest setting applies to the app as a whole, not just those two hosts.

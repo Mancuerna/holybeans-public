@@ -87,6 +87,10 @@ abstract class BleLink<T extends Object> extends ChangeNotifier
   @protected
   Future<void> beforeDisconnect(String deviceId) async {}
 
+  /// Try the saved address first and only discover candidates on failure.
+  @protected
+  bool get tryDirectBeforeDiscovery => false;
+
   @protected
   Future<List<FoundDevice>> reconnectCandidates(FoundDevice preferred) async =>
       [preferred];
@@ -313,6 +317,18 @@ abstract class BleLink<T extends Object> extends ChangeNotifier
     try {
       if (!await _ready() || attempt != _attempt || _disposed) return;
       _set(DeviceStatus.connecting);
+      if (tryDirectBeforeDiscovery) {
+        if (await _open(remembered, reportFailure: false)) return;
+        if (attempt != _attempt ||
+            _disposed ||
+            status == DeviceStatus.searching) {
+          return;
+        }
+        // A native disconnect during setup can release the opening guard.
+        // Keep periodic retries out while this attempt scans and retries.
+        _opening = true;
+        _set(DeviceStatus.connecting);
+      }
       final candidates = await reconnectCandidates(remembered);
       for (final device in candidates) {
         if (attempt != _attempt || _disposed) return;
@@ -335,7 +351,7 @@ abstract class BleLink<T extends Object> extends ChangeNotifier
     }
   }
 
-  Future<bool> _open(FoundDevice device) async {
+  Future<bool> _open(FoundDevice device, {bool reportFailure = true}) async {
     final attempt = _attempt;
     await _close(disconnect: true);
     if (attempt != _attempt || _disposed) return false;
@@ -397,7 +413,9 @@ abstract class BleLink<T extends Object> extends ChangeNotifier
         'stack': stack.toString(),
       });
       if (attempt == _attempt && !_disposed) await _close(disconnect: true);
-      if (attempt == _attempt && !_disposed) _set(DeviceStatus.failed);
+      if (reportFailure && attempt == _attempt && !_disposed) {
+        _set(DeviceStatus.failed);
+      }
       return false;
     }
     if (attempt != _attempt || _disposed) return false;
