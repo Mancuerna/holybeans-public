@@ -3,6 +3,7 @@ import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/brew_overview.dart';
 import 'package:holybeans/domain/caffeine.dart';
 import 'package:holybeans/domain/caffeine_timeline.dart';
+import 'package:holybeans/domain/stock_forecast.dart';
 
 /// Exclude unbounded detail text before SQLite transfers a row to the UI.
 String brewPreviewColumns(
@@ -21,6 +22,41 @@ String brewPreviewColumns(
 class JournalReadQueries {
   JournalReadQueries(this.database);
   final AppDatabase database;
+
+  /// Both windows in one indexed read on opening Available. One older
+  /// record distinguishes a new journal from quiet days in an existing one.
+  Future<List<ConsumptionDay>> stockConsumption(DateTime now) async {
+    final start = DateTime(now.year, now.month, now.day - 30);
+    final today = DateTime(now.year, now.month, now.day);
+    final rows = await database
+        .customSelect(
+          '''
+      SELECT brewed_at_ms, dose_grams FROM brews
+      WHERE brewed_at_ms >= ?1 AND brewed_at_ms < ?2
+      UNION ALL
+      SELECT * FROM (
+        SELECT brewed_at_ms, dose_grams FROM brews
+        WHERE brewed_at_ms < ?1 ORDER BY brewed_at_ms DESC LIMIT 1
+      )
+    ''',
+          variables: [
+            Variable(start.millisecondsSinceEpoch),
+            Variable(today.millisecondsSinceEpoch),
+          ],
+        )
+        .get();
+    return consumptionHistory(
+      now,
+      rows.map(
+        (row) => (
+          at: DateTime.fromMillisecondsSinceEpoch(
+            row.read<int>('brewed_at_ms'),
+          ),
+          grams: row.readNullable<double>('dose_grams'),
+        ),
+      ),
+    );
+  }
 
   /// The three newest brews (including archived ones) and every active
   /// favourite for this coffee. Only the previews needed by its sheet are read.

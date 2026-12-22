@@ -27,6 +27,10 @@ en Google Drive y las conexiones con dispositivos son opcionales.
 
 - **Perfiles de extracción:** crea curvas de flujo en taza, presión o ambas desde Equipo o desde un tiro guardado. Edítalas por puntos, guarda favoritos y úsalas en el asistente con un reloj común. Puedes compartirlas como JSON; la biblioteca y la referencia usada en cada tiro se incluyen en el backup.
 - **Tus cafés:** tostadores, orígenes, fechas de tueste, existencias y porciones congeladas.
+  Pulsa **Disponible** en Inicio para estimar cuánto te durará el café.
+  Elige 7 o 30 días completos, incluye el congelado si quieres y desliza
+  el dedo por la gráfica para consultar cuánto quedaría en una fecha.
+  La media incluye los días sin preparaciones desde tu primer registro.
 - **Tus recetas:** espresso y filtro con dosis, bebida, molienda, temperatura, tiempo,
   valoraciones y notas. Repite una preparación o compara tus experimentos.
   Filtra el historial por método o accesorios registrados por separado, o

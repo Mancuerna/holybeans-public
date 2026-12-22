@@ -28,6 +28,10 @@ backups and device connections are optional.
 - **Extraction profiles:** create cup-flow curves, pressure curves or both from Equipment or a saved shot. Edit control points, keep favorites and follow them in the assistant on one clock. Combined profiles open on one chart with separate flow and pressure axes, live readouts and an optional separate-chart view. Share profiles as JSON; backups include the library and the reference used for each shot.
 - **Know your beans.** Track roasters, origins, roast dates, remaining coffee,
   frozen portions and the coffees you have finished.
+  Tap **Available** on Home to estimate how long your coffee will last.
+  Choose 7 or 30 complete days, optionally include frozen coffee and drag
+  along the chart to see the projected weight for a date. The daily average
+  includes days without brews since your first entry.
 - **Find your recipe.** Record espresso and filter brews with dose, yield, grind,
   temperature, time, ratings and notes. Repeat a favourite or compare experiments.
   Filter history by method or recorded accessories independently, or combine
