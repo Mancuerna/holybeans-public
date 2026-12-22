@@ -3,6 +3,7 @@ import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/stock.dart';
 import 'package:holybeans/domain/coffee_year.dart';
 import 'package:holybeans/domain/home_coffees.dart';
+import 'package:holybeans/domain/stock_forecast.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/backup/backup_cards.dart';
 import 'package:holybeans/ui/caffeine/caffeine_page.dart';
@@ -14,6 +15,7 @@ import 'package:holybeans/ui/core/page_layout.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/home/home_coffee_tile.dart';
 import 'package:holybeans/ui/home/home_stock_data.dart';
+import 'package:holybeans/ui/home/stock_forecast_page.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
 import 'package:holybeans/ui/year_review/year_review_data.dart';
 import 'package:holybeans/ui/year_review/year_review_entry.dart';
@@ -156,6 +158,38 @@ class _HomeTabState extends State<HomeTab> {
     );
   }
 
+  void _openForecast() {
+    final date = now ?? DateTime.now();
+    final stock = _stock;
+    final journal = data;
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => StockForecastPage(
+          now: date,
+          available: stock.freshTotal,
+          frozen: stock.frozenTotal,
+          incomplete: stock.active.any(
+            (coffee) => !stock.freshByCoffee.containsKey(coffee.id),
+          ),
+          load: () async {
+            final reads = journal.reads;
+            if (reads != null) return reads.stockConsumption(date);
+            return consumptionHistory(
+              date,
+              journal.brews.map(
+                (brew) => (
+                  at: DateTime.fromMillisecondsSinceEpoch(brew.brewedAtMs),
+                  grams: brew.doseGrams,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _summary(AppLocalizations s) {
     final brews = data.brews;
     final oldestFreeze = oldestFreezeDays(
@@ -171,6 +205,8 @@ class _HomeTabState extends State<HomeTab> {
         StatItem(
           s.availableFresh,
           formatGrams(_stock.freshTotal, regionalLocale.toString()),
+          key: const ValueKey('home-available'),
+          onTap: _openForecast,
         ),
         StatItem(
           s.frozen,
