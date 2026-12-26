@@ -309,7 +309,7 @@ class BrewScaleSession extends ChangeNotifier {
             !isEspresso() &&
             scale.connected &&
             pourAlert.sample(measured.grams, flowTrace.current)) {
-          unawaited(feedback.pourTarget());
+          unawaited(feedback.play(BrewSound.target));
         }
       }
     }

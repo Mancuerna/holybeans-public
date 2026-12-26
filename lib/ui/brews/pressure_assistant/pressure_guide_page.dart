@@ -101,7 +101,7 @@ class _PressureGuidePageState extends State<PressureGuidePage> {
     final s = AppLocalizations.of(context);
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) widget.timer.stop();
+        if (didPop) widget.timer.stop(completed: false);
       },
       child: Scaffold(
         appBar: AppBar(title: Text(s.pressureAssistant)),

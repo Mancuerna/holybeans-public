@@ -91,7 +91,7 @@ class _FlowGuidePageState extends State<FlowGuidePage> {
     );
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) widget.timer.stop();
+        if (didPop) widget.timer.stop(completed: false);
       },
       child: Scaffold(
         appBar: AppBar(title: Text(s.flowAssistant)),

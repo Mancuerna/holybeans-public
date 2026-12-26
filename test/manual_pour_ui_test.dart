@@ -7,6 +7,7 @@ import 'package:holybeans/domain/scale_recording.dart';
 import 'package:holybeans/ui/brews/pour_assistant/pour_assistant_page.dart';
 import 'package:holybeans/ui/brews/pour_assistant/pour_run.dart';
 
+import 'helpers/brew_sounds.dart';
 import 'helpers/fake_scale.dart';
 import 'helpers/ui_test_support.dart';
 
@@ -20,7 +21,7 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         final clock = _Clock();
-        final feedback = _Feedback();
+        final feedback = FakeFeedback();
         final scale = FakeScale(name: 'Test scale', connected: true);
         addTearDown(scale.dispose);
         final notices = <MethodCall>[];
@@ -116,7 +117,7 @@ void main() {
           ),
           findsOneWidget,
         );
-        final count = feedback.beeps.length;
+        final count = feedback.sounds.length;
         await tester.scrollUntilVisible(
           find.byKey(const ValueKey('pour-next-step')),
           100,
@@ -128,7 +129,7 @@ void main() {
               .first,
         );
         await tester.pump(const Duration(seconds: 5));
-        expect(feedback.beeps.length, count);
+        expect(feedback.sounds.length, count);
         expect(
           find.text(
             locale == 'en' ? 'When you’re ready' : 'Cuando estés listo',
@@ -180,6 +181,14 @@ void main() {
         await tester.pump(const Duration(milliseconds: 250));
         await tester.tap(find.byKey(const ValueKey('pour-finish')));
         await tester.pumpAndSettle();
+        expect(
+          feedback.sounds.where((s) => s == BrewSound.finish),
+          hasLength(1),
+        );
+        expect(feedback.sounds.reversed.take(2), [
+          BrewSound.finish,
+          BrewSound.drawdown,
+        ]);
         expect(result!.totalSeconds, 100);
         expect(result!.plan.pourIntervalSeconds, 20);
         expect(
@@ -192,17 +201,6 @@ void main() {
       },
     );
   }
-}
-
-class _Feedback extends DeviceFeedback {
-  final beeps = <bool>[];
-  @override
-  Future<void> beep({bool long = false}) async {
-    beeps.add(long);
-  }
-
-  @override
-  Future<void> keepScreenOn(bool on) async {}
 }
 
 class _Clock implements Stopwatch {
