@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.45.0](https://github.com/Mancuerna/holybeans-public/compare/v1.44.0...v1.45.0) (2026-12-26)
+
+
+### Features
+
+* **brews:** play Alba cues for extraction, pours and cupping ([#310](https://github.com/Mancuerna/holybeans-public/issues/310)) ([93fac41](https://github.com/Mancuerna/holybeans-public/commit/93fac41eb16b63514af0e2eb5ba88209e7744fb8))
+
+
+### Bug Fixes
+
+* **brews:** allow water ratios below 1:12 for concentrated brews ([#312](https://github.com/Mancuerna/holybeans-public/issues/312)) ([696a90a](https://github.com/Mancuerna/holybeans-public/commit/696a90a83545bf58d400e2055a49b09267d130e2))
+
 ## [1.44.0](https://github.com/Mancuerna/holybeans-public/compare/v1.43.2...v1.44.0) (2026-12-22)
 
 
