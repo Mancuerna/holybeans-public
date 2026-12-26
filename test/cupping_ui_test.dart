@@ -10,6 +10,7 @@ import 'package:holybeans/ui/cupping/cupping_scores.dart';
 import 'package:holybeans/ui/cupping/cupping_sessions_page.dart';
 import 'package:holybeans/ui/cupping/cupping_setup.dart';
 
+import 'helpers/brew_sounds.dart';
 import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
 
@@ -414,6 +415,37 @@ void main() {
     expect((await r.coffeeLot(lot))!.remainingGrams, 250);
     m.dispose();
   });
+
+  for (final enabled in [true, false]) {
+    testWidgets('cupping phase sounds fire once when enabled ($enabled)', (
+      tester,
+    ) async {
+      final sounds = recordBrewSounds();
+      final draft = CuppingDraft()..sound = enabled;
+      var now = 1000;
+      final model = CuppingModel(
+        r,
+        await session(draft),
+        draft,
+        clock: () => now,
+      );
+      draft.startedAtMs = draft.timerStartedAtMs = now;
+      draft.phase = CuppingPhase.infusion;
+      now += draft.crustSeconds * 1000;
+      model
+        ..tick()
+        ..tick();
+      expect(sounds, enabled ? ['crust'] : isEmpty);
+      model.breakCrust();
+      now += draft.tastingSeconds * 1000;
+      model
+        ..tick()
+        ..tick();
+      expect(sounds, enabled ? ['crust', 'tasting'] : isEmpty);
+      await model.flush();
+      model.dispose();
+    });
+  }
 
   test(
     'model queues snapshots, recovers the clock and only alerts once',

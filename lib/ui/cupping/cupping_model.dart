@@ -263,12 +263,12 @@ class CuppingModel extends ChangeNotifier {
         elapsed >= draft.crustSeconds &&
         !draft.crustAlerted) {
       change(() => draft.crustAlerted = true);
-      if (draft.sound) unawaited(feedback.beep(long: true));
+      if (draft.sound) unawaited(feedback.play(BrewSound.crust));
     } else if (draft.phase == CuppingPhase.cooling &&
         elapsed >= draft.tastingSeconds &&
         !draft.tastingAlerted) {
       change(() => draft.tastingAlerted = true);
-      if (draft.sound) unawaited(feedback.beep(long: true));
+      if (draft.sound) unawaited(feedback.play(BrewSound.tasting));
     }
     _notify();
   }

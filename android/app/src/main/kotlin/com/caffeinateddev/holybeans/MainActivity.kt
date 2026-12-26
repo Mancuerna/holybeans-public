@@ -4,7 +4,6 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
-import android.media.ToneGenerator
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -14,8 +13,8 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Hosts the app and answers the "holybeans/device" channel: short beeps for
- * the pour assistant and keeping the screen on while it runs. Daily copies to
+ * Hosts the app and handles device feedback, including Alba cues and
+ * keeping the screen on during a brew or cupping session. Daily copies to
  * a chosen folder go through [BackupFolderBridge], reading another app's
  * export folder through [ExportFolderBridge], coffee cards opened,
  * shared or scanned into the app through [IncomingBridge], and the brew in
@@ -24,7 +23,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var acaia: AcaiaBridge? = null
     private var nano: NanoBridge? = null
-    private var tones: ToneGenerator? = null
+    private var brewSounds: BrewSounds? = null
     private var faaah: MediaPlayer? = null
     private val backupFolder = BackupFolderBridge(this)
     private val exportFolder = ExportFolderBridge(this)
@@ -80,23 +79,17 @@ class MainActivity : FlutterActivity() {
         }
         acaia = AcaiaBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         nano = NanoBridge().also { it.install(flutterEngine.dartExecutor.binaryMessenger) }
+        // Audio is optional even if the device cannot allocate a SoundPool.
+        brewSounds = try {
+            BrewSounds(this)
+        } catch (_: RuntimeException) {
+            null
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "holybeans/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "beep", "pourTarget" -> {
-                        val target = call.method == "pourTarget"
-                        if (target && (getSystemService(AUDIO_SERVICE) as AudioManager).ringerMode != AudioManager.RINGER_MODE_NORMAL) {
-                            result.success(null)
-                            return@setMethodCallHandler
-                        }
-                        val long = call.argument<Boolean>("long") ?: false
-                        val generator = tones
-                            ?: ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90)
-                                .also { tones = it }
-                        generator.startTone(
-                            if (target) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_PROP_BEEP,
-                            if (long) 600 else 150,
-                        )
+                    "brewSound" -> {
+                        brewSounds?.play(call.argument<String>("cue"))
                         result.success(null)
                     }
                     "faaah" -> {
@@ -208,6 +201,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        brewSounds?.release()
+        brewSounds = null
         acaia?.close()
         acaia = null
         super.cleanUpFlutterEngine(flutterEngine)
@@ -215,8 +210,6 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         nano?.close()
-        tones?.release()
-        tones = null
         faaah?.release()
         faaah = null
         backupFolder.dispose()

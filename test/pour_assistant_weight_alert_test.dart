@@ -1,27 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:holybeans/data/services/device_feedback.dart';
 import 'package:holybeans/domain/pour_plan.dart';
 import 'package:holybeans/ui/brews/brew_scale_session.dart';
 import 'package:holybeans/ui/brews/pour_assistant/pour_assistant_page.dart';
 
+import 'helpers/brew_sounds.dart';
 import 'helpers/fake_scale.dart';
 import 'helpers/manual_stopwatch.dart';
 import 'helpers/ui_test_support.dart';
-
-class _Feedback extends DeviceFeedback {
-  int weightCues = 0;
-
-  @override
-  Future<void> pourTarget() async => weightCues++;
-}
 
 void main() {
   testWidgets('weight cues follow the ratio edited in the assistant', (
     tester,
   ) async {
     final scale = FakeScale(name: 'Test scale', connected: true);
-    final feedback = _Feedback();
+    final feedback = FakeFeedback();
     final formClock = ManualStopwatch();
     final assistantClock = ManualStopwatch();
     final session = BrewScaleSession(

@@ -29,7 +29,7 @@ typedef PourFinish = void Function(
 });
 
 /// Follows a pour plan: the clock, the step to pour now and the next one,
-/// with three short beeps before each step and a long one when it starts.
+/// with three countdown ticks before each step and a rising start cue.
 /// With a connected [scale], it tares it and starts its timer, shows how
 /// much is left for the step and draws the real weight over the plan.
 class PourRunView extends StatefulWidget {
@@ -94,7 +94,7 @@ class _PourRunViewState extends State<PourRunView> {
     if (widget.weightAlerts) widget.scale?.addListener(_onScaleChanged);
     watch.start();
     if (widget.atYourPace) {
-      widget.feedback.beep(long: true);
+      unawaited(widget.feedback.play(BrewSound.step));
     } else {
       _cue(0);
     }
@@ -108,7 +108,7 @@ class _PourRunViewState extends State<PourRunView> {
     if (!widget.weightAlerts || scale == null) return;
     flow.add(ms, reading.grams);
     if (weightAlert.sample(reading.grams, flow.current)) {
-      unawaited(widget.feedback.pourTarget());
+      unawaited(widget.feedback.play(BrewSound.target));
     }
   }
 
@@ -139,7 +139,13 @@ class _PourRunViewState extends State<PourRunView> {
     if (widget.atYourPace) {
       if (watch.isRunning) {
         final cue = manual.cueAt(watch.elapsedMilliseconds);
-        if (cue != null) widget.feedback.beep(long: cue == PourCue.long);
+        if (cue != null) {
+          unawaited(
+            widget.feedback.play(
+              cue == PourCue.long ? BrewSound.step : BrewSound.countdown,
+            ),
+          );
+        }
       }
       return;
     }
@@ -149,21 +155,22 @@ class _PourRunViewState extends State<PourRunView> {
     }
   }
 
-  /// Beeps for a countdown to the next step, its start, or the end of the
-  /// pouring.
+  /// Drawdown starts after the last pour. The user finishes the brew separately.
   void _cue(int now) {
     for (final step in widget.plan.steps) {
       final left = step.startSecond - now;
       if (left == 0) {
-        widget.feedback.beep(long: true);
+        unawaited(widget.feedback.play(BrewSound.step));
         return;
       }
       if (left > 0 && left <= 3) {
-        widget.feedback.beep();
+        unawaited(widget.feedback.play(BrewSound.countdown));
         return;
       }
     }
-    if (now == widget.plan.pouringEndSecond) widget.feedback.beep(long: true);
+    if (now == widget.plan.pouringEndSecond) {
+      unawaited(widget.feedback.play(BrewSound.drawdown));
+    }
   }
 
   /// The current step on the lock screen: which pour, to what weight, and
@@ -229,7 +236,11 @@ class _PourRunViewState extends State<PourRunView> {
   void _advance() {
     if (!watch.isRunning || manual.draining) return;
     setState(() => manual.advance(watch.elapsedMilliseconds));
-    widget.feedback.beep(long: true);
+    unawaited(
+      widget.feedback.play(
+        manual.draining ? BrewSound.drawdown : BrewSound.step,
+      ),
+    );
     _announce();
   }
 
@@ -251,6 +262,7 @@ class _PourRunViewState extends State<PourRunView> {
 
   void _finish(int seconds) {
     watch.stop();
+    unawaited(widget.feedback.play(BrewSound.finish));
     unawaited(const BrewLiveNotice().clear());
     scale?.send(ScaleCommand.stopTimer);
     widget.onFinish(

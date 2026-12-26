@@ -9,6 +9,7 @@ import 'package:holybeans/ui/brews/extraction_timer.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/core/optional_rating_slider.dart';
 
+import 'helpers/brew_sounds.dart';
 import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
 
@@ -16,6 +17,7 @@ void main() {
   testWidgets(
     'extraction timer fills minutes and seconds, pauses, resumes and resets',
     (tester) async {
+      final sounds = recordBrewSounds();
       final database = memoryDatabase();
       final repository = JournalRepository(database);
       await repository.createCoffee(name: 'Timer coffee', roaster: 'Test');
@@ -39,6 +41,7 @@ void main() {
 
         await tester.tap(timerButton);
         await tester.pump();
+        expect(sounds, isEmpty);
         expect(find.text('Stop'), findsOneWidget);
         expect((text(minutes), text(seconds)), ('0', '00'));
 
@@ -47,6 +50,7 @@ void main() {
 
         await tester.tap(timerButton);
         await tester.pump(const Duration(seconds: 5));
+        expect(sounds, ['finish']);
         expect(find.text('Start'), findsOneWidget);
         expect((text(minutes), text(seconds)), ('0', '03'));
 
@@ -57,6 +61,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('extraction-timer-reset')));
         await tester.pump();
         expect((text(minutes), text(seconds)), ('', ''));
+        expect(sounds, ['finish']);
         expect(find.text('Start'), findsOneWidget);
         expect(tester.takeException(), isNull);
       } finally {

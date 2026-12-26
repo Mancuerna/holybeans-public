@@ -55,7 +55,16 @@ class BrewDevices {
     this.scale
       ?..requestStart = (() => timer.running ? null : timer.toggle())
       ..requestStop = (atSeconds) {
-        timer.stop();
+        // The assistant owns its own finish cue. A failed start, dropped
+        // connection or discarded scale attempt is not a finished extraction.
+        final session = this.scale!;
+        timer.stop(
+          completed:
+              !session.assistantOpen &&
+              session.scale.connected &&
+              !session.startFailed &&
+              atSeconds != 0,
+        );
         if (atSeconds != null) timer.settle(atSeconds);
       }
       ..isEspresso = isEspresso

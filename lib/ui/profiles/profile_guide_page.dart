@@ -157,7 +157,7 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
     String value(double? v) => v == null ? '—' : n.format(v);
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) widget.timer.stop();
+        if (didPop) widget.timer.stop(completed: false);
       },
       child: Scaffold(
         appBar: AppBar(title: Text(p.name)),

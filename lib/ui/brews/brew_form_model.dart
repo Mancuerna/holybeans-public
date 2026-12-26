@@ -7,6 +7,7 @@ import 'package:holybeans/data/preferences/brew_parameter_settings.dart';
 import 'package:holybeans/data/repositories/equipment_presets.dart';
 import 'package:holybeans/data/repositories/frozen_doses.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
+import 'package:holybeans/data/services/device_feedback.dart';
 import 'package:holybeans/data/services/meticulous_client.dart';
 import 'package:holybeans/data/services/meticulous_free_pour.dart';
 import 'package:holybeans/domain/brew_parameters.dart';
@@ -99,6 +100,7 @@ class BrewFormModel extends ChangeNotifier {
         }
         _notify();
       },
+      onFinish: () => unawaited(const DeviceFeedback().play(BrewSound.finish)),
       onReset: () {
         devices.timerReset();
         _notice.ended();
@@ -480,7 +482,7 @@ class BrewFormModel extends ChangeNotifier {
     ShotCurve? curve,
     double? pouredGrams,
   }) async {
-    timer.stop();
+    timer.stop(completed: false);
     draft.applyPour(plan, totalSeconds, pouredGrams: pouredGrams, curve: curve);
     scaleSession?.pourFinished(curve);
     _notify();
@@ -656,7 +658,7 @@ class BrewFormModel extends ChangeNotifier {
 
   /// Fills the brew from a machine's shot, including when it was made.
   void applyGaggimateShot(GaggimateShot shot) {
-    timer.stop();
+    timer.stop(completed: false);
     importedShot = null;
     importedFreePour = null;
     importedGaggimateShot = shot;
@@ -667,7 +669,7 @@ class BrewFormModel extends ChangeNotifier {
 
   void applyShot(MeticulousShot shot) {
     importedGaggimateShot = null;
-    timer.stop();
+    timer.stop(completed: false);
     importedShot = shot;
     brewedAt = shot.brewedAt;
     draft.applyShot(shot);
@@ -676,7 +678,7 @@ class BrewFormModel extends ChangeNotifier {
 
   /// Fills the filter brew from a free pour on the Meticulous's scale.
   void applyFreePour(MeticulousFreePour pour) {
-    timer.stop();
+    timer.stop(completed: false);
     importedFreePour = pour;
     brewedAt = pour.brewedAt;
     draft.applyFreePour(pour);

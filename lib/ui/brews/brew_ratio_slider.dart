@@ -46,7 +46,7 @@ class _BrewRatioSliderState extends State<BrewRatioSlider> {
     final s = AppLocalizations.of(context);
     final espresso = widget.espresso;
     final selected = _selected;
-    final min = espresso ? 1.0 : 12.0;
+    const min = 1.0;
     final max = espresso ? 10.0 : 20.0;
     final step = espresso ? 0.1 : 0.5;
     final enabled =
@@ -76,7 +76,7 @@ class _BrewRatioSliderState extends State<BrewRatioSlider> {
               key: const ValueKey('brew-ratio-decrease'),
               tooltip: s.brewRatioDecrease,
               onPressed: enabled && selected > min
-                  ? () => pick(selected - step)
+                  ? () => pick((selected - step).clamp(min, selected))
                   : null,
               icon: const Icon(Icons.remove),
             ),

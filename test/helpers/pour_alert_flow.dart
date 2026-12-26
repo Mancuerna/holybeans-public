@@ -1,26 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:holybeans/data/services/device_feedback.dart';
 import 'package:holybeans/ui/brews/brew_pours_draft.dart';
 import 'package:holybeans/ui/brews/brew_scale_session.dart';
 import 'package:holybeans/ui/brews/brew_timer.dart';
 import 'package:holybeans/ui/brews/brew_water_plan.dart';
 
+import 'brew_sounds.dart';
 import 'fake_scale.dart';
 import 'manual_stopwatch.dart';
 import 'ui_test_support.dart';
 
-class _Feedback extends DeviceFeedback {
-  int cues = 0;
-  @override
-  Future<void> pourTarget() {
-    cues++;
-    return super.pourTarget();
-  }
-}
-
 Future<void> exercisePourAlerts(WidgetTester tester) async {
-  final feedback = _Feedback();
+  final feedback = FakeFeedback();
   final watch = ManualStopwatch();
   final scale = FakeScale(name: 'Test scale', connected: true);
   final session = BrewScaleSession(scale, stopwatch: watch, feedback: feedback);
@@ -63,7 +54,7 @@ Future<void> exercisePourAlerts(WidgetTester tester) async {
       watch.elapsed += const Duration(milliseconds: 250);
       scale.emit(grams.toDouble());
       expect(
-        feedback.cues,
+        feedback.weightCues,
         grams < 15
             ? 0
             : grams < 35

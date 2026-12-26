@@ -33,8 +33,10 @@ void main() {
   late BrewDraft draft;
   late BrewDevices devices;
   late BrewTimer timer;
+  late int finishes;
 
   setUp(() {
+    finishes = 0;
     scale = _ResetScale()..emit(36.2);
     draft = BrewDraft();
     draft.water.text = '300';
@@ -43,6 +45,7 @@ void main() {
       seconds: draft.durationSeconds,
       onStart: (seconds) => devices.timerStarted(seconds),
       onStop: () => devices.timerStopped(),
+      onFinish: () => finishes++,
       onReset: () => devices.timerReset(),
     );
     devices = BrewDevices(
@@ -89,6 +92,33 @@ void main() {
   }
 
   final reset = find.byKey(const ValueKey('scale-reset'));
+
+  testWidgets('only a real scale finish announces the end of a brew', (
+    tester,
+  ) async {
+    scale.reject = ScaleCommand.tareAndStartTimer;
+    timer.toggle();
+    await tester.pump();
+    expect(devices.scale!.startFailed, isTrue);
+    expect(finishes, 0);
+
+    scale.reject = null;
+    timer.toggle();
+    await tester.pump();
+    scale.lose();
+    expect(timer.running, isFalse);
+    expect(finishes, 0);
+
+    await scale.connect();
+    for (final assistant in [true, false]) {
+      devices.scale!.assistantOpen = assistant;
+      timer.toggle();
+      await tester.pump();
+      devices.scale!.requestStop!(27);
+      timer.stop();
+      expect(finishes, assistant ? 0 : 1);
+    }
+  });
 
   testWidgets('idle reset clears both values without starting or asking', (
     tester,

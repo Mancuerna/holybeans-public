@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.45.0](https://github.com/Mancuerna/holybeans-public/compare/v1.44.0...v1.45.0) (2026-12-26)
+
+
+### Features
+
+* **brews:** play Alba cues for extraction, pours and cupping ([#310](https://github.com/Mancuerna/holybeans-public/issues/310)) ([93fac41](https://github.com/Mancuerna/holybeans-public/commit/93fac41eb16b63514af0e2eb5ba88209e7744fb8))
+
+
+### Bug Fixes
+
+* **brews:** allow water ratios below 1:12 for concentrated brews ([#312](https://github.com/Mancuerna/holybeans-public/issues/312)) ([696a90a](https://github.com/Mancuerna/holybeans-public/commit/696a90a83545bf58d400e2055a49b09267d130e2))
+
+## [1.44.0](https://github.com/Mancuerna/holybeans-public/compare/v1.43.2...v1.44.0) (2026-12-22)
+
+
+### Features
+
+* **home:** forecast how long available coffee will last ([#309](https://github.com/Mancuerna/holybeans-public/issues/309)) ([310d79e](https://github.com/Mancuerna/holybeans-public/commit/310d79ebe6f3c2c155674f729a8704919a710b09))
+
+
+### Bug Fixes
+
+* **import:** preserve archived Beanstats balances and hide inactive stock ([#306](https://github.com/Mancuerna/holybeans-public/issues/306)) ([2508904](https://github.com/Mancuerna/holybeans-public/commit/25089046d16b8f91135b27e158e0df05f4de47c3))
+* **import:** respect local stock and brew archives on Beanstats reimport ([#308](https://github.com/Mancuerna/holybeans-public/issues/308)) ([25ffbd4](https://github.com/Mancuerna/holybeans-public/commit/25ffbd4b87907a4985c78063276869c6d88a14b8))
+
 ## [1.43.2](https://github.com/Mancuerna/holybeans-public/compare/v1.43.1...v1.43.2) (2026-12-21)
 
 
