@@ -83,6 +83,9 @@ and bean variability and carry no statistical coverage guarantee.
 - [Acaia SDK for Android](https://github.com/acaia/AcaiaSDK) ([notice and Apache 2.0 license](../assets/licenses/acaia-sdk.txt)).
 - Acaia physical button reference: [aioacaia MIT notice](../assets/licenses/aioacaia.txt).
 - [Gaggimate](https://github.com/jniebuhr/gaggimate): documented history format and read-only endpoints.
+- The Alba brewing and cupping sounds (`alba_*.wav`) were created for HolyBeans
+  with OpenAI Sound. The completion cue uses the full three-note motif.
+  Shorter cues use edited, retuned notes from the same recording.
 - The Brazil origin sound (`brazil_faaah.mp3`) was supplied by a contributor.
 - IBM Plex: [font license](../assets/fonts/OFL.txt).
 - Noto Emoji: [font license](../assets/licenses/noto-emoji.txt).

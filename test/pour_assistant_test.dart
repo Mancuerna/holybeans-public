@@ -8,6 +8,7 @@ import 'package:holybeans/ui/brews/brew_form.dart';
 import 'package:holybeans/ui/brews/pour_assistant/pour_assistant_page.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 
+import 'helpers/brew_sounds.dart';
 import 'helpers/manual_stopwatch.dart';
 import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
@@ -20,7 +21,7 @@ void main() {
     testWidgets('leaving a running pour requires confirmation ($language)', (
       tester,
     ) async {
-      final feedback = _FakeFeedback();
+      final feedback = FakeFeedback();
       final clock = ManualStopwatch();
       await tester.pumpWidget(
         localizedApp(
@@ -74,6 +75,7 @@ void main() {
       expect(find.byType(PourAssistantPage), findsNothing);
       expect(feedback.screenOn, isFalse);
       expect(clock.isRunning, isFalse);
+      expect(feedback.sounds, isNot(contains(BrewSound.finish)));
     });
   }
 
@@ -124,7 +126,7 @@ void main() {
   testWidgets('the assistant counts down, beeps and moves through the steps', (
     tester,
   ) async {
-    final feedback = _FakeFeedback();
+    final feedback = FakeFeedback();
     final clock = ManualStopwatch();
     PourAssistantResult? result;
     await tester.pumpWidget(
@@ -183,7 +185,7 @@ void main() {
     await tester.tap(start);
     await tester.pump();
     expect(feedback.screenOn, isTrue);
-    expect(feedback.beeps, ['long']);
+    expect(feedback.sounds, [BrewSound.step]);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('pour-current-step')),
@@ -195,20 +197,25 @@ void main() {
 
     clock.elapsed = const Duration(seconds: 42);
     await tester.pump(const Duration(milliseconds: 250));
-    expect(feedback.beeps, ['long', 'short']);
+    expect(feedback.sounds, [BrewSound.step, BrewSound.countdown]);
     expect(find.text('Next in 3 s, up to 83 g'), findsOneWidget);
 
     clock.elapsed = const Duration(seconds: 45, milliseconds: 300);
     await tester.pump(const Duration(milliseconds: 250));
-    expect(feedback.beeps.last, 'long');
+    expect(feedback.sounds.last, BrewSound.step);
     expect(find.text('Pour 1 of 4'), findsOneWidget);
     expect(find.text('Pour up to 83 g'), findsOneWidget);
 
+    clock.elapsed = const Duration(seconds: 165);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(feedback.sounds.last, BrewSound.drawdown);
+    expect(feedback.sounds, isNot(contains(BrewSound.finish)));
     clock.elapsed = const Duration(minutes: 3, seconds: 5);
     await tester.pump(const Duration(milliseconds: 250));
     expect(find.textContaining('let it draw down'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('pour-finish')));
     await tester.pumpAndSettle();
+    expect(feedback.sounds.where((s) => s == BrewSound.finish), hasLength(1));
     expect(result!.totalSeconds, 185);
     expect(result!.plan.pours, 4);
     expect(feedback.screenOn, isFalse);
@@ -300,16 +307,4 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 10));
   });
-}
-
-class _FakeFeedback extends DeviceFeedback {
-  final beeps = <String>[];
-  bool screenOn = false;
-
-  @override
-  Future<void> beep({bool long = false}) async =>
-      beeps.add(long ? 'long' : 'short');
-
-  @override
-  Future<void> keepScreenOn(bool on) async => screenOn = on;
 }

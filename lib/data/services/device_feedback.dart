@@ -1,17 +1,16 @@
 import 'package:flutter/services.dart';
 
-/// Beeps, screen wake while brewing and the Bluetooth settings. The Android side lives
+/// Names match the Alba samples in Android's BrewSounds.
+enum BrewSound { countdown, step, target, drawdown, finish, crust, tasting }
+
+/// Sounds, screen wake while brewing and the Bluetooth settings. The Android side lives
 /// in MainActivity; elsewhere (tests, other platforms) calls do nothing.
 class DeviceFeedback {
   const DeviceFeedback();
 
   static const _channel = MethodChannel('holybeans/device');
 
-  /// A short beep for a countdown, or a long one when a step starts.
-  Future<void> beep({bool long = false}) => _call('beep', {'long': long});
-
-  /// A distinct acknowledgement for a filter pour target.
-  Future<void> pourTarget() => _call('pourTarget', const {});
+  Future<void> play(BrewSound cue) => _call('brewSound', {'cue': cue.name});
 
   /// The "faaah" played when Brazil is picked as an origin (easter egg);
   /// silent when the phone is on silent or vibrate (also with Do Not
@@ -64,7 +63,7 @@ class DeviceFeedback {
     } on MissingPluginException {
       // No device behind the channel.
     } on PlatformException {
-      // A beep that fails must not stop the brew.
+      // A sound that fails must not stop the brew.
     }
   }
 }

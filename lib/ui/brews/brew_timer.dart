@@ -30,6 +30,7 @@ class BrewTimer extends ChangeNotifier {
     required this.seconds,
     this.onStart,
     this.onStop,
+    this.onFinish,
     this.onReset,
   }) {
     minutes.addListener(_refresh);
@@ -40,6 +41,9 @@ class BrewTimer extends ChangeNotifier {
   final TextEditingController seconds;
   final ValueChanged<int>? onStart;
   final VoidCallback? onStop;
+
+  /// Only a completed extraction, excluding cleanup, imports and interruptions.
+  final VoidCallback? onFinish;
   final VoidCallback? onReset;
   Timer? _ticker;
   int _baseSeconds = 0;
@@ -78,11 +82,12 @@ class BrewTimer extends ChangeNotifier {
     notifyListeners();
   }
 
-  void stop() {
+  void stop({bool completed = true}) {
     if (!running) return;
     _ticker!.cancel();
     _ticker = null;
     onStop?.call();
+    if (completed) onFinish?.call();
     notifyListeners();
   }
 
