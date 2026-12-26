@@ -118,7 +118,10 @@ void main() {
         await scrollToStart();
         await tester.scrollUntilVisible(slider, 220, scrollable: scrollable);
         await tester.pumpAndSettle();
-        tester.widget<Slider>(slider).onChanged!(ratio);
+        final control = tester.widget<Slider>(slider);
+        expect(ratio, inInclusiveRange(control.min, control.max));
+        expect(control.onChanged, isNotNull);
+        control.onChanged!(ratio);
         await tester.pumpAndSettle();
       }
 
@@ -144,6 +147,18 @@ void main() {
       expect(await fieldValue('Water (g)'), '288');
       expect(await fieldValue('Beverage weight (g)'), '220');
 
+      // A concentrated recipe can cross 1:12 and return to the typed water.
+      await fieldValue('Water (g)');
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Water (g)'),
+        '180',
+      );
+      await tester.pumpAndSettle();
+      await chooseRatio(12);
+      expect(await fieldValue('Water (g)'), '216');
+      await chooseRatio(10);
+      expect(await fieldValue('Water (g)'), '180');
+
       // Espresso sets only the dose; the yield, a result, stays.
       await selectMethod('Espresso');
       await chooseRatio(2.3);
@@ -155,7 +170,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Target beverage: 39.1 g'), findsOneWidget);
-      expect(find.text('1:16'), findsNothing);
+      expect(find.text('1:10'), findsNothing);
       expect(await fieldValue('Beverage weight (g)'), '220');
       expect(await fieldValue('TDS (%)'), '8.2');
       expect(find.widgetWithText(TextFormField, 'Water (g)'), findsNothing);
