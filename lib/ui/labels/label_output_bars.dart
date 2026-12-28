@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:holybeans/data/services/label_printer.dart';
 import 'package:holybeans/domain/label_template.dart';
@@ -68,6 +70,7 @@ class LabelOutputBar extends StatelessWidget {
     super.key,
     required this.printer,
     required this.copies,
+    required this.onCopies,
     required this.locked,
     required this.keyboardOpen,
     required this.feedback,
@@ -78,6 +81,7 @@ class LabelOutputBar extends StatelessWidget {
   });
   final LabelPrinter printer;
   final int copies;
+  final ValueChanged<int> onCopies;
   final bool locked;
   final bool keyboardOpen;
   final String? feedback;
@@ -111,41 +115,9 @@ class LabelOutputBar extends StatelessWidget {
             listenable: printer,
             builder: (context, _) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                children: [
-                  Tooltip(
-                    message: s.labelExport,
-                    child: OutlinedButton(
-                      key: const ValueKey('label-export'),
-                      onPressed: onExport,
-                      child: const Icon(Icons.ios_share),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  _connectionButton(context, s),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton.icon(
-                      key: const ValueKey('label-print'),
-                      onPressed: printer.connected ? onPrint : null,
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                      ),
-                      icon: copies > 1
-                          ? null
-                          : const Icon(Icons.print_outlined),
-                      label: Text(
-                        locked && printer.printing
-                            ? s.labelPrinting
-                            : copies > 1
-                            ? '${s.labelPrintAction} ×$copies'
-                            : s.labelPrintAction,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) =>
+                    _actions(context, s, constraints.maxWidth),
               ),
             ),
           ),
@@ -153,15 +125,88 @@ class LabelOutputBar extends StatelessWidget {
     );
   }
 
-  Widget _connectionButton(BuildContext context, AppLocalizations s) {
+  Widget _actions(BuildContext context, AppLocalizations s, double width) {
+    final scaler = MediaQuery.textScalerOf(context);
+    // Keep room for three tap targets and the gaps even with large text.
+    final copiesWidth = math.min(width - 3 * (48 + 8), 36 + scaler.scale(48));
+    final showPrinterName = width >= copiesWidth + scaler.scale(340);
+    final printLabel = locked && printer.printing
+        ? s.labelPrinting
+        : s.labelPrintAction;
+    return Row(
+      spacing: 8,
+      children: [
+        Tooltip(
+          message: s.labelExport,
+          child: OutlinedButton(
+            key: const ValueKey('label-export'),
+            onPressed: onExport,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.square(48),
+              padding: EdgeInsets.zero,
+            ),
+            child: const Icon(Icons.ios_share),
+          ),
+        ),
+        _connectionButton(s, showPrinterName),
+        SizedBox(
+          width: copiesWidth,
+          child: DropdownButtonFormField<int>(
+            key: const ValueKey('label-copies'),
+            initialValue: copies,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: s.labelCopies,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 12,
+              ),
+            ),
+            items: [
+              for (var n = 1; n <= 10; n++)
+                DropdownMenuItem(value: n, child: Text('$n')),
+            ],
+            onChanged: locked
+                ? null
+                : (value) {
+                    if (value != null) onCopies(value);
+                  },
+          ),
+        ),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < scaler.scale(80);
+              const icon = Icon(Icons.print_outlined);
+              return FilledButton.icon(
+                key: const ValueKey('label-print'),
+                onPressed: printer.connected ? onPrint : null,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                icon: constraints.maxWidth >= scaler.scale(160) ? icon : null,
+                label: compact
+                    ? Tooltip(message: printLabel, child: icon)
+                    : Text(
+                        printLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _connectionButton(AppLocalizations s, bool showName) {
     const key = ValueKey('label-connection');
     final icon = Icon(
       printer.connected ? Icons.bluetooth_connected : Icons.bluetooth,
     );
-    // Reserve room for the quantity before the user commits to a print job.
-    final minWidth = copies > 1 ? 440.0 : 370.0;
-    if (MediaQuery.sizeOf(context).width <
-        MediaQuery.textScalerOf(context).scale(minWidth)) {
+    if (!showName) {
       return IconButton(
         key: key,
         tooltip: s.labelConnection,

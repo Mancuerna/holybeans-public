@@ -23,7 +23,7 @@ void main() {
   setUp(() => fixture = LabelPageFixture());
   tearDown(() => fixture.dispose());
 
-  testWidgets('print count stays visible after closing the printer panel', (
+  testWidgets('copies can be set next to Print before connecting', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(384, 854);
@@ -31,20 +31,39 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await fixture.mount(tester, locale: 'es');
-    await openPanel(tester, 'label-connection');
-    final copies = find.byType(DropdownButtonFormField<int>);
-    await tester.ensureVisible(copies);
+    final copies = find.byKey(const ValueKey('label-copies'));
+    final print = find.byKey(const ValueKey('label-print'));
+    expect(copies.hitTestable(), findsOneWidget);
+    expect(find.text('Copias'), findsOneWidget);
+    expect(tester.getCenter(copies).dy, tester.getCenter(print).dy);
+    expect(tester.getRect(copies).right, lessThan(tester.getRect(print).left));
+    expect(tester.widget<DropdownButtonFormField<int>>(copies).initialValue, 1);
     await tester.tap(copies);
     await tester.pumpAndSettle();
     await tester.tap(find.text('10').last);
     await tester.pumpAndSettle();
     await openPanel(tester, 'label-connection');
-    final label = find.text('Imprimir ×10');
+    expect(copies.hitTestable(), findsOneWidget);
+    await openPanel(tester, 'label-connection');
+    expect(find.text('10'), findsOneWidget);
+    final label = find.text('Imprimir');
     expect(
       tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
       isFalse,
     );
     expect(fixture.printer.jobs, 0);
+    await fixture.printer.connect();
+    await tester.pumpAndSettle();
+    await tester.tap(print);
+    for (var i = 0; i < 100 && fixture.printer.jobs == 0; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(fixture.printer.jobs, 1);
+    expect(fixture.printer.lastCopies, 10);
   });
 
   testWidgets('PM240 transfer can be stopped while the editor is busy', (
@@ -499,6 +518,15 @@ void main() {
     await tester.tap(find.text('Niimbot B2 Pro').last);
     await tester.pumpAndSettle();
     await reveal(tester, 'label-export');
+    expect(
+      find.byKey(const ValueKey('label-copies')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(
+      tester.getSize(find.byKey(const ValueKey('label-print'))).width,
+      greaterThanOrEqualTo(48),
+    );
+    expect(find.byTooltip('Imprimir'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

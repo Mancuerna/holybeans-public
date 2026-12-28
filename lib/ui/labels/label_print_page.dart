@@ -612,6 +612,7 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
                       LabelOutputBar(
                         printer: printer,
                         copies: copies,
+                        onCopies: (value) => setState(() => copies = value),
                         locked: locked,
                         keyboardOpen: keyboard,
                         feedback: feedback,
@@ -656,9 +657,7 @@ class _LabelPrintPageState extends State<LabelPrintPage> {
       LabelPanel.connection => LabelPrintSettings(
         printer: printer,
         upsideDown: upsideDown,
-        copies: copies,
         onRotate: (value) => setState(() => upsideDown = value),
-        onCopies: (value) => setState(() => copies = value),
       ),
       LabelPanel.fields || null => null,
     };
