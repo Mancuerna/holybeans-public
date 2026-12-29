@@ -3,6 +3,7 @@ import 'package:holybeans/core/decimal_format.dart';
 import 'package:holybeans/domain/coffee_freshness.dart';
 import 'package:holybeans/domain/freshness.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/beans/bean_detail_section.dart';
 import 'package:holybeans/ui/beans/freshness_help.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -54,9 +55,14 @@ String? freshnessTimeLabel(
 /// Freshness section of a bean's details: a timeline per brew style, the
 /// basis of the windows and the personal sweet spot when there is one.
 class FreshnessSection extends StatelessWidget {
-  const FreshnessSection({super.key, required this.freshness});
+  const FreshnessSection({
+    super.key,
+    required this.freshness,
+    this.collapsible = false,
+  });
 
   final CoffeeFreshness freshness;
+  final bool collapsible;
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +90,136 @@ class FreshnessSection extends StatelessWidget {
         if (freshness.openedDays case final days?) s.freshnessOpened(days),
       ],
     ].join('. ');
+    void showHelp() => showDialog<void>(
+      context: context,
+      builder: (context) => const FreshnessHelp(),
+    );
+    final details = <Widget>[
+      if (freshness.restDays case final days?)
+        Padding(
+          key: const ValueKey('freshness-roaster-rest'),
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                s.freshnessBasisRest(days),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(s.freshnessRestExplanation, style: muted),
+            ],
+          ),
+        ),
+      if (sameForecast) ...[
+        Text(forecasts.values.first, style: theme.textTheme.bodyMedium),
+        const SizedBox(height: 14),
+      ],
+      for (final style in BrewStyle.values)
+        _FreshnessRow(
+          style: style,
+          day: day,
+          window: windows[style]!,
+          forecast: sameForecast ? null : forecasts[style],
+        ),
+      const _FreshnessLegend(),
+      const SizedBox(height: 10),
+      Wrap(
+        spacing: 12,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const _TodayMarker(),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(s.today, style: theme.textTheme.labelMedium),
+              ),
+            ],
+          ),
+          Text(age, style: muted),
+        ],
+      ),
+      if (freshness.ratedDays.length >= 2) ...[
+        const SizedBox(height: 14),
+        _RatingByAgeChart(freshness: freshness),
+      ],
+      for (final entry in freshness.sweetSpots.entries) ...[
+        const SizedBox(height: 10),
+        Row(
+          key: ValueKey('sweet-spot-${entry.key.name}'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.track_changes_rounded,
+              size: 20,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  style: theme.textTheme.bodyMedium,
+                  children: [
+                    TextSpan(
+                      text: '${s.sweetSpot}: ',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    TextSpan(
+                      text: s.sweetSpotValue(
+                        brewStyleLabel(s, entry.key),
+                        entry.value.startDay,
+                        entry.value.endDay,
+                        formatDecimal(
+                          entry.value.averageRating,
+                          pattern: '0.#',
+                          locale: regionalLocale.toString(),
+                        ),
+                        entry.value.brewCount,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ];
+    if (collapsible) {
+      final phases = {
+        for (final style in BrewStyle.values)
+          style: freshnessPhaseLabel(s, freshness.phase(style)),
+      };
+      return BeanDetailSection(
+        key: const ValueKey('freshness-section'),
+        title: s.freshness,
+        initiallyExpanded: false,
+        summary: phases.values.toSet().length == 1
+            ? phases.values.first
+            : phases.entries
+                  .map(
+                    (entry) =>
+                        '${brewStyleLabel(s, entry.key)} · ${entry.value}',
+                  )
+                  .join('\n'),
+        children: [
+          ...details,
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: showHelp,
+              icon: const Icon(Icons.info_outline_rounded),
+              label: Text(s.freshnessHelpTitle),
+            ),
+          ),
+        ],
+      );
+    }
     return Column(
       key: const ValueKey('freshness-section'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,107 +240,11 @@ class FreshnessSection extends StatelessWidget {
             IconButton(
               tooltip: s.freshnessHelpTitle,
               icon: const Icon(Icons.info_outline_rounded),
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (dialogContext) => const FreshnessHelp(),
-              ),
+              onPressed: showHelp,
             ),
           ],
         ),
-        if (freshness.restDays case final days?)
-          Padding(
-            key: const ValueKey('freshness-roaster-rest'),
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.freshnessBasisRest(days),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(s.freshnessRestExplanation, style: muted),
-              ],
-            ),
-          ),
-        if (sameForecast) ...[
-          Text(forecasts.values.first, style: theme.textTheme.bodyMedium),
-          const SizedBox(height: 14),
-        ],
-        for (final style in BrewStyle.values)
-          _FreshnessRow(
-            style: style,
-            day: day,
-            window: windows[style]!,
-            forecast: sameForecast ? null : forecasts[style],
-          ),
-        const _FreshnessLegend(),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 12,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const _TodayMarker(),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(s.today, style: theme.textTheme.labelMedium),
-                ),
-              ],
-            ),
-            Text(age, style: muted),
-          ],
-        ),
-        if (freshness.ratedDays.length >= 2) ...[
-          const SizedBox(height: 14),
-          _RatingByAgeChart(freshness: freshness),
-        ],
-        for (final entry in freshness.sweetSpots.entries) ...[
-          const SizedBox(height: 10),
-          Row(
-            key: ValueKey('sweet-spot-${entry.key.name}'),
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.track_changes_rounded,
-                size: 20,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    style: theme.textTheme.bodyMedium,
-                    children: [
-                      TextSpan(
-                        text: '${s.sweetSpot}: ',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      TextSpan(
-                        text: s.sweetSpotValue(
-                          brewStyleLabel(s, entry.key),
-                          entry.value.startDay,
-                          entry.value.endDay,
-                          formatDecimal(
-                            entry.value.averageRating,
-                            pattern: '0.#',
-                            locale: regionalLocale.toString(),
-                          ),
-                          entry.value.brewCount,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+        ...details,
       ],
     );
   }

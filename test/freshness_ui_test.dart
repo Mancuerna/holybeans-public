@@ -84,8 +84,17 @@ void main() {
 
     await tester.tap(find.text('Fresh light'));
     await tester.pumpAndSettle();
+    expect(find.text('Bag opened'), findsOneWidget);
+    expect(find.text('19 days ago'), findsOneWidget);
+    expect(find.text('26 doses left'), findsOneWidget);
+    expect(find.text('105 g'), findsOneWidget);
     final section = find.byKey(const ValueKey('freshness-section'));
     await tester.ensureVisible(section);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('rating-by-age')), findsNothing);
+    await tester.tap(
+      find.descendant(of: section, matching: find.text('Freshness')),
+    );
     await tester.pumpAndSettle();
     expect(
       find.bySemanticsLabel('Filter, Good, 4 days left in good condition'),

@@ -66,12 +66,21 @@ void main() {
       final portion = (await repository.frozenPortionsForLot(lotId)).single;
       expect(portion.container, 'tube');
       expect(find.text(portion.label), findsOneWidget);
-      expect(find.text('100 / 100 g'), findsOneWidget);
+      final row = find.byKey(ValueKey('frozen-portion-${portion.id}'));
+      expect(
+        find.descendant(of: row, matching: find.text('100 g')),
+        findsOneWidget,
+      );
       expect(find.textContaining('Write ${portion.label}'), findsOneWidget);
       expect((await repository.coffeeLot(lotId))!.remainingGrams, 150);
       expect(find.text('Frozen (1)'), findsOneWidget);
 
       final thaw = find.byKey(ValueKey('thaw-${portion.id}'));
+      expect(thaw, findsNothing);
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(portion.label));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(thaw);
       await tester.pumpAndSettle();
       await tester.tap(thaw);
@@ -229,6 +238,12 @@ void main() {
     await tester.pumpAndSettle();
     final portion = await database.select(database.frozenPortions).getSingle();
     final age = find.byKey(ValueKey('frozen-age-${portion.id}'));
+    expect(age, findsNothing);
+    expect(find.text('1 × 250 g'), findsOneWidget);
+    await tester.ensureVisible(find.text(portion.label));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(portion.label));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(age);
     expect(tester.widget<Text>(age).data, 'Frozen 4 days after roasting');
     expect(tester.takeException(), isNull);
@@ -275,6 +290,20 @@ void main() {
       await tester.tap(find.text('All frozen'));
       await tester.pumpAndSettle();
       final brew = find.byKey(const ValueKey('brew-with-bean-button'));
+      expect(
+        find.descendant(of: brew, matching: find.text('Thaw and brew')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('2 ×'), findsNothing);
+      expect(find.text('Frozen on'), findsNothing);
+      final header = find.text('2 portions');
+      expect(header, findsOneWidget);
+      final row = find.byKey(ValueKey('frozen-portion-$newer'));
+      expect(row, findsOneWidget);
+      await tester.ensureVisible(header);
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      expect(row, findsNothing);
       await tester.ensureVisible(brew);
       await tester.pumpAndSettle();
       await tester.tap(brew);

@@ -166,7 +166,7 @@ class _CalculatedFreshnessState extends State<_CalculatedFreshness> {
 
   Widget _section(CoffeeFreshness? freshness) => freshness == null
       ? const SizedBox.shrink()
-      : FreshnessSection(freshness: freshness);
+      : FreshnessSection(freshness: freshness, collapsible: true);
   @override
   Widget build(BuildContext context) => future == null
       ? _section(value)

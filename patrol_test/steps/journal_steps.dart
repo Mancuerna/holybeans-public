@@ -135,6 +135,10 @@ Future<void> addSecondBeanAndFreeze(
   await $.tester.pumpAndSettle();
   final portion = await database.select(database.frozenPortions).getSingle();
   expect(portion.remainingGrams, 100);
+  final portionRow = find.byKey(ValueKey('frozen-portion-${portion.id}'));
+  await $.scrollUntilVisible(finder: portionRow, view: colombiaSheet);
+  await $.tap(find.text(portion.label));
+  await $.tester.pumpAndSettle();
   final thawButton = find.byKey(ValueKey('thaw-${portion.id}'));
   await $.scrollUntilVisible(finder: thawButton, view: colombiaSheet);
   await $.tap(thawButton);

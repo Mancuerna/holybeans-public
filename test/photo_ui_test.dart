@@ -65,6 +65,13 @@ void main() {
       tester.getRect(photo).bottom,
       lessThan(tester.getRect(find.byKey(const ValueKey('adjust-stock'))).top),
     );
+    final moreNotes = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.textContaining(RegExp(r'^\+\d+$')),
+    );
+    await tester.tap(moreNotes);
+    await tester.pumpAndSettle();
+    expect(moreNotes, findsNothing);
     expect(
       find.descendant(
         of: find.byType(BottomSheet),
