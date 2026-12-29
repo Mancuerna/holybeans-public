@@ -13,6 +13,15 @@ class HistoryTools {
 
   List<MethodTool> get options => catalog.visible(includeArchived: true);
 
+  /// Follow merges, but keep archived tools that were used in this brew.
+  List<String> selectedNames(Iterable<BrewToolSelection> selections) {
+    final ids = {for (final row in selections) catalog.canonicalId(row.toolId)};
+    return [
+      for (final tool in options)
+        if (ids.contains(tool.id)) tool.name,
+    ];
+  }
+
   List<Set<String>> groups(List<String> selected) {
     final aliases = <String, Set<String>>{};
     for (final id in catalog.byId.keys) {

@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/database/app_database.dart';
+import 'package:holybeans/data/preferences/brew_parameter_settings.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
+import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/domain/brew_pours.dart';
 import 'package:holybeans/domain/frozen_brew.dart';
 import 'package:holybeans/domain/shot_curve.dart';
 import 'package:holybeans/main.dart';
 import 'package:holybeans/ui/brews/brew_details_sheet.dart';
 import 'package:holybeans/ui/core/app_services.dart';
+import 'package:holybeans/ui/core/detail_widgets.dart';
 
 import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
@@ -17,8 +20,8 @@ Finder _detail(String label) => find.descendant(
   matching: find.text(label),
 );
 
-/// Labels of the detail tiles, in reading order.
-List<String> tileLabels(WidgetTester tester, List<String> labels) {
+/// Sheet labels in reading order.
+List<String> detailLabels(WidgetTester tester, List<String> labels) {
   final found = [
     for (final label in labels)
       if (_detail(label).evaluate().isNotEmpty) label,
@@ -33,7 +36,13 @@ List<String> tileLabels(WidgetTester tester, List<String> labels) {
 void main() {
   const labels = [
     'Dose',
+    'Equipment',
+    'Grinder',
     'Grind setting',
+    'Accessories',
+    'Blooms and pours',
+    'Result',
+    'Tasting',
     'Water',
     'Beverage weight',
     'Ratio',
@@ -122,6 +131,8 @@ void main() {
           methodId: method,
           methodName: 'Custom method',
           doseGrams: 18,
+          beverageGrams: 40,
+          tdsPercent: 9,
           grinderName: 'Detail grinder',
           waterProfileId: water,
           notes: 'Detail notes',
@@ -135,24 +146,30 @@ void main() {
           ),
         );
         await openBrew(tester, database);
-        final curveHeading = find.text('Extraction curve');
-        for (final value in [
+        final map = find.byKey(
+          ValueKey(
+            category == 'espresso'
+                ? 'open-espresso-map-button'
+                : 'open-sensory-map-button',
+          ),
+        );
+        final curveHeading = _detail('Extraction curve');
+        const order = [
           'Detail grinder',
           'Detail water',
+          'Result',
+          'Extraction curve',
           'Detail notes',
-        ]) {
-          expect(
-            tester
-                .getBottomLeft(
-                  find.descendant(
-                    of: find.byType(BrewDetailsSheet),
-                    matching: find.text(value),
-                  ),
-                )
-                .dy,
-            lessThan(tester.getTopLeft(curveHeading).dy),
-          );
-        }
+        ];
+        expect(detailLabels(tester, order), order);
+        expect(
+          tester.getBottomLeft(_detail('EY')).dy,
+          lessThan(tester.getTopLeft(map).dy),
+        );
+        expect(
+          tester.getBottomLeft(map).dy,
+          lessThan(tester.getTopLeft(curveHeading).dy),
+        );
         await tester.ensureVisible(find.byKey(const ValueKey('curve-readout')));
         await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey('curve-flow-value')), findsOneWidget);
@@ -171,140 +188,229 @@ void main() {
     );
   }
 
-  testWidgets('filter details read recipe, timing, pours, then results', (
+  testWidgets(
+    'filter groups the recipe, equipment, pours, result and tasting',
+    (tester) async {
+      tester.view.physicalSize = const Size(393, 852);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final database = memoryDatabase();
+      addTearDown(database.close);
+      final repository = JournalRepository(database);
+      final coffee = await repository.createCoffee(
+        name: 'Ordered coffee',
+        roaster: 'R',
+      );
+      final method = await repository.createMethod(
+        name: 'V60',
+        category: 'filter',
+      );
+      Future<String> tool(String name) =>
+          repository.createTool(name: name, methodIds: [method]);
+      final old = await tool('Old filter');
+      final paper = await tool('Paper filter');
+      final dripper = await tool('Drip Assist');
+      await tool('Unused tool');
+      final brewId = await repository.createBrew(
+        methodToolIds: [old, paper, dripper],
+        coffeeId: coffee,
+        methodName: 'V60',
+        methodId: method,
+        doseGrams: 15,
+        grindSetting: '22',
+        grinderName: 'Visible grinder',
+        waterGrams: 250,
+        beverageGrams: 210,
+        timeSeconds: 180,
+        temperatureC: 93,
+        bloomSeconds: 30,
+        pours: BrewPours(
+          bloomCount: 2,
+          pourCount: 3,
+          phases: const [
+            BrewPourPhase(kind: BrewPourKind.pour, number: 1, waterGrams: 70),
+          ],
+        ),
+        tdsPercent: 1.35,
+        rating: 8,
+      );
+      await repository.mergeTools(sourceId: old, targetId: paper);
+      await repository.setMethodToolArchived(paper, archived: true);
+      await repository.rateBrew(
+        brewId,
+        rating: 8,
+        notes: null,
+        tasting: const BrewTasting(balance: 0, strength: 0),
+      );
+      await openBrew(tester, database);
+      final badge = find.descendant(
+        of: find.descendant(
+          of: find.byType(BrewDetailsSheet),
+          matching: find.byType(DetailHeader),
+        ),
+        matching: find.byType(RatingBadge),
+      );
+      expect(tester.widget<RatingBadge>(badge).rating, 8);
+      expect(_detail('Visible grinder'), findsOneWidget);
+      expect(_detail('22'), findsOneWidget);
+      expect(_detail('Drip Assist, Paper filter'), findsOneWidget);
+      expect(_detail('2 · 30 s'), findsOneWidget);
+      expect(detailLabels(tester, labels), [
+        'Dose',
+        'Water',
+        'Ratio',
+        'Time',
+        'Temperature',
+        'Beverage weight',
+        'Equipment',
+        'Grinder',
+        'Grind setting',
+        'Accessories',
+        'Blooms and pours',
+        'Blooms',
+        'Pours',
+        'Result',
+        'TDS',
+        'EY',
+        'Tasting',
+      ]);
+      final details = find.byKey(const ValueKey('brew-recorded-pour-details'));
+      final map = find.byKey(const ValueKey('open-sensory-map-button'));
+      await tester.ensureVisible(details);
+      await tester.pumpAndSettle();
+      final collapsed = tester.getSize(details).height;
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(details).height, greaterThan(collapsed));
+      expect(
+        tester.getBottomLeft(_detail('Pours')).dy,
+        lessThan(tester.getTopLeft(details).dy),
+      );
+      expect(
+        tester.getBottomLeft(details).dy,
+        lessThan(tester.getTopLeft(_detail('Result')).dy),
+      );
+      expect(
+        tester.getBottomLeft(_detail('EY')).dy,
+        lessThan(tester.getTopLeft(map).dy),
+      );
+      expect(
+        tester.getBottomLeft(map).dy,
+        lessThan(tester.getTopLeft(_detail('Tasting')).dy),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 10));
+    },
+  );
+
+  testWidgets('revealing hidden fields restores grouped values and map', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(393, 852);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final database = memoryDatabase();
-    addTearDown(database.close);
-    final repository = JournalRepository(database);
-    final coffee = await repository.createCoffee(
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    final repo = JournalRepository(db);
+    final coffee = await repo.createCoffee(
       name: 'Ordered coffee',
       roaster: 'R',
     );
-    final method = await repository.createMethod(
-      name: 'V60',
-      category: 'filter',
-    );
-    final brewId = await repository.createBrew(
+    final method = await repo.createMethod(name: 'V60');
+    final paper = await repo.createMethodTool(methodId: method, name: 'Paper');
+    await repo.createBrew(
       coffeeId: coffee,
-      methodName: 'V60',
       methodId: method,
+      methodName: 'V60',
+      methodToolIds: [paper],
       doseGrams: 15,
-      grindSetting: '22',
-      grinderName: 'Visible grinder',
-      waterGrams: 250,
       beverageGrams: 210,
-      timeSeconds: 180,
-      temperatureC: 93,
-      bloomSeconds: 30,
-      pours: BrewPours(bloomCount: 2, pourCount: 3),
       tdsPercent: 1.35,
-      rating: 8,
+      rating: 9,
+      bloomSeconds: 30,
+      pours: BrewPours(bloomCount: 1),
     );
-    await repository.rateBrew(
-      brewId,
-      rating: 8,
-      notes: null,
-      tasting: const BrewTasting(balance: 0, strength: 0),
-    );
-    await openBrew(tester, database);
-    final grinder = find.descendant(
+    await BrewParameterSettings(db).saveHidden({
+      BrewParameter.tools,
+      BrewParameter.bloomCount,
+      BrewParameter.rating,
+      BrewParameter.tds,
+      BrewParameter.ey,
+    });
+    await openBrew(tester, db);
+    final map = find.byKey(const ValueKey('open-sensory-map-button'));
+    final badge = find.descendant(
       of: find.byType(BrewDetailsSheet),
-      matching: find.text('Visible grinder'),
+      matching: find.byType(RatingBadge),
     );
-    for (final label in ['Grind setting', 'Blooms', 'Pours', 'Rating']) {
-      expect(
-        tester.getTopLeft(grinder).dy,
-        greaterThan(tester.getBottomLeft(find.text(label).first).dy),
-      );
-    }
-    expect(
-      tester.getBottomLeft(grinder).dy,
-      lessThan(tester.getTopLeft(find.text('Tasting')).dy),
-    );
-    expect(tileLabels(tester, labels), [
-      'Dose',
-      'Grind setting',
-      'Water',
-      'Beverage weight',
-      'Ratio',
-      'Temperature',
-      'Time',
-      'Blooms',
-      'Bloom time',
-      'Pours',
-      'TDS',
-      'EY',
-      'Rating',
-    ]);
-    expect(
-      tester.getTopLeft(find.text('Beverage weight')).dy,
-      greaterThan(tester.getBottomLeft(find.text('Grind setting').first).dy),
-    );
-    // The old ambiguous "Bloom" label is gone from the tiles.
-    expect(find.text('Bloom'), findsNothing);
-    // The grind setting is a figure, not repeated beside the grinder.
-    await tester.drag(_detail('Ratio'), const Offset(0, -900));
+    expect(_detail('5 hidden values, Show'), findsOneWidget);
+    expect(_detail('Equipment'), findsNothing);
+    expect(_detail('Paper'), findsNothing);
+    expect(_detail('Result'), findsNothing);
+    expect(_detail('Bloom time'), findsOneWidget);
+    expect(map, findsNothing);
+    expect(badge, findsNothing);
+    await tester.tap(find.byKey(const ValueKey('brew-detail-hidden')));
     await tester.pumpAndSettle();
-    expect(find.text('Grind setting', skipOffstage: false), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('open-sensory-map-button')),
-      findsOneWidget,
-    );
+    expect(_detail('Equipment'), findsOneWidget);
+    expect(_detail('Paper'), findsOneWidget);
+    expect(_detail('Result'), findsOneWidget);
+    expect(_detail('1 · 30 s'), findsOneWidget);
+    expect(map, findsOneWidget);
+    expect(badge, findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 10));
   });
 
-  testWidgets('espresso details keep the three shot times together', (
-    tester,
-  ) async {
-    final database = memoryDatabase();
-    addTearDown(database.close);
-    final repository = JournalRepository(database);
-    final coffee = await repository.createCoffee(
-      name: 'Ordered coffee',
-      roaster: 'R',
-    );
-    final method = await repository.createMethod(
-      name: 'Linea',
-      category: 'espresso',
-    );
-    await repository.createBrew(
-      coffeeId: coffee,
-      methodName: 'Linea',
-      methodId: method,
-      doseGrams: 17,
-      beverageGrams: 42,
-      timeSeconds: 34,
-      preinfusionSeconds: 8,
-      firstDripSeconds: 4,
-      temperatureC: 90,
-      pressureBar: 7.1,
-      tdsPercent: 8.66,
-    );
-    await openBrew(tester, database);
-    // The sensory map is for filter coffee only.
-    expect(find.byKey(const ValueKey('open-sensory-map-button')), findsNothing);
-    expect(
-      find.byKey(const ValueKey('open-espresso-map-button')),
-      findsOneWidget,
-    );
-    expect(tileLabels(tester, labels), [
-      'Dose',
-      'Beverage weight',
-      'Ratio',
-      'Time',
-      'Pre-infusion',
-      'First drip',
-      'Temperature',
-      'Peak pressure',
-      'TDS',
-      'EY',
-    ]);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 10));
-  });
+  testWidgets(
+    'espresso pairs temperature with pressure and groups shot timings',
+    (tester) async {
+      final database = memoryDatabase();
+      addTearDown(database.close);
+      final repository = JournalRepository(database);
+      final coffee = await repository.createCoffee(
+        name: 'Ordered coffee',
+        roaster: 'R',
+      );
+      final method = await repository.createMethod(
+        name: 'Linea',
+        category: 'espresso',
+      );
+      await repository.createBrew(
+        coffeeId: coffee,
+        methodName: 'Linea',
+        methodId: method,
+        doseGrams: 17,
+        beverageGrams: 42,
+        timeSeconds: 34,
+        preinfusionSeconds: 8,
+        firstDripSeconds: 4,
+        temperatureC: 90,
+        pressureBar: 7.1,
+        tdsPercent: 8.66,
+      );
+      await openBrew(tester, database);
+      // The sensory map is for filter coffee only.
+      expect(
+        find.byKey(const ValueKey('open-sensory-map-button')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('open-espresso-map-button')),
+        findsOneWidget,
+      );
+      expect(detailLabels(tester, labels), [
+        'Dose',
+        'Beverage weight',
+        'Ratio',
+        'Time',
+        'Temperature',
+        'Peak pressure',
+        'Pre-infusion',
+        'First drip',
+        'Result',
+        'TDS',
+        'EY',
+      ]);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 10));
+    },
+  );
 }

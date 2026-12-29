@@ -543,7 +543,7 @@ void main() {
         final saved = (await tester.runAsync(() => repository.brew(first)))!;
         expect((saved.bloomCount, saved.pourCount), (1, 1));
         expect(saved.bloomSeconds, partial ? 58 : 31);
-        expect(find.text(partial ? '58 s' : '31 s'), findsOneWidget);
+        expect(find.text('1 · ${saved.bloomSeconds} s'), findsOneWidget);
         final savedPours = BrewPours.fromStorage(
           bloomCount: saved.bloomCount,
           pourCount: saved.pourCount,
