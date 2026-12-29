@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/brew_overview.dart';
+import 'package:holybeans/data/repositories/history_tools.dart';
 import 'package:holybeans/domain/caffeine.dart';
 import 'package:holybeans/domain/caffeine_timeline.dart';
 import 'package:holybeans/domain/stock_forecast.dart';
@@ -22,6 +23,15 @@ String brewPreviewColumns(
 class JournalReadQueries {
   JournalReadQueries(this.database);
   final AppDatabase database;
+
+  Future<List<String>> brewToolNames(String brewId) async {
+    final selections = await (database.select(
+      database.brewToolSelections,
+    )..where((row) => row.brewId.equals(brewId))).get();
+    if (selections.isEmpty) return const [];
+    final tools = await database.select(database.methodTools).get();
+    return HistoryTools(tools).selectedNames(selections);
+  }
 
   /// Both windows in one indexed read on opening Available. One older
   /// record distinguishes a new journal from quiet days in an existing one.
