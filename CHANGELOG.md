@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.48.0](https://github.com/Mancuerna/holybeans-public/compare/v1.47.0...v1.48.0) (2026-12-29)
+
+
+### Features
+
+* **beans:** group origin facts and simplify the stock and freezer summary ([#322](https://github.com/Mancuerna/holybeans-public/issues/322)) ([99dc34a](https://github.com/Mancuerna/holybeans-public/commit/99dc34ac763889dc1e75d5ea0f3d79ed8e47e5c6))
+* **brews:** restore a single summary grid and make equipment collapsible ([#320](https://github.com/Mancuerna/holybeans-public/issues/320)) ([4709e6b](https://github.com/Mancuerna/holybeans-public/commit/4709e6b31f534c6b2b3df67004871d37844af880))
+
 ## [1.47.0](https://github.com/Mancuerna/holybeans-public/compare/v1.46.0...v1.47.0) (2026-12-29)
 
 
