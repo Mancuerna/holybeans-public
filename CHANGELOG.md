@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.47.0](https://github.com/Mancuerna/holybeans-public/compare/v1.46.0...v1.47.0) (2026-12-29)
+
+
+### Features
+
+* **beans:** share rest days and import personal notes and free samples ([#316](https://github.com/Mancuerna/holybeans-public/issues/316)) ([a1b2f12](https://github.com/Mancuerna/holybeans-public/commit/a1b2f124462d28d62274fa52448bb53717a1ec1e))
+* **brews:** group saved brew details and show recorded accessories ([#318](https://github.com/Mancuerna/holybeans-public/issues/318)) ([0cbffdf](https://github.com/Mancuerna/holybeans-public/commit/0cbffdfe51c6beebeff040450013d30b46f28d80))
+* **brews:** organize filter and espresso forms in brewing order ([#319](https://github.com/Mancuerna/holybeans-public/issues/319)) ([cfa3850](https://github.com/Mancuerna/holybeans-public/commit/cfa3850644032fb7fbfb3ab0d67cb5d600b7f9ca))
+
 ## [1.46.0](https://github.com/Mancuerna/holybeans-public/compare/v1.45.0...v1.46.0) (2026-12-29)
 
 
