@@ -44,6 +44,7 @@ SharedBean sharedBeanFromCoffee(
       name: coffee.name,
       roaster: coffee.roaster,
       roastLevel: coffee.roastLevel,
+      restDays: coffee.restDays,
       isDecaf: coffee.isDecaf,
       flavorProfile: coffee.flavorProfile,
       shopUrl: coffee.shopUrl,

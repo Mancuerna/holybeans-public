@@ -54,7 +54,7 @@ class CoffeeFormModel extends ChangeNotifier {
     text: existing?.roaster ?? card?.roaster,
   );
   late final notes = TextEditingController(
-    text: existing?.notes ?? initialNotes,
+    text: existing?.notes ?? initialNotes ?? card?.importNotes,
   );
   late final flavorProfile = TextEditingController(
     text: existing?.flavorProfile ?? card?.flavorProfile,
@@ -75,7 +75,7 @@ class CoffeeFormModel extends ChangeNotifier {
   late String? roastLevel = existing?.roastLevel ?? card?.roastLevel;
   bool roastLevelChanged = false;
   late final restDays = TextEditingController(
-    text: existing?.restDays?.toString(),
+    text: (existing?.restDays ?? card?.restDays)?.toString(),
   );
   late final initialGrams = TextEditingController(
     text: lots.length == 1

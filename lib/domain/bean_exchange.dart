@@ -11,6 +11,7 @@ typedef SharedCoffee = ({
   String name,
   String roaster,
   String? roastLevel,
+  int? restDays,
   bool isDecaf,
   String? flavorProfile,
   String? shopUrl,
@@ -22,8 +23,8 @@ typedef ExistingCoffee = ({String id, String name, String roaster});
 
 /// Coffee cards passed between people and apps: a `.holybeans` file, a QR
 /// code or text an AI filled in. A card describes the coffee and one bag of
-/// it (weight, price, roast date), never the sender's notes, rating, stock
-/// or brews.
+/// it (weight, price, roast date). Exports never contain personal notes,
+/// rating, stock or brews.
 ///
 /// Reading is lenient, since AI answers vary: a list or a single coffee,
 /// with or without the header, inside a code block, numbers as text, flat
@@ -103,8 +104,10 @@ class SharedBean {
     required this.name,
     required this.roaster,
     this.roastLevel,
+    this.restDays,
     this.decaf = false,
     this.flavorNotes = const [],
+    this.importNotes,
     this.shopUrl,
     this.priceCents,
     this.bagGrams,
@@ -140,6 +143,7 @@ class SharedBean {
       name: coffee.name,
       roaster: coffee.roaster,
       roastLevel: coffee.roastLevel,
+      restDays: coffee.restDays,
       decaf: coffee.isDecaf,
       flavorNotes: _notesFrom(coffee.flavorProfile),
       shopUrl: coffee.shopUrl,
@@ -157,8 +161,12 @@ class SharedBean {
   /// May be empty when the card did not say; the form asks for it.
   final String roaster;
   final String? roastLevel;
+  final int? restDays;
   final bool decaf;
   final List<String> flavorNotes;
+
+  /// Personal notes supplied on import. Never included in files or QR codes.
+  final String? importNotes;
   final String? shopUrl;
 
   /// What the bag cost, in euro cents.
@@ -178,6 +186,7 @@ class SharedBean {
     'name': name,
     'roaster': roaster,
     'roastLevel': ?roastLevel,
+    'restDays': ?restDays,
     if (decaf) 'decaf': true,
     if (flavorNotes.isNotEmpty) 'flavorNotes': flavorNotes,
     'shopUrl': ?shopUrl,
@@ -488,11 +497,34 @@ ReadBean? _readBean(Map<String, Object?> json) {
     _ => false,
   };
 
-  final notes = switch (json['flavorNotes']) {
+  final flavorNotes = switch (json['flavorNotes']) {
     final List<Object?> list => [for (final note in list) ?text(note)],
     final String line => _notesFrom(line),
     _ => const <String>[],
   };
+
+  String? importNotes;
+  if (json['notes'] case final value?) {
+    if (value is String) {
+      importNotes = text(value);
+    } else {
+      dropped.add('notes');
+    }
+  }
+
+  int? restDays;
+  if (json['restDays'] case final value?) {
+    final days = switch (value) {
+      final num n => n,
+      final String s => int.tryParse(s.trim(), radix: 10),
+      _ => null,
+    };
+    if (days != null && days >= 0 && days <= 365 && days == days.toInt()) {
+      restDays = days.toInt();
+    } else {
+      dropped.add('restDays');
+    }
+  }
 
   String? shopUrl;
   if (field('shopUrl') case final url?) {
@@ -508,7 +540,10 @@ ReadBean? _readBean(Map<String, Object?> json) {
       final String s => _cardNumber(s, price: key == 'price'),
       _ => null,
     };
-    if (parsed == null || !parsed.isFinite || parsed <= 0) {
+    if (parsed == null ||
+        !parsed.isFinite ||
+        parsed < 0 ||
+        (parsed == 0 && key == 'bagGrams')) {
       dropped.add(key);
       return null;
     }
@@ -584,8 +619,10 @@ ReadBean? _readBean(Map<String, Object?> json) {
       name: name,
       roaster: field('roaster') ?? '',
       roastLevel: roastLevel,
+      restDays: restDays,
       decaf: decaf,
-      flavorNotes: notes,
+      flavorNotes: flavorNotes,
+      importNotes: importNotes,
       shopUrl: shopUrl,
       priceCents: priceCents,
       bagGrams: bagGrams,

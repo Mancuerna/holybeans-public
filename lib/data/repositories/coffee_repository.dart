@@ -531,6 +531,8 @@ class CoffeeRepository with _CoffeeBagWriter, CoffeeCommands {
       initialGrams: bean.bagGrams,
       paidPriceCents: bean.priceCents,
       roastLevel: bean.roastLevel,
+      restDays: bean.restDays,
+      notes: bean.importNotes,
       flavorProfile: bean.flavorProfile,
     ),
   )).id;
