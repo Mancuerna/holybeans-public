@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.46.0](https://github.com/Mancuerna/holybeans-public/compare/v1.45.0...v1.46.0) (2026-12-29)
+
+
+### Features
+
+* **brews:** adjust the bloom ratio in half steps with a 1:3 default ([#315](https://github.com/Mancuerna/holybeans-public/issues/315)) ([d6e5262](https://github.com/Mancuerna/holybeans-public/commit/d6e5262602ab893830d9ded9955d5d8d8685f0be))
+* **labels:** show the copy selector next to Print ([#313](https://github.com/Mancuerna/holybeans-public/issues/313)) ([2e045f8](https://github.com/Mancuerna/holybeans-public/commit/2e045f82970b98e491d5916f4dc4157b921e35ca))
+
 ## [1.45.0](https://github.com/Mancuerna/holybeans-public/compare/v1.44.0...v1.45.0) (2026-12-26)
 
 
