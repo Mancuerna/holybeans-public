@@ -130,8 +130,7 @@ class BrewResultSection extends StatelessWidget {
             ]),
             builder: (context, _) => tdsField(),
           );
-    return BrewSection([
-      Text(s.resultSection, style: Theme.of(context).textTheme.titleMedium),
+    final measurements = <Widget>[
       if (!espresso && model.shows(BrewParameter.beverage))
         RecipientPicker(
           repository: model.repository,
@@ -176,6 +175,8 @@ class BrewResultSection extends StatelessWidget {
         Text(
           '${s.ey}${draft.brixMode ? ' ≈' : ''}: ${formatDecimal(ey, pattern: '0.#', locale: regionalLocale.toString())} %',
         ),
+    ];
+    final tasting = <Widget>[
       if (model.shows(BrewParameter.rating))
         OptionalRatingSlider(value: model.rating, onChanged: model.setRating),
       if (model.shows(BrewParameter.notes))
@@ -187,6 +188,11 @@ class BrewResultSection extends StatelessWidget {
         ),
       if (photos case final store? when model.shows(BrewParameter.photos))
         PhotosField(store: store, draft: model.photoDraft, label: s.brewPhoto),
+    ];
+    return BrewSection([
+      if (measurements.isNotEmpty)
+        BrewSection(measurements, title: s.resultSection),
+      if (tasting.isNotEmpty) BrewSection(tasting, title: s.tasting),
     ]);
   }
 }

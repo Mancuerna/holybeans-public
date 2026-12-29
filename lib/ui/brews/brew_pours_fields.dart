@@ -30,6 +30,13 @@ class BrewPoursFields extends StatelessWidget {
   final bool showPours;
   final bool showDetails;
 
+  bool get _hasDetails =>
+      (showDetails && (draft.bloomCount ?? 0) + (draft.pourCount ?? 0) > 0) ||
+      (draft.bloomCount != 0 && bloomTime != null);
+
+  bool get hasContent =>
+      showBlooms || showPours || draft.fromCurve || _hasDetails;
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: draft,
@@ -103,9 +110,7 @@ class BrewPoursFields extends StatelessWidget {
                 ],
               ),
             ),
-          if ((showDetails &&
-                  (draft.bloomCount ?? 0) + (draft.pourCount ?? 0) > 0) ||
-              (draft.bloomCount != 0 && bloomTime != null))
+          if (_hasDetails)
             ExpansionTile(
               key: const ValueKey('brew-pour-details'),
               controller: draft.detailsController,

@@ -139,10 +139,8 @@ void main() {
       expect(find.byType(BrewTimingSection), findsOneWidget);
       expect(find.byType(BrewResultSection), findsOneWidget);
       expect(
-        tester.getBottomLeft(find.byType(BrewRecipeSection)).dy,
-        lessThanOrEqualTo(
-          tester.getTopLeft(find.byType(BrewEquipmentSection)).dy,
-        ),
+        tester.getBottomLeft(find.byType(BrewEquipmentSection)).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.byType(BrewRecipeSection)).dy),
       );
       expect(
         tester.getBottomLeft(find.byType(BrewDateTimeChips)).dy,

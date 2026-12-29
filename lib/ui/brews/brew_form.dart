@@ -530,14 +530,6 @@ class _BrewFormState extends State<BrewForm> {
                           isNew: widget.existing == null && !widget.repeat,
                           actions: actions,
                         ),
-                        if (!model.loadingMethods)
-                          ListenableBuilder(
-                            listenable: recipeInputs,
-                            builder: (_, _) => BrewRecipeSection(
-                              model: model,
-                              actions: actions,
-                            ),
-                          ),
                         BrewEquipmentSection(
                           model: model,
                           actions: actions,
@@ -550,6 +542,13 @@ class _BrewFormState extends State<BrewForm> {
                                     repeatedWaterProfile!.name,
                         ),
                         if (!model.loadingMethods) ...[
+                          ListenableBuilder(
+                            listenable: recipeInputs,
+                            builder: (_, _) => BrewRecipeSection(
+                              model: model,
+                              actions: actions,
+                            ),
+                          ),
                           BrewTimingSection(
                             model: model,
                             liveChartKey: _liveChartKey,
