@@ -11,6 +11,7 @@ Coffee _coffee({int? priceCents, String? flavor}) => Coffee(
   paidPriceCents: priceCents,
   rating: 9,
   notes: 'Mine only',
+  restDays: 14,
   roastLevel: 'light',
   flavorProfile: flavor,
   isFavorite: true,
@@ -88,8 +89,30 @@ void main() {
     expect(bean.origins.map((o) => o.country), ['Panama', 'Colombia']);
     expect(bean.flavorNotes, ['Mango', 'raspberry']);
     final json = bean.toJson();
+    expect(json['restDays'], 14);
+    expect(bean.importNotes, isNull);
     expect(json.keys, isNot(contains('rating')));
     expect(json.keys, isNot(contains('notes')));
+  });
+
+  test('resharing a free sample keeps rest days and only tasting notes', () {
+    final read = readBeans('''{
+      "name": "Sample", "price": 0, "restDays": 0,
+      "notes": "  Private  ", "flavorNotes": ["Mango"]
+    }''').single;
+    expect(read.dropped, isEmpty);
+    expect(read.bean.importNotes, 'Private');
+    expect(read.bean.toJson(), isNot(contains('notes')));
+    for (final text in [
+      encodeBeans([read.bean]),
+      beanQrText(read.bean),
+    ]) {
+      final shared = readBeans(text).single.bean;
+      expect(shared.importNotes, isNull);
+      expect(shared.flavorNotes, ['Mango']);
+      expect(shared.priceCents, 0);
+      expect(shared.restDays, 0);
+    }
   });
 
   test('files and QR codes read back what they carried', () {

@@ -298,6 +298,24 @@ void main() {
     await finish(tester);
   });
 
+  testWidgets('the form saves personal notes, rest days and a free sample', (
+    tester,
+  ) async {
+    await launchWith(tester, '''{
+      "name":"Sample", "roaster":"Guido", "bagGrams":50, "price":0,
+      "restDays":14, "notes":"Gift", "flavorNotes":["Mango"]
+    }''');
+    await expectVisible(tester, find.byType(CoffeeForm), findsOneWidget);
+    await tester.tap(find.text('Save').last);
+    await tester.pumpAndSettle();
+    final coffee = await database.select(database.coffees).getSingle();
+    expect(coffee.notes, 'Gift');
+    expect(coffee.flavorProfile, 'Mango');
+    expect(coffee.restDays, 14);
+    expect(coffee.paidPriceCents, 0);
+    await finish(tester);
+  });
+
   testWidgets('a coffee already in the journal is not added twice unasked', (
     tester,
   ) async {
@@ -368,7 +386,8 @@ void main() {
 ```json
 [
   ${encodeBeans([_geisha]).replaceAll(RegExp(r'^\{[\s\S]*"beans": \[|\]\s*\}$'), '')},
-  {"name": "Pink Bourbon", "roaster": "Guido", "roastDate": "soon"}
+  {"name": "Pink Bourbon", "roaster": "Guido", "roastDate": "soon",
+   "restDays": 0, "price": 0, "notes": "Gift", "flavorNotes": ["Peach"]}
 ]
 ```''');
     await expectVisible(tester, find.byType(BeanImportPage), findsOneWidget);
@@ -389,11 +408,16 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('import-beans-confirm')));
     await tester.pumpAndSettle();
-    final names = [
-      for (final coffee in await database.select(database.coffees).get())
-        coffee.name,
-    ];
-    expect(names, unorderedEquals(['Abu Coffee Geisha', 'Pink Bourbon']));
+    final coffees = await database.select(database.coffees).get();
+    expect(
+      coffees.map((c) => c.name),
+      unorderedEquals(['Abu Coffee Geisha', 'Pink Bourbon']),
+    );
+    final pink = coffees.singleWhere((c) => c.name == 'Pink Bourbon');
+    expect(pink.notes, 'Gift');
+    expect(pink.flavorProfile, 'Peach');
+    expect(pink.restDays, 0);
+    expect(pink.paidPriceCents, 0);
     await expectVisible(tester, find.text('1 coffee imported'), findsOneWidget);
     await finish(tester);
   });
@@ -573,6 +597,8 @@ void main() {
   test('the AI instructions carry a card HolyBeans reads', () {
     final read = readBeans(aiCardExample).single;
     expect(read.dropped, isEmpty);
+    expect(read.bean.importNotes, 'Personal notes');
+    expect(read.bean.restDays, 14);
     expect(read.bean.origins.single.altitudeMeters, 1800);
   });
 }

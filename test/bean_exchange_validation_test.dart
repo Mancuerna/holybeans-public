@@ -4,6 +4,32 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/domain/bean_exchange.dart';
 
 void main() {
+  test('rest days must be whole days from 0 through 365', () {
+    for (final value in [365, '365', 365.0]) {
+      final read = readBeans(jsonEncode({'name': 'Lot', 'restDays': value}))
+          .single;
+      expect(read.bean.restDays, 365);
+      expect(read.dropped, isEmpty);
+    }
+    for (final value in [-1, 366, 2.5, '7-14', true]) {
+      final read = readBeans(jsonEncode({'name': 'Lot', 'restDays': value}))
+          .single;
+      expect(read.bean.restDays, isNull);
+      expect(read.dropped, ['restDays']);
+    }
+  });
+
+  test('free bags still need positive weights and notes must be text', () {
+    final read = readBeans('''{
+      "name":"Lot", "bagGrams":0, "price":"0,00 €", "notes":["Peach"]
+    }''').single;
+    expect(read.bean.priceCents, 0);
+    expect(read.bean.bagGrams, isNull);
+    expect(read.bean.importNotes, isNull);
+    expect(read.dropped, unorderedEquals(['notes', 'bagGrams']));
+    expect(read.bean.toJson(), isNot(contains('restDays')));
+  });
+
   test(
     'ambiguous or extreme amounts are dropped without changing their meaning',
     () {
