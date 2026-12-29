@@ -44,7 +44,7 @@ class BrewPoursDraft extends ChangeNotifier {
   }
 
   bool waterPlanExpanded = false;
-  double waterPlanBloomRatio = 2;
+  double waterPlanBloomRatio = 3;
   bool waterPlanUsed = false;
 
   void expandWaterPlan(bool expanded) {

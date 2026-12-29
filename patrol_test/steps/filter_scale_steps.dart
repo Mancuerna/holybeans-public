@@ -77,8 +77,7 @@ Future<void> checkFilterScale(
       await $.tap(plan);
       final bloomRatio = find.byKey(const ValueKey('water-plan-bloom-ratio'));
       await $.scrollUntilVisible(finder: bloomRatio, view: form);
-      await $.tap(bloomRatio);
-      await $.tap(find.text('1:3').last);
+      expect($.tester.widget<Slider>(bloomRatio).value, 3);
       await $.scrollUntilVisible(finder: find.text('288 g').last, view: form);
       await $.takeNativeScreenshot('filter-water-breakdown');
       expect(find.text('60 g'), findsNWidgets(3));

@@ -21,7 +21,6 @@ void main() {
       final draft = BrewPoursDraft()
         ..bloomCount = 1
         ..pourCount = 2
-        ..waterPlanBloomRatio = 3
         ..expandWaterPlan(true);
       final dose = TextEditingController(text: '18');
       final water = TextEditingController(text: '300');
@@ -68,9 +67,9 @@ void main() {
       await tester.pumpAndSettle();
       scale.emit(0, timerRunning: true);
       await tester.pump();
-      final dropdown = find.byKey(const ValueKey('water-plan-bloom-ratio'));
+      final slider = find.byKey(const ValueKey('water-plan-bloom-ratio'));
       final counts = await countWidgetRebuilds(
-        {'dropdown': tester.element(dropdown)},
+        {'slider': tester.element(slider)},
         () async {
           for (var i = 0; i < 100; i++) {
             if (ticks) {
@@ -90,7 +89,7 @@ void main() {
       stdout.writeln(
         'WATER_PLAN_REBUILDS ${jsonEncode({'ticks': ticks, ...counts})}',
       );
-      expect(counts['dropdown'], 0);
+      expect(counts['slider'], 0);
       final tile = find.byKey(const ValueKey('brew-water-plan'));
       if (!ticks) {
         expect(session.pouredGrams, 99);

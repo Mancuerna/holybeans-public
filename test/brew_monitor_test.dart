@@ -302,6 +302,7 @@ void main() {
       model.draft.pours
         ..setCount(BrewPourKind.bloom, 2)
         ..setCount(BrewPourKind.pour, 3)
+        ..setWaterPlanBloomRatio(2)
         ..expandWaterPlan(true);
       await tester.pumpAndSettle();
       ExtractionChart chart(String key) =>

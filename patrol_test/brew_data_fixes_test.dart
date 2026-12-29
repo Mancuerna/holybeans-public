@@ -62,8 +62,7 @@ void main() {
         await $.tap(plan);
         final ratio = find.byKey(const ValueKey('water-plan-bloom-ratio'));
         await $.scrollUntilVisible(finder: ratio, view: form);
-        await $.tap(ratio);
-        await $.tap(find.text('1:3').last);
+        expect($.tester.widget<Slider>(ratio).value, 3);
         await $.takeNativeScreenshot('planned-water-before-save');
         await $.tap(find.text('Save').last);
         final brew = (await repo.allBrews()).single;

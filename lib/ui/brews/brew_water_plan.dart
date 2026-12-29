@@ -67,6 +67,8 @@ class _BrewWaterPlanState extends State<BrewWaterPlan> {
           widget.waterTarget?.call() ?? parseNumber(widget.water.text);
       final blooms = draft.bloomCount;
       final number = NumberFormat('0.#', regionalLocale.toString());
+      String bloomRatioLabel(double ratio) =>
+          '${s.waterPlanBloomRatio}: 1:${number.format(ratio)}';
       final plan = draft.waterPlan(dose: dose, water: water);
       final valid = plan != null && plan.problem == null;
       final steps = valid ? plan.steps : <PourStep>[];
@@ -87,24 +89,22 @@ class _BrewWaterPlanState extends State<BrewWaterPlan> {
               value: scale.pourAlertEnabled,
               onChanged: scale.setPourAlert,
             ),
-          if (blooms != null && blooms > 0)
-            DropdownButtonFormField<double>(
-              key: const ValueKey('water-plan-bloom-ratio'),
-              initialValue: draft.waterPlanBloomRatio,
-              decoration: InputDecoration(labelText: s.waterPlanBloomRatio),
-              items: [
-                for (final ratio in [1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0])
-                  DropdownMenuItem(
-                    value: ratio,
-                    child: Text('1:${number.format(ratio)}'),
-                  ),
-              ],
-              onChanged: (value) {
-                if (value != null) {
-                  draft.setWaterPlanBloomRatio(value);
-                }
-              },
+          if (blooms != null && blooms > 0) ...[
+            Text(
+              bloomRatioLabel(draft.waterPlanBloomRatio),
+              style: Theme.of(context).textTheme.labelLarge,
             ),
+            Slider(
+              key: const ValueKey('water-plan-bloom-ratio'),
+              min: 1,
+              max: 5,
+              divisions: 8,
+              value: draft.waterPlanBloomRatio,
+              label: '1:${number.format(draft.waterPlanBloomRatio)}',
+              semanticFormatterCallback: bloomRatioLabel,
+              onChanged: draft.setWaterPlanBloomRatio,
+            ),
+          ],
           const SizedBox(height: 8),
           if (!valid)
             Text(
