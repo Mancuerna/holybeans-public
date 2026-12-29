@@ -34,6 +34,11 @@ List<String> detailLabels(WidgetTester tester, List<String> labels) {
 }
 
 void main() {
+  final curve = ShotCurve(
+    timesMs: const [0, 1000, 2000, 3000],
+    flow: const [0, 2, 1, 0],
+    weight: const [0, 1, 2, 3],
+  );
   const labels = [
     'Dose',
     'Equipment',
@@ -137,14 +142,7 @@ void main() {
           waterProfileId: water,
           notes: 'Detail notes',
         );
-        await repository.saveScaleCurve(
-          brew,
-          ShotCurve(
-            timesMs: const [0, 1000, 2000, 3000],
-            flow: const [0, 2, 1, 0],
-            weight: const [0, 1, 2, 3],
-          ),
-        );
+        await repository.saveScaleCurve(brew, curve);
         await openBrew(tester, database);
         final map = find.byKey(
           ValueKey(
@@ -153,11 +151,11 @@ void main() {
                 : 'open-sensory-map-button',
           ),
         );
-        final curveHeading = _detail('Extraction curve');
         const order = [
+          'EY',
+          'Equipment',
           'Detail grinder',
           'Detail water',
-          'Result',
           'Extraction curve',
           'Detail notes',
         ];
@@ -168,7 +166,7 @@ void main() {
         );
         expect(
           tester.getBottomLeft(map).dy,
-          lessThan(tester.getTopLeft(curveHeading).dy),
+          lessThan(tester.getTopLeft(_detail('Equipment')).dy),
         );
         await tester.ensureVisible(find.byKey(const ValueKey('curve-readout')));
         await tester.pumpAndSettle();
@@ -189,9 +187,9 @@ void main() {
   }
 
   testWidgets(
-    'filter groups the recipe, equipment, pours, result and tasting',
+    'filter keeps one grid above collapsible equipment, curve, pours and tasting',
     (tester) async {
-      tester.view.physicalSize = const Size(393, 852);
+      tester.view.physicalSize = const Size(375, 834);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final database = memoryDatabase();
@@ -200,6 +198,8 @@ void main() {
       final coffee = await repository.createCoffee(
         name: 'Ordered coffee',
         roaster: 'R',
+        initialGrams: 250,
+        paidPriceCents: 1500,
       );
       final method = await repository.createMethod(
         name: 'V60',
@@ -234,6 +234,7 @@ void main() {
         tdsPercent: 1.35,
         rating: 8,
       );
+      await repository.saveScaleCurve(brewId, curve);
       await repository.mergeTools(sourceId: old, targetId: paper);
       await repository.setMethodToolArchived(paper, archived: true);
       await repository.rateBrew(
@@ -254,28 +255,62 @@ void main() {
       expect(_detail('Visible grinder'), findsOneWidget);
       expect(_detail('22'), findsOneWidget);
       expect(_detail('Drip Assist, Paper filter'), findsOneWidget);
-      expect(_detail('2 · 30 s'), findsOneWidget);
+      expect(_detail('30 s'), findsOneWidget);
+      final grid = find.descendant(
+        of: find.byType(BrewDetailsSheet),
+        matching: find.byType(StatGrid),
+      );
+      expect(grid, findsOneWidget);
       expect(detailLabels(tester, labels), [
         'Dose',
+        'Grind setting',
         'Water',
+        'Beverage weight',
         'Ratio',
         'Time',
         'Temperature',
-        'Beverage weight',
-        'Equipment',
-        'Grinder',
-        'Grind setting',
-        'Accessories',
-        'Blooms and pours',
+        'Bloom time',
         'Blooms',
         'Pours',
-        'Result',
         'TDS',
         'EY',
+        'Equipment',
+        'Grinder',
+        'Accessories',
         'Tasting',
       ]);
       final details = find.byKey(const ValueKey('brew-recorded-pour-details'));
       final map = find.byKey(const ValueKey('open-sensory-map-button'));
+      final equipment = _detail('Equipment');
+      expect(
+        tester.getBottomLeft(grid).dy,
+        lessThan(tester.getTopLeft(map).dy),
+      );
+      expect(
+        tester.getBottomLeft(map).dy,
+        lessThan(tester.getTopLeft(equipment).dy),
+      );
+      expect(_detail('Cost'), findsOneWidget);
+      await tester.ensureVisible(equipment);
+      await tester.pumpAndSettle();
+      await tester.tap(equipment);
+      await tester.pumpAndSettle();
+      expect(_detail('Visible grinder'), findsNothing);
+      expect(_detail('Drip Assist, Paper filter'), findsNothing);
+      expect(_detail('22'), findsOneWidget);
+      expect(_detail('Extraction curve'), findsOneWidget);
+      await tester.tap(equipment);
+      await tester.pumpAndSettle();
+      expect(_detail('Visible grinder'), findsOneWidget);
+      expect(_detail('Drip Assist, Paper filter'), findsOneWidget);
+      expect(
+        tester.getBottomLeft(_detail('Accessories')).dy,
+        lessThan(tester.getTopLeft(_detail('Extraction curve')).dy),
+      );
+      expect(
+        tester.getBottomLeft(_detail('Extraction curve')).dy,
+        lessThan(tester.getTopLeft(details).dy),
+      );
       await tester.ensureVisible(details);
       await tester.pumpAndSettle();
       final collapsed = tester.getSize(details).height;
@@ -283,19 +318,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getSize(details).height, greaterThan(collapsed));
       expect(
-        tester.getBottomLeft(_detail('Pours')).dy,
-        lessThan(tester.getTopLeft(details).dy),
-      );
-      expect(
         tester.getBottomLeft(details).dy,
-        lessThan(tester.getTopLeft(_detail('Result')).dy),
-      );
-      expect(
-        tester.getBottomLeft(_detail('EY')).dy,
-        lessThan(tester.getTopLeft(map).dy),
-      );
-      expect(
-        tester.getBottomLeft(map).dy,
         lessThan(tester.getTopLeft(_detail('Tasting')).dy),
       );
       await tester.pumpWidget(const SizedBox.shrink());
@@ -303,7 +326,7 @@ void main() {
     },
   );
 
-  testWidgets('revealing hidden fields restores grouped values and map', (
+  testWidgets('revealing hidden values restores the grid, gear and map', (
     tester,
   ) async {
     final db = memoryDatabase();
@@ -343,7 +366,8 @@ void main() {
     expect(_detail('5 hidden values, Show'), findsOneWidget);
     expect(_detail('Equipment'), findsNothing);
     expect(_detail('Paper'), findsNothing);
-    expect(_detail('Result'), findsNothing);
+    expect(_detail('TDS'), findsNothing);
+    expect(_detail('Blooms'), findsNothing);
     expect(_detail('Bloom time'), findsOneWidget);
     expect(map, findsNothing);
     expect(badge, findsNothing);
@@ -351,8 +375,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(_detail('Equipment'), findsOneWidget);
     expect(_detail('Paper'), findsOneWidget);
-    expect(_detail('Result'), findsOneWidget);
-    expect(_detail('1 · 30 s'), findsOneWidget);
+    expect(_detail('TDS'), findsOneWidget);
+    expect(_detail('Blooms'), findsOneWidget);
+    expect(_detail('30 s'), findsOneWidget);
     expect(map, findsOneWidget);
     expect(badge, findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -405,7 +430,6 @@ void main() {
         'Peak pressure',
         'Pre-infusion',
         'First drip',
-        'Result',
         'TDS',
         'EY',
       ]);
