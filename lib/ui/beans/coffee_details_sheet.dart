@@ -4,12 +4,13 @@ import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/freezer_repository.dart';
 import 'package:holybeans/data/repositories/stock.dart';
-import 'package:holybeans/domain/altitude.dart';
 import 'package:holybeans/domain/frozen_brew.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/bag_summary.dart';
+import 'package:holybeans/ui/beans/bean_detail_section.dart';
 import 'package:holybeans/ui/beans/blend_composition.dart';
 import 'package:holybeans/ui/beans/coffee_bags.dart';
+import 'package:holybeans/ui/beans/coffee_detail_profile.dart';
 import 'package:holybeans/ui/beans/coffee_details_header.dart';
 import 'package:holybeans/ui/beans/freezer_widgets.dart';
 import 'package:holybeans/ui/beans/live_freshness_section.dart';
@@ -22,6 +23,7 @@ import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/labels/label_print_flow.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
 import 'package:holybeans/ui/sync/journal_write_feedback.dart';
+import 'package:intl/intl.dart';
 
 /// Opens the bottom sheet with everything about [coffee].
 void showCoffeeDetailsSheet(
@@ -139,17 +141,17 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
             portions: portionSnapshot.data ?? const [],
           );
           final components = data.componentsOf(coffee.id);
-          final origin = components
-              .map(_originLabel)
-              .where((text) => text.isNotEmpty)
-              .join(' / ');
           final notes = coffee.notes?.trim() ?? '';
           final s = AppLocalizations.of(context);
+          final extraRows = components.length == 1
+              ? extraOriginRows(s, components.single)
+              : const <Widget>[];
           final stats = coffeeDetailStats(
             s,
             coffee,
             stock,
             brewCount: data.brewCount(coffee.id),
+            dose: data.overview?.doses[coffee.id],
           );
           return Column(
             mainAxisSize: MainAxisSize.min,
@@ -166,24 +168,18 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
                         commands: actions.commands,
                         coffee: coffee,
                       ),
-                      if (origin.isNotEmpty)
-                        Text(
-                          origin,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                        ),
-                      const SizedBox(height: 12),
+                      CoffeeDetailProfile(
+                        components: components,
+                        flavorProfile: coffee.flavorProfile,
+                      ),
+                      const SizedBox(height: 4),
                       BagSummary(
                         stream: photos,
                         store: actions.read.photos,
                         coffee: coffee,
                         items: stats.bag,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
                       StockAdjustmentSection(
                         onAddBag: coffee.mixedAtMs != null
                             ? null
@@ -214,13 +210,7 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
                             data: data,
                           ),
                         ),
-                      _FreezerSection(
-                        actions: actions,
-                        coffee: coffee,
-                        data: data,
-                        stock: stock,
-                      ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 10),
                       LiveFreshnessSection(
                         data: data,
                         coffee: coffee,
@@ -230,25 +220,12 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
                         frozenAge: stock.frozenOnlyAge,
                         portions: portionSnapshot.data ?? const [],
                       ),
-                      if (coffee.flavorProfile case final flavor?
-                          when flavor.trim().isNotEmpty) ...[
-                        const SizedBox(height: 18),
-                        SectionTitle(s.flavorProfile),
-                        FlavorNotes(profile: flavor),
-                      ],
-                      _OriginRows(components: components),
-                      CoffeePurchase(
-                        price: stats.price,
-                        shopUrl: coffee.shopUrl,
+                      _FreezerSection(
+                        actions: actions,
+                        coffee: coffee,
+                        data: data,
+                        stock: stock,
                       ),
-                      if (notes.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        DetailRow(s.notes, notes, stacked: true),
-                      ],
-                      if (stats.other.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        StatGrid(items: stats.other, grouped: true),
-                      ],
                       StreamBuilder<List<Brew>>(
                         stream: brewHighlights,
                         builder: (context, snapshot) => _CoffeeBrewHighlights(
@@ -259,6 +236,19 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
                           brews: snapshot.data ?? const [],
                         ),
                       ),
+                      if (extraRows.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        SectionTitle(s.origin),
+                        ...extraRows,
+                      ],
+                      CoffeePurchase(
+                        price: stats.price,
+                        shopUrl: coffee.shopUrl,
+                      ),
+                      if (notes.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        DetailRow(s.notes, notes, stacked: true),
+                      ],
                     ],
                   ),
                 ),
@@ -343,7 +333,7 @@ class _BrewButton extends StatelessWidget {
     return FilledButton(
       key: const ValueKey('brew-with-bean-button'),
       onPressed: () => _brew(context),
-      child: Text(s.brewWithBean),
+      child: Text(stock.onlyFrozen ? s.thawAndBrew : s.brewWithBean),
     );
   }
 }
@@ -503,13 +493,13 @@ class _FreezerSectionState extends State<_FreezerSection> {
     final stock = widget.stock;
     final active = widget.coffee.archivedAtMs == null;
     if (stock.frozen.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return BeanDetailSection(
+      title: s.freezer,
+      summary: s.portionCountValue(stock.frozen.length),
       children: [
-        const SizedBox(height: 20),
-        Semantics(header: true, child: SectionTitle(s.freezer)),
         for (final portion in stock.frozen)
           FrozenPortionCard(
+            key: ValueKey(portion.id),
             portion: portion,
             roastDate: stock.roastDateOf(portion),
             onThaw: () async {
@@ -531,63 +521,6 @@ class _FreezerSectionState extends State<_FreezerSection> {
             onDelete: () => _delete(portion),
           ),
       ],
-    );
-  }
-}
-
-String _originLabel(CoffeeComponent component) {
-  final location = [component.region, component.country]
-      .whereType<String>()
-      .map((value) => value.trim())
-      .where((value) => value.isNotEmpty)
-      .join(', ');
-  final altitude = altitudeLabel(
-    component.altitudeMeters,
-    component.altitudeMaxMeters,
-  );
-  if (altitude == null) return location;
-  return location.isEmpty ? altitude : '$location ($altitude)';
-}
-
-/// The location is already in the header. Repeat it only to identify multiple origins.
-class _OriginRows extends StatelessWidget {
-  const _OriginRows({required this.components});
-
-  final List<CoffeeComponent> components;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = AppLocalizations.of(context);
-    final rows = <Widget>[
-      for (final (index, origin) in components.indexed) ...[
-        if (components.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, bottom: 6),
-            child: Text(
-              s.originNumber(index + 1),
-              style: Theme.of(context).textTheme.titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-        if (components.length > 1) ...[
-          if (origin.country case final country?) DetailRow(s.country, country),
-          if (origin.region case final region?) DetailRow(s.region, region),
-        ],
-        if (origin.farm case final farm?) DetailRow(s.farm, farm),
-        if (origin.producer case final producer?)
-          DetailRow(s.producer, producer),
-        if (altitudeLabel(origin.altitudeMeters, origin.altitudeMaxMeters)
-            case final altitude?)
-          DetailRow(s.altitudeHeading, altitude),
-        if (origin.variety case final variety?) DetailRow(s.variety, variety),
-        if (origin.process case final process?) DetailRow(s.process, process),
-        if (origin.harvest case final harvest?) DetailRow(s.harvest, harvest),
-      ],
-    ];
-    if (rows.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [const SizedBox(height: 20), SectionTitle(s.origin), ...rows],
     );
   }
 }
@@ -624,61 +557,88 @@ class _CoffeeBrewHighlights extends StatelessWidget {
         recent.add(brew);
       }
     }
-    Widget tile(Brew brew, {required bool favorite}) => Card(
-      key: ValueKey('bean-${favorite ? 'favorite' : 'recent'}-brew-${brew.id}'),
-      color: favorite ? Theme.of(context).colorScheme.primaryContainer : null,
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        dense: true,
-        leading: favorite
-            ? Icon(
-                Icons.favorite_rounded,
-                color: Theme.of(context).colorScheme.primary,
-                semanticLabel: s.favoriteRecipe,
-              )
-            : null,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-        // The recipe whole on its own line; method and date below.
-        title: Text(
-          brewRecipeLine(
-                brew,
-                journal.methods,
-                regionalLocale.toString(),
-                hidden: journal.hiddenParameters,
-              ) ??
-              brew.methodName,
+    final theme = Theme.of(context);
+    final shortDate = DateFormat.MMMd(deviceLocale.toString());
+    Widget tile(Brew brew, {required bool favorite}) {
+      final recipe = brewRecipeParts(
+        brew,
+        journal.methods,
+        deviceLocale.toString(),
+        hidden: journal.hiddenParameters,
+      );
+      final timestamp = formatBrewTimestamp(brew, deviceLocale);
+      final date = DateTime.fromMillisecondsSinceEpoch(brew.brewedAtMs);
+      return KeyedSubtree(
+        key: ValueKey(
+          'bean-${favorite ? 'favorite' : 'recent'}-brew-${brew.id}',
         ),
-        subtitle: Text(
-          [
-            brew.methodName,
-            formatBrewTimestamp(brew, deviceLocale),
-            if (brew.archivedAtMs != null) s.archivedStatus,
-          ].join(', '),
-        ),
-        trailing: switch (brew.rating) {
-          final rating? => RatingBadge(
-            rating: rating,
-            localeName: regionalLocale.toString(),
-            semanticLabel:
-                '${s.rating}: ${formatDecimal(rating, pattern: '0.#', locale: regionalLocale.toString())} / 10',
+        child: ListTile(
+          dense: true,
+          minTileHeight: 48,
+          contentPadding: EdgeInsets.zero,
+          leading: favorite
+              ? Icon(
+                  Icons.favorite_rounded,
+                  color: theme.colorScheme.primary,
+                  semanticLabel: s.favoriteRecipe,
+                )
+              : null,
+          titleTextStyle: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
           ),
-          null => const Icon(Icons.chevron_right_rounded),
-        },
-        onTap: () => actions.showBrewDetails(brew, coffee, data),
-      ),
-    );
+          title: recipe.isEmpty
+              ? Text(brew.methodName)
+              : Text.rich(
+                  TextSpan(
+                    text: brew.methodName,
+                    children: [
+                      TextSpan(
+                        text: ' · ${shortDate.format(date)}',
+                        semanticsLabel: ', $timestamp',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+          subtitle: Text(
+            [
+              if (recipe.isEmpty) timestamp else ...recipe,
+              if (brew.archivedAtMs != null) s.archivedStatus,
+            ].join(' · '),
+          ),
+          trailing: switch (brew.rating) {
+            final rating? => RatingBadge(
+              rating: rating,
+              localeName: regionalLocale.toString(),
+              semanticLabel:
+                  '${s.rating}: ${formatDecimal(rating, pattern: '0.#', locale: regionalLocale.toString())} / 10',
+            ),
+            null => const Icon(Icons.chevron_right_rounded),
+          },
+          onTap: () => actions.showBrewDetails(brew, coffee, data),
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 8),
-        if (favorites.isNotEmpty) ...[
-          SectionTitle(s.favoriteRecipes),
-          for (final brew in favorites) tile(brew, favorite: true),
-        ],
-        if (recent.isNotEmpty) ...[
-          SectionTitle(s.recentBrews),
-          for (final brew in recent) tile(brew, favorite: false),
-        ],
+        if (favorites.isNotEmpty)
+          BeanDetailSection(
+            key: const ValueKey('bean-favorites'),
+            title: s.favoriteRecipes,
+            summary: favorites.length.toString(),
+            children: [
+              for (final brew in favorites) tile(brew, favorite: true),
+            ],
+          ),
+        if (recent.isNotEmpty)
+          BeanDetailSection(
+            key: const ValueKey('bean-recent'),
+            title: s.recentBrews,
+            summary: recent.length.toString(),
+            children: [for (final brew in recent) tile(brew, favorite: false)],
+          ),
         if (data.brewCount(coffee.id) > 3)
           Align(
             alignment: AlignmentDirectional.centerStart,

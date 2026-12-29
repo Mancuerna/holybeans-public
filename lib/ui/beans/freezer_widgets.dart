@@ -502,155 +502,144 @@ class FrozenPortionCard extends StatelessWidget {
     final colors = theme.colorScheme;
     final thawed = portion.remainingGrams <= 0;
     final partial = !thawed && portion.remainingGrams < portion.initialGrams;
-    final status = thawed
-        ? s.thawed
-        : partial
-        ? s.frozenPartial
-        : s.frozen;
-    final number = NumberFormat('0.#', regionalLocale.toString());
+    final locale = regionalLocale.toString();
+    final initial = formatGrams(portion.initialGrams, locale);
+    final weight = partial || thawed
+        ? '${NumberFormat('0.#', locale).format(portion.remainingGrams)} / $initial'
+        : initial;
     final frozenDate = DateTime.tryParse(portion.frozenDate);
-    final details = [
-      if (frozenDate != null)
-        s.frozenOn(formatRegionalDate(frozenDate, regionalLocale)),
-      if (portion.container != null) frozenContainerLabel(s, portion.container),
-    ].join(', ');
     final ageWhenFrozen = frozenAtRoastAge(portion, roastDate);
-    return Card(
+    return ExpansionTile(
       key: ValueKey('frozen-portion-${portion.id}'),
-      margin: const EdgeInsets.only(bottom: 8),
-      color: thawed ? colors.surfaceContainerLow : null,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      shape: const Border(),
+      collapsedShape: const Border(),
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsetsDirectional.only(start: 24, bottom: 8),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      dense: true,
+      minTileHeight: 48,
+      title: Row(
+        children: [
+          Icon(
+            thawed ? Icons.thermostat_rounded : Icons.ac_unit_rounded,
+            size: 18,
+            color: thawed ? colors.onSurfaceVariant : frozenColor(context),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Wrap(
+              spacing: 8,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Icon(
-                    thawed ? Icons.water_drop_outlined : Icons.ac_unit_rounded,
-                    size: 20,
-                    color: thawed
-                        ? colors.onSurfaceVariant
-                        : frozenColor(context),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Wrap(
-                      spacing: 10,
-                      runSpacing: 2,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          portion.label,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.5,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                        Text(
-                          '${number.format(portion.remainingGrams)} / ${formatGrams(portion.initialGrams, regionalLocale.toString())}',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                        Text(
-                          status,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+                Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      portion.label,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                      ),
                     ),
-                  ),
-                ),
-                PopupMenuButton<String>(
-                  tooltip: s.actions,
-                  onSelected: (value) {
-                    switch (value) {
-                      case 'print':
-                        onPrint();
-                      case 'edit':
-                        onEdit();
-                      case 'delete':
-                        onDelete();
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    if (!thawed && portion.thawedAtMs == null)
-                      PopupMenuItem(value: 'print', child: Text(s.labelPrint)),
-                    PopupMenuItem(
-                      value: 'edit',
-                      child: Text(s.editFrozenPortion),
-                    ),
-                    PopupMenuItem(
-                      value: 'delete',
-                      child: Text(s.deleteFrozenPortion),
-                    ),
+                    if (portion.container != null)
+                      Text(
+                        frozenContainerLabel(s, portion.container),
+                        style: theme.textTheme.bodySmall,
+                      ),
                   ],
+                ),
+                Text(
+                  weight,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(left: 28, right: 10),
-              child: Text(
-                details,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ),
-            if (ageWhenFrozen != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 28, right: 10, top: 2),
-                child: Text(
-                  s.frozenAtAge(ageWhenFrozen),
-                  key: ValueKey('frozen-age-${portion.id}'),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            if (portion.notes != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 28, right: 10, top: 2),
-                child: Text(portion.notes!),
-              ),
-            if (!thawed)
-              Padding(
-                padding: const EdgeInsets.only(left: 20, top: 4),
-                // Thawing to brew is what a portion is usually taken out
-                // for: it leads, and thawing alone sits beside it.
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    FilledButton.tonalIcon(
-                      key: ValueKey('thaw-brew-${portion.id}'),
-                      onPressed: onThawAndBrew,
-                      icon: const Icon(Icons.coffee_maker_outlined),
-                      label: Text(s.thawAndBrew),
-                    ),
-                    OutlinedButton.icon(
-                      key: ValueKey('thaw-${portion.id}'),
-                      onPressed: onThaw,
-                      icon: const Icon(Icons.thermostat_rounded),
-                      label: Text(s.thaw),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
+          ),
+        ],
       ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Builder(
+            builder: (context) {
+              final controller = ExpansibleController.of(context);
+              return ListenableBuilder(
+                listenable: controller,
+                builder: (context, _) => Icon(
+                  controller.isExpanded
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  size: 18,
+                ),
+              );
+            },
+          ),
+          PopupMenuButton<String>(
+            tooltip: s.actions,
+            onSelected: (value) {
+              switch (value) {
+                case 'print':
+                  onPrint();
+                case 'edit':
+                  onEdit();
+                case 'delete':
+                  onDelete();
+              }
+            },
+            itemBuilder: (context) => [
+              if (!thawed && portion.thawedAtMs == null)
+                PopupMenuItem(value: 'print', child: Text(s.labelPrint)),
+              PopupMenuItem(value: 'edit', child: Text(s.editFrozenPortion)),
+              PopupMenuItem(
+                value: 'delete',
+                child: Text(s.deleteFrozenPortion),
+              ),
+            ],
+          ),
+        ],
+      ),
+      children: [
+        if (partial || thawed) Text(thawed ? s.thawed : s.frozenPartial),
+        if (frozenDate != null)
+          Text(
+            s.frozenOn(formatRegionalDate(frozenDate, regionalLocale)),
+            style: theme.textTheme.bodySmall,
+          ),
+        if (ageWhenFrozen != null)
+          Text(
+            s.frozenAtAge(ageWhenFrozen),
+            key: ValueKey('frozen-age-${portion.id}'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        if (portion.notes != null) Text(portion.notes!),
+        if (!thawed)
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              FilledButton.tonalIcon(
+                key: ValueKey('thaw-brew-${portion.id}'),
+                onPressed: onThawAndBrew,
+                icon: const Icon(Icons.coffee_maker_outlined),
+                label: Text(s.thawAndBrew),
+              ),
+              OutlinedButton.icon(
+                key: ValueKey('thaw-${portion.id}'),
+                onPressed: onThaw,
+                icon: const Icon(Icons.thermostat_rounded),
+                label: Text(s.thaw),
+              ),
+            ],
+          ),
+      ],
     );
   }
 }

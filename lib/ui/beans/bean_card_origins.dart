@@ -85,7 +85,7 @@ class BeanCardOrigins extends StatelessWidget {
           ),
         if (process.isNotEmpty)
           fact(
-            Icons.water_drop_outlined,
+            Icons.bubble_chart_outlined,
             BeanCardLine(
               process,
               style: strong,

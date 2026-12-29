@@ -14,11 +14,12 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Keep per-bag prices separate from a single purchase total.
-({List<StatItem> bag, List<StatItem> other, String? price}) coffeeDetailStats(
+({List<StatItem> bag, String? price}) coffeeDetailStats(
   AppLocalizations s,
   Coffee coffee,
   CoffeeStock stock, {
   required int brewCount,
+  required double? dose,
 }) {
   String grams(double value) => formatGrams(value, regionalLocale.toString());
   final initial = stock.initialGrams;
@@ -26,6 +27,30 @@ import 'package:url_launcher/url_launcher.dart';
     (lot) => lot.separatePurchase == true,
   );
   final consumed = stock.consumedGrams;
+  final consumption = brewCount == 0
+      ? null
+      : StatItem(
+          s.consumed,
+          consumed == null ? s.brewsCount(brewCount) : grams(consumed),
+          caption: consumed == null ? null : s.brewsCount(brewCount),
+        );
+  final now = DateTime.now();
+  final frozen = stock.frozen;
+  final onlyFrozen = stock.onlyFrozen;
+  final opened = !onlyFrozen && stock.lots.length == 1
+      ? DateTime.tryParse(stock.lots.single.openedDate ?? '')
+      : null;
+  final openedDays = opened == null ? null : daysSinceRoast(opened, now);
+  final frozenDate =
+      onlyFrozen && frozen.every((p) => p.frozenDate == frozen.first.frozenDate)
+      ? DateTime.tryParse(frozen.first.frozenDate)
+      : null;
+  final frozenAge = frozenDate == null || stock.lots.length != 1
+      ? null
+      : stock.frozenOnlyAge;
+  final frozenDays = frozenDate == null
+      ? null
+      : daysSinceRoast(frozenDate, now);
   final pricePerKg = pricePerKgFor(
     paidPriceCents: coffee.paidPriceCents,
     initialGrams: initial,
@@ -60,13 +85,39 @@ import 'package:url_launcher/url_launcher.dart';
           )
         : price,
     bag: [
-      if (stock.lots.isNotEmpty)
-        StatItem(s.availableFresh, switch (stock.remainingGrams) {
-          final remaining? => remainingWeight(remaining),
-          null => s.unknownStock,
-        }),
-      if (stock.frozen.isNotEmpty)
-        StatItem(s.frozen, grams(stock.frozenGrams), frozen: true),
+      if (stock.lots.isNotEmpty && !onlyFrozen)
+        StatItem(
+          s.availableFresh,
+          switch (stock.remainingGrams) {
+            final remaining? => remainingWeight(remaining),
+            null => s.unknownStock,
+          },
+          caption: dose != null && dose > 0 && (stock.remainingGrams ?? 0) > 0
+              ? s.dosesLeft(bagDoses(stock.lots, dose))
+              : null,
+        ),
+      if (frozen.isNotEmpty)
+        StatItem(
+          s.frozen,
+          grams(stock.frozenGrams),
+          frozen: true,
+          caption: onlyFrozen
+              ? s.frozenAllShort
+              : s.portionCountValue(frozen.length),
+        ),
+      if (onlyFrozen)
+        StatItem(
+          s.portionCount,
+          frozen.every((p) => p.remainingGrams == frozen.first.remainingGrams)
+              ? '${frozen.length} × ${grams(frozen.first.remainingGrams)}'
+              : frozen.length.toString(),
+          caption: switch (frozenDays) {
+            null => null,
+            0 => s.homeFrozenToday,
+            final days => s.inFreezerFor(dayOrWeekSpan(s, days)),
+          },
+        ),
+      if (frozen.isEmpty) ?consumption,
       for (final roastDate in roastDates)
         StatItem(
           roast == null
@@ -75,21 +126,26 @@ import 'package:url_launcher/url_launcher.dart';
                   s.localeName == 'es' ? roast.toLowerCase() : roast,
                 ),
           dateFormat.format(roastDate),
-          caption: switch (daysSinceRoast(roastDate, DateTime.now())) {
-            final days? => s.roastedDaysAgo(days),
+          caption: switch (daysSinceRoast(roastDate, now)) {
+            0 => s.today,
+            final days? => s.daysAgo(days),
             null => null,
           },
         ),
       if (roastDates.isEmpty && level != null)
         StatItem(s.roastLevel, roastLevelLabel(s, level)),
-    ],
-    other: [
-      if (brewCount > 0)
+      if (openedDays != null)
         StatItem(
-          s.consumed,
-          consumed == null ? s.brewsCount(brewCount) : grams(consumed),
-          caption: consumed == null ? null : s.brewsCount(brewCount),
+          s.bagOpened,
+          openedDays == 0 ? s.today : s.daysAgo(openedDays),
         ),
+      if (frozenDate != null)
+        StatItem(
+          s.frozenDate,
+          dateFormat.format(frozenDate),
+          caption: frozenAge == null ? null : s.freezeAgeCaption(frozenAge),
+        ),
+      if (frozen.isNotEmpty) ?consumption,
       if (coffee.rating case final rating?)
         StatItem(
           s.rating,
@@ -129,7 +185,7 @@ class BagSummary extends StatelessWidget {
         final facts = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            StatGrid(items: items, maxColumns: beside ? 1 : 3, grouped: true),
+            StatGrid(items: items, maxColumns: beside ? 1 : 2, compact: true),
             if (coffee.isDecaf)
               Text(
                 s.decaf,
@@ -145,7 +201,7 @@ class BagSummary extends StatelessWidget {
           label: s.bagPhoto,
           aspectRatio: beside ? 0.86 : 4 / 3,
         );
-        if (!beside) return Column(children: [gallery, facts]);
+        if (!beside) return Column(children: [facts, gallery]);
         return Row(
           children: [
             SizedBox(width: box.maxWidth * 0.39, child: gallery),
