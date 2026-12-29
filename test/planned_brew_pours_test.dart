@@ -102,14 +102,14 @@ void main() {
     expect(save(curve: true).phases, isEmpty);
     expect(save(water: 10).phases, isEmpty);
     expect(save(water: null).phases, isEmpty);
-    expect(save().phases.map((p) => p.waterGrams), [36, 88, 88, 88]);
+    expect(save().phases.map((p) => p.waterGrams), [54, 82, 82, 82]);
     expect(
       draft.value.phases,
       isEmpty,
       reason: 'saving does not mutate a draft if the save later fails',
     );
-    draft.setWaterPlanBloomRatio(5);
-    expect(save().phases.map((p) => p.waterGrams), [90, 70, 70, 70]);
+    draft.setWaterPlanBloomRatio(4.5);
+    expect(save().phases.map((p) => p.waterGrams), [81, 73, 73, 73]);
   });
   test(
     'editing planned water makes it manual; curve undo preserves its source',

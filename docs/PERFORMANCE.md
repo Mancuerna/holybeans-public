@@ -532,10 +532,10 @@ readings and timer ticks update the next-pour subtitle. Its clock listens to
 the timer independently. Recipe edits and session-state changes still rebuild
 controls when their inputs change.
 
-`water_plan_rebuild_test.dart` counts the bloom-ratio dropdown's actual element
+`water_plan_rebuild_test.dart` counts the bloom-ratio control's actual element
 rebuilds. The same driver on `87f2869` and after this change produces:
 
-| Input | Dropdown rebuilds before → after |
+| Input | Control rebuilds before → after |
 | --- | ---: |
 | 100 scale readings, one pump each | 100 → 0 |
 | 100 one-second timer ticks | 100 → 0 |
