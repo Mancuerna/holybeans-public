@@ -21,6 +21,7 @@ import 'package:holybeans/ui/brews/espresso_map_page.dart';
 import 'package:holybeans/ui/brews/sensory_map_page.dart';
 import 'package:holybeans/ui/brews/stock_review_card.dart';
 import 'package:holybeans/ui/brews/tasting_widgets.dart';
+import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/favorite_icon.dart';
 import 'package:holybeans/ui/core/formatters.dart';
@@ -315,6 +316,7 @@ class _BrewDetailsSheetState extends State<BrewDetailsSheet> {
             ),
     );
     final rating = fields.rating;
+    final map = _extractionMap(context, fields);
     final locale = regionalLocale.toString();
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -371,9 +373,13 @@ class _BrewDetailsSheetState extends State<BrewDetailsSheet> {
                     },
                   ),
                 if (favorite) _FavoriteNote(methodName: brew.methodName),
-                if (fields.recipe.isNotEmpty) ...[
+                if (fields.stats.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  StatGrid(minimumTileWidth: 140, items: fields.recipe),
+                  StatGrid(
+                    minimumTileWidth: 140,
+                    compact: true,
+                    items: fields.stats,
+                  ),
                 ],
                 if (brew.frozenPortionId != null)
                   Padding(
@@ -389,16 +395,28 @@ class _BrewDetailsSheetState extends State<BrewDetailsSheet> {
                     revealed: reveal,
                     onPressed: () => setState(() => reveal = !reveal),
                   ),
-                if (fields.equipment.isNotEmpty) ...[
-                  _SectionTitle(s.equipment),
-                  ...fields.equipment,
-                ],
-                if (fields.pourStats.isNotEmpty || fields.showPhases) ...[
-                  _SectionTitle(s.parameterGroupPours),
-                  StatGrid(minimumTileWidth: 140, items: fields.pourStats),
-                  if (fields.showPhases)
-                    BrewPourDetails(pours: pours, doseGrams: brew.doseGrams),
-                ],
+                if (map != null || fields.formattedCost != null)
+                  _MapAndCost(map: map, cost: fields.formattedCost),
+                if (fields.equipment.isNotEmpty)
+                  ExpansionTile(
+                    key: const ValueKey('brew-detail-equipment'),
+                    initiallyExpanded: true,
+                    tilePadding: EdgeInsets.zero,
+                    title: _SectionTitle(s.equipment),
+                    children: fields.equipment,
+                  ),
+                if (brew.extractionProfileJson case final source?)
+                  BrewProfileSnapshot(source: source),
+                BrewCurveSection(
+                  onSaveProfile: fields.espresso ? _saveProfile : null,
+                  espresso: fields.espresso,
+                  curve: curve,
+                  firstDripMs: brew.firstDripSeconds == null
+                      ? null
+                      : brew.firstDripSeconds! * 1000,
+                ),
+                if (fields.showPhases)
+                  BrewPourDetails(pours: pours, doseGrams: brew.doseGrams),
                 if (!pours.hasAllPhases && !fields.espresso)
                   BrewPoursFromCurve(
                     curve: curve,
@@ -428,22 +446,6 @@ class _BrewDetailsSheetState extends State<BrewDetailsSheet> {
                       }
                     },
                   ),
-                if (fields.results.isNotEmpty || fields.costRow != null) ...[
-                  _SectionTitle(s.resultSection),
-                  StatGrid(minimumTileWidth: 140, items: fields.results),
-                  ?_extractionMap(context, fields),
-                  ?fields.costRow,
-                ],
-                if (brew.extractionProfileJson case final source?)
-                  BrewProfileSnapshot(source: source),
-                BrewCurveSection(
-                  onSaveProfile: fields.espresso ? _saveProfile : null,
-                  espresso: fields.espresso,
-                  curve: curve,
-                  firstDripMs: brew.firstDripSeconds == null
-                      ? null
-                      : brew.firstDripSeconds! * 1000,
-                ),
                 _TastingSection(brew: brew),
                 if (fields.notes case final notes?) ...[
                   const SizedBox(height: 12),
@@ -580,20 +582,66 @@ class _RevealHiddenButton extends StatelessWidget {
   }
 }
 
+/// Keep the map and cost together when both fit, including with larger text.
+class _MapAndCost extends StatelessWidget {
+  const _MapAndCost({required this.map, required this.cost});
+
+  final Widget? map;
+  final String? cost;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          ?map,
+          if (cost case final amount?)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Wrap(
+                spacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    AppLocalizations.of(context).brewCost,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    amount,
+                    style: AppTheme.figures(theme.textTheme.titleLarge),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.title);
   final String title;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 16, bottom: 8),
-    child: Semantics(
-      header: true,
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.titleMedium
-            ?.copyWith(fontWeight: FontWeight.w700),
-      ),
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      title,
+      style: Theme.of(context).textTheme.titleMedium
+          ?.copyWith(fontWeight: FontWeight.w700),
     ),
   );
 }
@@ -612,7 +660,10 @@ class _TastingSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SectionTitle(s.tasting),
+        Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 8),
+          child: _SectionTitle(s.tasting),
+        ),
         if ((brew.tasteBalance, brew.tasteStrength) case (
           final balance?,
           final strength?,

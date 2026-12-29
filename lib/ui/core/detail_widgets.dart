@@ -36,12 +36,14 @@ class StatGrid extends StatelessWidget {
     required this.items,
     this.minimumTileWidth,
     this.grouped = false,
+    this.compact = false,
     this.maxColumns = 3,
   });
 
   final List<StatItem> items;
   final double? minimumTileWidth;
   final bool grouped;
+  final bool compact;
   final int maxColumns;
 
   @override
@@ -83,13 +85,13 @@ class StatGrid extends StatelessWidget {
         final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
         return Wrap(
           spacing: gap,
-          runSpacing: 4,
+          runSpacing: compact ? 3 : 4,
           children: [
             for (final item in items)
               SizedBox(
                 key: item.key,
                 width: width,
-                child: _StatTile(item: item, ruled: !grouped),
+                child: _StatTile(item: item, ruled: !grouped, compact: compact),
               ),
           ],
         );
@@ -145,7 +147,12 @@ class WordSafeText extends StatelessWidget {
 }
 
 class _StatTile extends StatelessWidget {
-  const _StatTile({required this.item, required this.ruled});
+  const _StatTile({
+    required this.item,
+    required this.ruled,
+    this.compact = false,
+  });
+  final bool compact;
   final bool ruled;
 
   final StatItem item;
@@ -172,7 +179,9 @@ class _StatTile extends StatelessWidget {
               : null,
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(0, 8, 4, 6),
+          padding: compact
+              ? const EdgeInsets.fromLTRB(0, 5, 4, 3)
+              : const EdgeInsets.fromLTRB(0, 8, 4, 6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -473,7 +482,13 @@ class DetailSheetContent extends StatelessWidget {
 /// A labelled value: side by side on wide screens, stacked when narrow,
 /// with large text or when [stacked] (e.g. long notes).
 class DetailRow extends StatelessWidget {
-  const DetailRow(this.label, this.value, {super.key, this.stacked = false});
+  const DetailRow(this.label, this.value, {super.key, this.stacked = false})
+    : compact = false;
+  const DetailRow.compact(this.label, this.value, {super.key})
+    : stacked = false,
+      compact = true;
+
+  final bool compact;
 
   final String label;
   final String value;
@@ -481,7 +496,7 @@ class DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
+    padding: EdgeInsets.only(bottom: compact ? 8 : 10),
     child: LayoutBuilder(
       builder: (context, constraints) {
         final theme = Theme.of(context);
@@ -493,9 +508,9 @@ class DetailRow extends StatelessWidget {
         );
         final valueText = Text(
           value,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            fontWeight: stacked ? null : FontWeight.w600,
-          ),
+          style:
+              (compact ? theme.textTheme.bodyMedium : theme.textTheme.bodyLarge)
+                  ?.copyWith(fontWeight: stacked ? null : FontWeight.w600),
         );
         final largeText = MediaQuery.textScalerOf(context).scale(10) > 15;
         if (stacked || largeText || constraints.maxWidth < 300) {
@@ -507,7 +522,10 @@ class DetailRow extends StatelessWidget {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(width: constraints.maxWidth * 0.4, child: labelText),
+            SizedBox(
+              width: constraints.maxWidth * (compact ? 0.33 : 0.4),
+              child: labelText,
+            ),
             const SizedBox(width: 12),
             Expanded(child: valueText),
           ],

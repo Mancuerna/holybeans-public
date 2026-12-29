@@ -8,8 +8,7 @@ import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 
-/// The recorded fields in reading order. Count hidden parameters before
-/// combining values (e.g. bloom count and duration share a single tile).
+/// Recorded fields in reading order. Count each hidden parameter only once.
 class BrewDetailFields {
   BrewDetailFields({
     required AppLocalizations strings,
@@ -51,20 +50,26 @@ class BrewDetailFields {
         localeName: locale,
       ),
     );
-    recipe = [
+    String? trimmed(String? value) =>
+        value == null || value.trim().isEmpty ? null : value.trim();
+    tds = read(BrewParameter.tds, brew.tdsPercent);
+    ey = read(BrewParameter.ey, brewExtractionYield(brew));
+    stats = [
       if (brew.doseGrams case final dose?)
         StatItem(s.dose, formatGrams(dose, locale)),
-      if (espresso && beverage != null)
-        StatItem(s.brewOutput, formatGrams(beverage, locale)),
+      if (!brew.isPreGround)
+        if (read(BrewParameter.grindSetting, trimmed(brew.grindSetting))
+            case final setting?)
+          StatItem(s.grindSetting, setting),
       if (!espresso && water != null)
         StatItem(s.water, formatGrams(water, locale)),
+      if (beverage != null)
+        StatItem(s.brewOutput, formatGrams(beverage, locale)),
       if (ratio != null) StatItem(s.ratio, ratio),
       if (brew.timeSeconds case final seconds?)
         StatItem(s.timeShort, formatDuration(seconds)),
       if (read(BrewParameter.temperature, brew.temperatureC) case final temp?)
         StatItem(s.temperature, '${number(temp)} °C'),
-      if (!espresso && beverage != null)
-        StatItem(s.brewOutput, formatGrams(beverage, locale)),
       if (read(BrewParameter.pressure, brew.pressureBar) case final bar?)
         StatItem(s.pressure, '${number(bar)} bar'),
       if (read(BrewParameter.preinfusion, brew.preinfusionSeconds)
@@ -74,66 +79,12 @@ class BrewDetailFields {
         StatItem(s.firstDrip, '$drip s'),
       if (espresso && water != null)
         StatItem(s.water, formatGrams(water, locale)),
-    ];
-
-    String? trimmed(String? value) =>
-        value == null || value.trim().isEmpty ? null : value.trim();
-    final grinderName = brew.isPreGround
-        ? s.preGround
-        : trimmed(brew.grinderName);
-    final grinder = [
-      ?read(BrewParameter.grinder, grinderName),
-      if (!brew.isPreGround) ...[
-        if (read(BrewParameter.grindRpm, brew.grindRpm) case final rpm?)
-          '$rpm RPM',
-        if (read(BrewParameter.feederRpm, brew.feederRpm) case final rpm?)
-          '${s.feederRpm}: $rpm',
-      ],
-    ];
-    equipment = [
-      if (grinder.isNotEmpty) DetailRow(s.grinder, grinder.join(', ')),
-      if (!brew.isPreGround)
-        if (read(BrewParameter.grindSetting, trimmed(brew.grindSetting))
-            case final setting?)
-          DetailRow(s.grindSetting, setting),
-      if (read(BrewParameter.profile, trimmed(brew.profileName))
-          case final profile?)
-        DetailRow(s.profileName, profile),
-      if (brew.recipientName != null &&
-          brew.recipientGrams != null &&
-          (brew.recipientIsPortafilter ||
-              read(BrewParameter.beverage, brew.recipientName) != null))
-        DetailRow(
-          brew.recipientIsPortafilter ? s.portafilter : s.recipient,
-          '${brew.recipientName} · ${number(brew.recipientGrams!)} g',
-        ),
-      if (read(BrewParameter.waterProfile, trimmed(brew.waterProfileName))
-          case final profile?)
-        DetailRow(s.waterProfile, profile),
-      if (tools.isNotEmpty && read(BrewParameter.tools, tools) != null)
-        DetailRow(s.methodTools, tools.join(', ')),
-    ];
-
-    final blooms = read(BrewParameter.bloomCount, pours.bloomCount);
-    final duration = read(BrewParameter.bloom, brew.bloomSeconds);
-    pourStats = [
-      if (blooms != null)
-        StatItem(
-          s.bloomCount,
-          duration == null ? '$blooms' : '$blooms · $duration s',
-        )
-      else if (duration != null)
+      if (read(BrewParameter.bloom, brew.bloomSeconds) case final duration?)
         StatItem(s.bloomTime, '$duration s'),
+      if (read(BrewParameter.bloomCount, pours.bloomCount) case final blooms?)
+        StatItem(s.bloomCount, '$blooms'),
       if (read(BrewParameter.pourCount, pours.pourCount) case final count?)
         StatItem(s.pourCount, '$count'),
-    ];
-    showPhases =
-        pours.phases.isNotEmpty &&
-        read(BrewParameter.pourDetails, pours.phases) != null;
-
-    tds = read(BrewParameter.tds, brew.tdsPercent);
-    ey = read(BrewParameter.ey, brewExtractionYield(brew));
-    results = [
       if (read(BrewParameter.tds, brew.brix) case final bx?)
         StatItem(s.brix, '$bx °Bx · × ${brew.brixFactor}'),
       if (tds case final tds?)
@@ -147,10 +98,46 @@ class BrewDetailFields {
           '${number(ey, '0.0')} %',
         ),
     ];
+
     final amount = read(BrewParameter.cost, cost);
-    costRow = amount == null
-        ? null
-        : DetailRow(s.brewCost, formatEuro(amount, locale));
+    formattedCost = amount == null ? null : formatEuro(amount, locale);
+
+    final grinderName = brew.isPreGround
+        ? s.preGround
+        : trimmed(brew.grinderName);
+    final grinder = [
+      ?read(BrewParameter.grinder, grinderName),
+      if (!brew.isPreGround) ...[
+        if (read(BrewParameter.grindRpm, brew.grindRpm) case final rpm?)
+          '$rpm RPM',
+        if (read(BrewParameter.feederRpm, brew.feederRpm) case final rpm?)
+          '${s.feederRpm}: $rpm',
+      ],
+    ];
+    equipment = [
+      if (grinder.isNotEmpty) DetailRow.compact(s.grinder, grinder.join(', ')),
+      if (read(BrewParameter.profile, trimmed(brew.profileName))
+          case final profile?)
+        DetailRow.compact(s.profileName, profile),
+      if (brew.recipientName != null &&
+          brew.recipientGrams != null &&
+          (brew.recipientIsPortafilter ||
+              read(BrewParameter.beverage, brew.recipientName) != null))
+        DetailRow.compact(
+          brew.recipientIsPortafilter ? s.portafilter : s.recipient,
+          '${brew.recipientName} · ${number(brew.recipientGrams!)} g',
+        ),
+      if (read(BrewParameter.waterProfile, trimmed(brew.waterProfileName))
+          case final profile?)
+        DetailRow.compact(s.waterProfile, profile),
+      if (tools.isNotEmpty && read(BrewParameter.tools, tools) != null)
+        DetailRow.compact(s.methodTools, tools.join(', ')),
+    ];
+
+    showPhases =
+        pours.phases.isNotEmpty &&
+        read(BrewParameter.pourDetails, pours.phases) != null;
+
     notes = read(BrewParameter.notes, trimmed(brew.notes));
   }
 
@@ -158,13 +145,11 @@ class BrewDetailFields {
   int get hiddenCount => _hidden.length;
   late final bool espresso;
   late final double? rating;
-  late final List<StatItem> recipe;
+  late final List<StatItem> stats;
   late final List<DetailRow> equipment;
-  late final List<StatItem> pourStats;
   late final bool showPhases;
-  late final List<StatItem> results;
   late final double? tds;
   late final double? ey;
-  late final DetailRow? costRow;
+  late final String? formattedCost;
   late final String? notes;
 }
