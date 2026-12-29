@@ -44,8 +44,7 @@ typedef BrewFormActions = ({
   void Function(String address) importFreePour,
 });
 
-/// Coffee and lot, method with the last brew and the machine's shot,
-/// profile, tools and the method memory hint.
+/// Coffee, lot, method, previous brew, machine imports and memory hint.
 class BrewChoiceSection extends StatelessWidget {
   const BrewChoiceSection({
     super.key,
@@ -65,7 +64,6 @@ class BrewChoiceSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
-    final draft = model.draft;
     final selected = model.selectedPreset;
     final activeMethods = [
       for (final row in model.methods)
@@ -142,31 +140,6 @@ class BrewChoiceSection extends StatelessWidget {
           onAdd: actions.addMethod,
         ),
       ...brewHelpCards(model, actions),
-      if ((model.isEspresso || draft.profile.text.trim().isNotEmpty) &&
-          model.shows(BrewParameter.profile))
-        SuggestedTextField(
-          key: ValueKey('profile-method:${model.methodId}'),
-          fieldKey: const ValueKey('brew-profile'),
-          suggestions: model.profileSuggestions,
-          suggestionsAbove: true,
-          controller: draft.profile,
-          textCapitalization: TextCapitalization.sentences,
-          maxLength: 200,
-          decoration: InputDecoration(
-            labelText: s.profileName,
-            counterText: '',
-          ),
-        ),
-      if (model.methodId != null && model.shows(BrewParameter.tools))
-        model.loadingTools
-            ? const LinearProgressIndicator()
-            : MethodToolChips(
-                tools: model.tools,
-                useCounts: model.toolUseCounts,
-                selected: model.selectedToolIds,
-                onToggle: model.toggleTool,
-                onManage: actions.manageTools,
-              ),
       if (model.memoryMethodName case final name? when isNew)
         MethodMemoryHint(
           name,
@@ -244,7 +217,7 @@ Widget brewRatioControl(BrewFormModel model) {
   );
 }
 
-/// Grinder (or pre-ground), grind setting and speed, and water profile.
+/// Grinder and speeds, water, machine profile and method accessories.
 class BrewEquipmentSection extends StatelessWidget {
   const BrewEquipmentSection({
     super.key,
@@ -268,6 +241,7 @@ class BrewEquipmentSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
+    final draft = model.draft;
     const preGround = BrewFormModel.preGroundChoice;
     return BrewSection([
       if (model.shows(BrewParameter.grinder))
@@ -294,20 +268,20 @@ class BrewEquipmentSection extends StatelessWidget {
               ),
       if (!model.isPreGround && model.shows(BrewParameter.grindSetting))
         TextFormField(
-          controller: model.draft.grindSetting,
+          controller: draft.grindSetting,
           decoration: InputDecoration(labelText: s.grindSetting),
         ),
       if (model.selectedGrinderHasRpm && model.shows(BrewParameter.grindRpm))
         IntegerField(
           key: const ValueKey('brew-grind-rpm'),
-          controller: model.draft.grindRpm,
+          controller: draft.grindRpm,
           label: s.grindRpm,
         ),
       if (model.selectedGrinderHasFeederRpm &&
           model.shows(BrewParameter.feederRpm))
         IntegerField(
           key: const ValueKey('brew-feeder-rpm'),
-          controller: model.draft.feederRpm,
+          controller: draft.feederRpm,
           label: s.feederRpm,
         ),
       if (model.shows(BrewParameter.waterProfile)) ...[
@@ -342,7 +316,32 @@ class BrewEquipmentSection extends StatelessWidget {
             style: Theme.of(context).textTheme.bodySmall,
           ),
       ],
-    ]);
+      if ((model.isEspresso || draft.profile.text.trim().isNotEmpty) &&
+          model.shows(BrewParameter.profile))
+        SuggestedTextField(
+          key: ValueKey('profile-method:${model.methodId}'),
+          fieldKey: const ValueKey('brew-profile'),
+          suggestions: model.profileSuggestions,
+          suggestionsAbove: true,
+          controller: draft.profile,
+          textCapitalization: TextCapitalization.sentences,
+          maxLength: 200,
+          decoration: InputDecoration(
+            labelText: s.profileName,
+            counterText: '',
+          ),
+        ),
+      if (model.methodId != null && model.shows(BrewParameter.tools))
+        model.loadingTools
+            ? const LinearProgressIndicator()
+            : MethodToolChips(
+                tools: model.tools,
+                useCounts: model.toolUseCounts,
+                selected: model.selectedToolIds,
+                onToggle: model.toggleTool,
+                onManage: actions.manageTools,
+              ),
+    ], title: s.equipment);
   }
 }
 
@@ -354,28 +353,28 @@ class BrewPoursSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final draft = model.draft;
+    final fields = BrewPoursFields(
+      draft: draft.pours,
+      dose: draft.dose,
+      showBlooms: model.shows(BrewParameter.bloomCount),
+      showPours: model.shows(BrewParameter.pourCount),
+      showDetails: model.shows(BrewParameter.pourDetails),
+      bloomTime: model.shows(BrewParameter.bloom) ? draft.bloom : null,
+    );
     return BrewSection([
-      BrewPoursFields(
-        draft: draft.pours,
-        dose: draft.dose,
-        showBlooms: model.shows(BrewParameter.bloomCount),
-        showPours: model.shows(BrewParameter.pourCount),
-        showDetails: model.shows(BrewParameter.pourDetails),
-        bloomTime: model.shows(BrewParameter.bloom) ? draft.bloom : null,
-      ),
-      if (model.shows(BrewParameter.bloomCount) &&
-          model.shows(BrewParameter.pourCount))
+      if (fields.hasContent) fields,
+      if (fields.showBlooms && fields.showPours)
         BrewWaterPlan(
           draft: draft.pours,
           dose: draft.dose,
           water: draft.water,
           timer: model.timer,
           showTimer: model.timerAtWaterPlan,
-          bloom: model.shows(BrewParameter.bloom) ? draft.bloom : null,
+          bloom: fields.bloomTime,
           scale: model.scaleSession,
           waterTarget: () => model.devices.filterWaterTarget,
         ),
-    ]);
+    ], title: AppLocalizations.of(context).parameterGroupPours);
   }
 }
 
@@ -406,7 +405,6 @@ class BrewRecipeSection extends StatelessWidget {
     // Espresso is set by its dose; the yield is a result. Filter and
     // immersion brews also set their water, with ratio shortcuts.
     return BrewSection([
-      Text(s.recipeSection, style: Theme.of(context).textTheme.titleMedium),
       if (model.pendingFrozenSource case final source?)
         Text(
           s.brewThawOnSave(
@@ -428,7 +426,6 @@ class BrewRecipeSection extends StatelessWidget {
       if (model.shows(BrewParameter.ratio) &&
           (model.isEspresso || model.shows(BrewParameter.water)))
         brewRatioControl(model),
-      if (!model.isEspresso) BrewPoursSection(model: model),
       if (model.shows(BrewParameter.temperature))
         numberField(
           context,
@@ -458,6 +455,7 @@ class BrewRecipeSection extends StatelessWidget {
                 )
               : null,
         ),
+      if (!model.isEspresso) BrewPoursSection(model: model),
       if (model.isEspresso && model.isNew)
         PressureAssistantButton(model: model),
       if (!model.isEspresso &&
@@ -472,7 +470,7 @@ class BrewRecipeSection extends StatelessWidget {
             label: Text(s.pourAssistant),
           ),
         ),
-    ]);
+    ], title: s.recipeSection);
   }
 }
 
@@ -582,6 +580,6 @@ class BrewTimingSection extends StatelessWidget {
         ),
       if (scale?.startFailed ?? false) Text(s.scaleStartFailed),
       if (scale != null) BrewWeightChart(key: liveChartKey, model: model),
-    ]);
+    ], title: s.extractionSection);
   }
 }

@@ -859,6 +859,7 @@
   "brewDate": "Fecha de preparación",
   "brewTime": "Hora de preparación",
   "recipeSection": "Receta",
+  "extractionSection": "Extracción",
   "resultSection": "Resultado",
   "originDetails": "Origen",
   "originNumber": "Origen {number}",

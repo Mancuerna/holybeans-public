@@ -221,7 +221,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
   });
 
-  testWidgets('recipe and result keep the same hierarchy across methods', (
+  testWidgets('brew headings keep the same hierarchy across methods', (
     tester,
   ) async {
     _setNarrowScreen(tester);
@@ -230,12 +230,20 @@ void main() {
     final s = lookupAppLocalizations(const Locale('en'));
     for (final method in ['Espresso', 'V60']) {
       await _chooseMethod(tester, method);
-      for (final label in [s.recipeSection, s.resultSection]) {
+      for (final label in [
+        s.equipment,
+        s.recipeSection,
+        if (method == 'V60') s.parameterGroupPours,
+        s.extractionSection,
+        s.resultSection,
+        s.tasting,
+      ]) {
         final heading = find.text(label);
         expect(heading, findsOneWidget);
         expect(
           tester.widget<Text>(heading).style,
-          Theme.of(tester.element(heading)).textTheme.titleMedium,
+          Theme.of(tester.element(heading)).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w700),
         );
       }
       expect(find.text(s.optionalMeasure), findsNothing);

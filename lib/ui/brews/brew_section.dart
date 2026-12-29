@@ -17,14 +17,26 @@ Widget? brewScaleFill(
 };
 
 class BrewSection extends StatelessWidget {
-  const BrewSection(this.children, {super.key});
+  const BrewSection(this.children, {super.key, this.title});
 
   final List<Widget> children;
+  final String? title;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 20,
-    children: children,
+    children: [
+      if (title case final label? when children.isNotEmpty)
+        Semantics(
+          header: true,
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ...children,
+    ],
   );
 }

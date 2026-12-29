@@ -151,10 +151,6 @@ class BrewAdjustSection extends StatelessWidget {
             previous: grams(seed?.waterGrams),
           ),
         ],
-        if (!model.isEspresso) ...[
-          const SizedBox(height: 16),
-          BrewPoursSection(model: model),
-        ],
         if (model.shows(BrewParameter.temperature)) ...[
           const SizedBox(height: 16),
           StepField(
@@ -166,6 +162,10 @@ class BrewAdjustSection extends StatelessWidget {
                 ? null
                 : '${number.format(seed!.temperatureC)} °C',
           ),
+        ],
+        if (!model.isEspresso) ...[
+          const SizedBox(height: 16),
+          BrewPoursSection(model: model),
         ],
       ],
     );

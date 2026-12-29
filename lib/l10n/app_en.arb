@@ -659,6 +659,7 @@
   "brewDate": "Brew date",
   "brewTime": "Brew time",
   "recipeSection": "Recipe",
+  "extractionSection": "Extraction",
   "resultSection": "Result",
   "originDetails": "Origin",
   "originNumber": "Origin {number}",
