@@ -18,7 +18,6 @@ import 'package:holybeans/ui/beans/stock_adjustment_section.dart';
 import 'package:holybeans/ui/brews/brew_card.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/formatters.dart';
-import 'package:holybeans/ui/core/page_layout.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/labels/label_print_flow.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
@@ -143,9 +142,6 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
           final components = data.componentsOf(coffee.id);
           final notes = coffee.notes?.trim() ?? '';
           final s = AppLocalizations.of(context);
-          final extraRows = components.length == 1
-              ? extraOriginRows(s, components.single)
-              : const <Widget>[];
           final stats = coffeeDetailStats(
             s,
             coffee,
@@ -236,11 +232,6 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
                           brews: snapshot.data ?? const [],
                         ),
                       ),
-                      if (extraRows.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        SectionTitle(s.origin),
-                        ...extraRows,
-                      ],
                       CoffeePurchase(
                         price: stats.price,
                         shopUrl: coffee.shopUrl,

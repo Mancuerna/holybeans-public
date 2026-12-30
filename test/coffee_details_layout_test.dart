@@ -47,6 +47,7 @@ void main() {
             process: '168 h Anaerobic Natural',
             producer: 'Basha Bekele',
             farm: 'Bensa',
+            harvest: 'Enero de 2025',
           ),
         ],
         flavorProfile: 'blueberry, mango, lavender',
@@ -89,6 +90,11 @@ void main() {
       expect(inside(find.byIcon(Icons.bubble_chart_outlined)), findsOneWidget);
       expect(label('Variedad').top, lessThan(label('Proceso').top));
       expect(label('Proceso').top, lessThan(label('Productor').top));
+      expect(label('Productor').top, lessThan(label('Finca').top));
+      expect(label('Finca').top, lessThan(label('Cosecha').top));
+      expect(label('Bensa').left, label('Gesha').left);
+      expect(label('Enero de 2025').left, label('Gesha').left);
+      expect(inside(find.text('Origen')), findsNothing);
       expect(label('Gesha').left, label('168 h Anaerobic Natural').left);
       expect(label('Variedad').left, label('Productor').left);
       expect(inside(find.byKey(const ValueKey('detail-photo'))), findsNothing);
@@ -126,10 +132,9 @@ void main() {
         findsNWidgets(2),
       );
       final notes = tester.getRect(inside(find.byType(FlavorNotes)));
-      expect(notes.top, greaterThan(label('Productor').bottom));
+      expect(notes.top, greaterThan(label('Enero de 2025').bottom));
       expect(notes.bottom, lessThan(label('Disponible').top));
-      expect(label('Frescura').bottom, lessThan(label('Origen').top));
-      expect(label('Origen').bottom, lessThan(label('Compra').top));
+      expect(label('Frescura').bottom, lessThan(label('Compra').top));
       expect(
         find.descendant(
           of: find.byType(CoffeePurchase),
@@ -174,6 +179,7 @@ void main() {
                       country: 'Colombia',
                       process: 'Anaerobic natural',
                       producer: 'Rigoberto Herrera',
+                      harvest: 'March 2025',
                     ),
                   ],
                   flavorProfile:
@@ -192,6 +198,8 @@ void main() {
     expect(top('Colombia'), lessThan(top('Process')));
     expect(top('Process'), lessThan(top('Anaerobic natural')));
     expect(top('Anaerobic natural'), lessThan(top('Producer')));
+    expect(top('Rigoberto Herrera'), lessThan(top('Harvest')));
+    expect(top('Harvest'), lessThan(top('March 2025')));
     final more = find.textContaining(RegExp(r'^\+\d+$'));
     await tester.ensureVisible(more);
     await tester.tap(more);
