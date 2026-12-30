@@ -100,10 +100,9 @@ class BrewDetailFields {
         ),
       if (brew.consumedPercent case final share?)
         StatItem(s.caffeineShare, '$share%'),
+      if (read(BrewParameter.cost, cost) case final amount?)
+        StatItem(s.brewCost, formatEuro(amount, locale)),
     ];
-
-    final amount = read(BrewParameter.cost, cost);
-    formattedCost = amount == null ? null : formatEuro(amount, locale);
 
     final grinderName = brew.isPreGround
         ? s.preGround
@@ -154,7 +153,6 @@ class BrewDetailFields {
   late final bool showPhases;
   late final double? tds;
   late final double? ey;
-  late final String? formattedCost;
   late final String? notes;
   late final List<String>? photos;
 }

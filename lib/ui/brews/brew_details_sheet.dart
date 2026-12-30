@@ -20,7 +20,6 @@ import 'package:holybeans/ui/brews/espresso_map_page.dart';
 import 'package:holybeans/ui/brews/sensory_map_page.dart';
 import 'package:holybeans/ui/brews/stock_review_card.dart';
 import 'package:holybeans/ui/brews/tasting_widgets.dart';
-import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/favorite_icon.dart';
 import 'package:holybeans/ui/core/formatters.dart';
@@ -385,9 +384,10 @@ class _BrewDetailsSheetState extends State<BrewDetailsSheet> {
                   const SizedBox(height: 16),
                   StatGrid(
                     minimumTileWidth: 140,
-                    compact: true,
+                    grouped: true,
                     items: fields.stats,
                   ),
+                  const SizedBox(height: 8),
                 ],
                 if (brew.frozenPortionId != null)
                   Padding(
@@ -403,8 +403,7 @@ class _BrewDetailsSheetState extends State<BrewDetailsSheet> {
                     revealed: reveal,
                     onPressed: () => setState(() => reveal = !reveal),
                   ),
-                if (map != null || fields.formattedCost != null)
-                  _MapAndCost(map: map, cost: fields.formattedCost),
+                ?map,
                 if (fields.equipment.isNotEmpty)
                   ExpansionTile(
                     key: const ValueKey('brew-detail-equipment'),
@@ -577,55 +576,6 @@ class _RevealHiddenButton extends StatelessWidget {
           '${s.hiddenDataCount(count)}, '
           '${revealed ? s.hideHiddenData : s.showHiddenData}',
         ),
-      ),
-    );
-  }
-}
-
-/// Keep the map and cost together when both fit, including with larger text.
-class _MapAndCost extends StatelessWidget {
-  const _MapAndCost({required this.map, required this.cost});
-
-  final Widget? map;
-  final String? cost;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: theme.colorScheme.outlineVariant),
-        ),
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        children: [
-          ?map,
-          if (cost case final amount?)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Wrap(
-                spacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    AppLocalizations.of(context).brewCost,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    amount,
-                    style: AppTheme.figures(theme.textTheme.titleLarge),
-                  ),
-                ],
-              ),
-            ),
-        ],
       ),
     );
   }

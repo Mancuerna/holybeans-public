@@ -525,16 +525,19 @@ void main() {
           find.text('The curve shows 1 bloom and 1 pour.'),
           findsOneWidget,
         );
-        await tester.ensureVisible(card);
+        final save = find.byKey(const ValueKey('brew-detail-pours-save'));
+        await tester.ensureVisible(save);
         database.writeGate.writable = false;
-        await tester.tap(find.byKey(const ValueKey('brew-detail-pours-save')));
+        await tester.tap(save);
         await settleWithWorkers(tester);
         expect(tester.takeException(), isNull);
         final s = lookupAppLocalizations(const Locale('en'));
         expect(find.textContaining(s.driveWriteChecking), findsOneWidget);
         expect(card, findsOneWidget);
         database.writeGate.writable = true;
-        await tester.tap(find.byKey(const ValueKey('brew-detail-pours-save')));
+        // The write warning can move the button below the visible area.
+        await tester.ensureVisible(save);
+        await tester.tap(save);
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );

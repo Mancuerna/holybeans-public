@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/preferences/brew_parameter_settings.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
+import 'package:holybeans/domain/brew_input.dart';
 import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/domain/brew_pours.dart';
 import 'package:holybeans/domain/frozen_brew.dart';
@@ -290,7 +291,10 @@ void main() {
         tester.getBottomLeft(map).dy,
         lessThan(tester.getTopLeft(equipment).dy),
       );
-      expect(_detail('Cost'), findsOneWidget);
+      expect(
+        find.descendant(of: grid, matching: find.text('Cost')),
+        findsOneWidget,
+      );
       await tester.ensureVisible(equipment);
       await tester.pumpAndSettle();
       await tester.tap(equipment);
@@ -325,6 +329,57 @@ void main() {
       await tester.pump(const Duration(milliseconds: 10));
     },
   );
+
+  testWidgets('espresso shows cost next to a zero share without a map', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 834);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    final repo = JournalRepository(db);
+    final coffee = await repo.createCoffee(
+      name: 'Ordered coffee',
+      roaster: 'R',
+      initialGrams: 250,
+      paidPriceCents: 1500,
+    );
+    await repo.saveBrewWithOutcome(
+      BrewInput(
+        coffeeId: coffee,
+        methodName: 'Espresso',
+        doseGrams: 18,
+        grindSetting: '9.3',
+        beverageGrams: 45.1,
+        timeSeconds: 22,
+        temperatureC: 92,
+        pressureBar: 7.6,
+        firstDripSeconds: 6,
+        consumedPercent: 0,
+      ),
+    );
+    await openBrew(tester, db);
+    expect(_detail('0%'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('open-espresso-map-button')),
+      findsNothing,
+    );
+    final grid = tester.widget<StatGrid>(
+      find.descendant(
+        of: find.byType(BrewDetailsSheet),
+        matching: find.byType(StatGrid),
+      ),
+    );
+    expect(grid.grouped, isTrue);
+    expect(grid.items.last.label, 'Cost');
+    final share = tester.getTopLeft(_detail('My share'));
+    final cost = tester.getTopLeft(_detail('Cost'));
+    expect(cost.dy, share.dy);
+    expect(cost.dx, greaterThan(share.dx));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 10));
+  });
 
   testWidgets('revealing hidden values restores the grid, gear and map', (
     tester,
