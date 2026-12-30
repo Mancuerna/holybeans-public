@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/journal_inputs.dart';
 import 'package:holybeans/data/repositories/stock.dart';
+import 'package:holybeans/domain/freshness.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/beans/bag_label.dart';
 import 'package:holybeans/ui/beans/freeze_reminder_field.dart';
@@ -68,144 +69,163 @@ class CoffeeBags extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (lots.length > 1 || lots.any((l) => l.separatePurchase == true)) ...[
-          const SizedBox(height: 16),
-          Text(s.coffeeBags, style: Theme.of(context).textTheme.titleLarge),
-          if (historical > 1 && coffee.paidPriceCents != null)
-            Text(
-              '${s.historicalPurchase} ${formatEuro(coffee.paidPriceCents! / 100, locale)}',
+        const SizedBox(height: 16),
+        Text(s.coffeeBags, style: Theme.of(context).textTheme.titleLarge),
+        if (historical > 1 && coffee.paidPriceCents != null)
+          Text(
+            '${s.historicalPurchase} ${formatEuro(coffee.paidPriceCents! / 100, locale)}',
+          ),
+        for (final lot in lots)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            key: ValueKey('coffee-bag-${lot.id}'),
+            dense: true,
+            title: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              children: [
+                Text('${s.bag} ${bagCode(lot.id)}'),
+                Text(
+                  [
+                    if (lot.archivedAtMs != null) s.archivedStatus,
+                    if (frozenByLot[lot.id] case final frozen? when frozen > 0)
+                      '${s.frozen} ${formatGrams(frozen, locale)}',
+                    if (lot.remainingGrams case final g?)
+                      formatGrams(g, locale)
+                    else
+                      s.unknownStock,
+                  ].join(' · '),
+                ),
+              ],
             ),
-          for (final lot in lots)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(detailBagLabel(lot, s)),
-              subtitle: Text(
-                [
-                  if (lot.archivedAtMs != null) s.archivedStatus,
-                  if (frozenByLot[lot.id] case final frozen? when frozen > 0)
-                    '${s.frozen} ${formatGrams(frozen, locale)}',
-                  if (lot.remainingGrams case final g?)
-                    formatGrams(g, locale)
-                  else
-                    s.unknownStock,
-                  if (paid(lot) case final cents?)
-                    formatEuro(cents / 100, locale),
-                ].join(', '),
-              ),
-              onTap: active && lot.archivedAtMs == null
-                  ? () => edit(lot)
-                  : null,
-              trailing: active && lot.archivedAtMs == null
-                  ? PopupMenuButton<String>(
-                      tooltip: s.bag,
-                      itemBuilder: (_) => [
-                        PopupMenuItem(value: 'share', child: Text(s.share)),
-                        if (lot.separatePurchase == true)
-                          PopupMenuItem(value: 'delete', child: Text(s.delete)),
-                        if (lot.remainingGrams == null ||
-                            lot.remainingGrams! > 0)
-                          PopupMenuItem(
-                            value: 'brew',
-                            child: Text(s.actionBrew),
-                          ),
+            subtitle: _bagDates(s, lot, paid(lot)),
+            onTap: active && lot.archivedAtMs == null ? () => edit(lot) : null,
+            trailing: active && lot.archivedAtMs == null
+                ? PopupMenuButton<String>(
+                    tooltip: s.bag,
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: 'share', child: Text(s.share)),
+                      if (lot.separatePurchase == true)
+                        PopupMenuItem(value: 'delete', child: Text(s.delete)),
+                      if (lot.remainingGrams == null || lot.remainingGrams! > 0)
+                        PopupMenuItem(value: 'brew', child: Text(s.actionBrew)),
+                      PopupMenuItem(
+                        value: 'adjust',
+                        child: Text(s.stockAdjustTitle),
+                      ),
+                      if ((lot.remainingGrams ?? 0) > 0)
                         PopupMenuItem(
-                          value: 'adjust',
-                          child: Text(s.stockAdjustTitle),
+                          value: 'freeze',
+                          child: Text(s.freezeCoffee),
                         ),
-                        if ((lot.remainingGrams ?? 0) > 0)
-                          PopupMenuItem(
-                            value: 'freeze',
-                            child: Text(s.freezeCoffee),
-                          ),
-                      ],
-                      onSelected: (action) async {
-                        switch (action) {
-                          case 'delete':
-                            final confirmed = await showDialog<bool>(
-                              context: context,
-                              builder: (dialog) => AlertDialog(
-                                title: Text(s.delete),
-                                content: Text(
-                                  '${s.deleteBagMessage}\n${bagLabel(lot, s)}',
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () =>
-                                        Navigator.pop(dialog, false),
-                                    child: Text(s.cancel),
-                                  ),
-                                  FilledButton(
-                                    onPressed: () =>
-                                        Navigator.pop(dialog, true),
-                                    child: Text(s.delete),
-                                  ),
-                                ],
+                    ],
+                    onSelected: (action) async {
+                      switch (action) {
+                        case 'delete':
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (dialog) => AlertDialog(
+                              title: Text(s.delete),
+                              content: Text(
+                                '${s.deleteBagMessage}\n${bagLabel(lot, s)}',
                               ),
-                            );
-                            if (confirmed == true) {
-                              try {
-                                await actions.commands.mutations
-                                    .deleteUnusedBag(lot);
-                              } on OpenCuppingException catch (error) {
-                                if (context.mounted) {
-                                  actions.navigation.message(
-                                    openCuppingMessage(context, error),
-                                  );
-                                }
-                              } catch (e) {
-                                if (context.mounted) {
-                                  showOperationError(context, e, s.bagInUse);
-                                }
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(dialog, false),
+                                  child: Text(s.cancel),
+                                ),
+                                FilledButton(
+                                  onPressed: () => Navigator.pop(dialog, true),
+                                  child: Text(s.delete),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirmed == true) {
+                            try {
+                              await actions.commands.mutations.deleteUnusedBag(
+                                lot,
+                              );
+                            } on OpenCuppingException catch (error) {
+                              if (context.mounted) {
+                                actions.navigation.message(
+                                  openCuppingMessage(context, error),
+                                );
+                              }
+                            } catch (e) {
+                              if (context.mounted) {
+                                showOperationError(context, e, s.bagInUse);
                               }
                             }
-                          case 'share':
-                            await showBeanTransferSheet(
-                              context,
-                              actions.read,
-                              coffee,
-                              bag: lot,
-                            );
-                          case 'brew':
-                            await actions.navigation.openBrewForm(
-                              [coffee],
-                              initialCoffeeId: coffee.id,
-                              initialLotId: lot.id,
-                            );
-                          case 'adjust':
-                            await Navigator.of(context).push<void>(
-                              MaterialPageRoute(
-                                builder: (_) => StockAdjustmentForm(
-                                  repository: actions.commands.stockEdits,
-                                  coffee: coffee,
-                                  stock: CoffeeStock(
-                                    lots: [lot],
-                                    portions: portions,
-                                  ),
+                          }
+                        case 'share':
+                          await showBeanTransferSheet(
+                            context,
+                            actions.read,
+                            coffee,
+                            bag: lot,
+                          );
+                        case 'brew':
+                          await actions.navigation.openBrewForm(
+                            [coffee],
+                            initialCoffeeId: coffee.id,
+                            initialLotId: lot.id,
+                          );
+                        case 'adjust':
+                          await Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              builder: (_) => StockAdjustmentForm(
+                                repository: actions.commands.stockEdits,
+                                coffee: coffee,
+                                stock: CoffeeStock(
+                                  lots: [lot],
+                                  portions: portions,
                                 ),
                               ),
+                            ),
+                          );
+                        case 'freeze':
+                          final labels = await showFreezeSheet(
+                            context,
+                            actions.commands.freezer,
+                            lots: [lot],
+                          );
+                          if (labels != null && labels.isNotEmpty) {
+                            actions.navigation.message(
+                              labels.length == 1
+                                  ? s.frozenSaved(labels.single)
+                                  : s.frozenBatchSaved(labels.length),
                             );
-                          case 'freeze':
-                            final labels = await showFreezeSheet(
-                              context,
-                              actions.commands.freezer,
-                              lots: [lot],
-                            );
-                            if (labels != null && labels.isNotEmpty) {
-                              actions.navigation.message(
-                                labels.length == 1
-                                    ? s.frozenSaved(labels.single)
-                                    : s.frozenBatchSaved(labels.length),
-                              );
-                            }
-                        }
-                      },
-                    )
-                  : null,
-            ),
-        ],
+                          }
+                      }
+                    },
+                  )
+                : null,
+          ),
       ],
     );
   }
+}
+
+Widget? _bagDates(AppLocalizations s, CoffeeLot lot, int? price) {
+  final roast = DateTime.tryParse(lot.roastDate ?? '');
+  final purchase = DateTime.tryParse(lot.purchaseDate ?? '');
+  final locale = regionalLocale;
+  final lines = [
+    if (roast != null)
+      [
+        '${s.labelRoastGroup} ${formatRegionalDate(roast, locale)}',
+        if (daysSinceRoast(roast, DateTime.now()) case final days?)
+          days == 0 ? s.today : s.daysAgo(days),
+      ].join(' · '),
+    if (purchase != null || price != null)
+      [
+        if (purchase != null)
+          '${s.coffeePurchase} ${formatRegionalDate(purchase, locale)}',
+        if (price != null) formatEuro(price / 100, locale.toString()),
+      ].join(' · '),
+  ];
+  return lines.isEmpty ? null : Text(lines.join('\n'));
 }
 
 Future<void> showPurchaseEditor(

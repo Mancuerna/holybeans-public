@@ -6,7 +6,6 @@ import 'package:holybeans/data/repositories/brew_stats.dart';
 import 'package:holybeans/data/repositories/extraction_profile_repository.dart';
 import 'package:holybeans/data/repositories/history_tools.dart';
 import 'package:holybeans/data/repositories/journal_inputs.dart';
-import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/domain/brew_pours.dart';
 import 'package:holybeans/domain/extraction_profile.dart';
 import 'package:holybeans/domain/shot_curve.dart';
@@ -290,6 +289,14 @@ class _BrewDetailsSheetState extends State<BrewDetailsSheet> {
       );
     }
 
+    return StreamBuilder<List<String>>(
+      stream: actions.read.photos == null ? null : photos,
+      builder: (context, snapshot) =>
+          _details(context, snapshot.data ?? const []),
+    );
+  }
+
+  Widget _details(BuildContext context, List<String> photoFiles) {
     final s = AppLocalizations.of(context);
     final coffee = widget.coffee;
     final method = actions.read.methods
@@ -306,6 +313,7 @@ class _BrewDetailsSheetState extends State<BrewDetailsSheet> {
       method: method,
       pours: pours,
       tools: toolNames,
+      photoFiles: photoFiles,
       hidden: actions.read.hiddenParameters,
       reveal: reveal,
       cost: coffee == null
@@ -451,25 +459,17 @@ class _BrewDetailsSheetState extends State<BrewDetailsSheet> {
                   const SizedBox(height: 12),
                   DetailRow(s.notes, notes, stacked: true),
                 ],
-                if (actions.read.photos case final store?
-                    when reveal ||
-                        !actions.read.hiddenParameters.contains(
-                          BrewParameter.photos,
-                        ))
-                  StreamBuilder<List<String>>(
-                    stream: photos,
-                    builder: (context, snapshot) =>
-                        switch (snapshot.data ?? const []) {
-                          [] => const SizedBox.shrink(),
-                          final files => Padding(
-                            padding: const EdgeInsets.only(top: 16),
-                            child: DetailPhotos(
-                              store: store,
-                              files: files,
-                              label: s.brewPhoto,
-                            ),
-                          ),
-                        },
+                if ((actions.read.photos, fields.photos) case (
+                  final store?,
+                  final files?,
+                ))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: DetailPhotos(
+                      store: store,
+                      files: files,
+                      label: s.brewPhoto,
+                    ),
                   ),
               ],
             ),

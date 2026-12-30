@@ -29,6 +29,14 @@ void main() {
       freezeGrams: 100,
       frozenDate: '2026-03-06',
     );
+    final undated = await repo.coffees.saveBag(
+      coffee,
+      requestId: 'undated',
+      roastDate: null,
+      purchaseDate: null,
+      grams: 100,
+      priceCents: null,
+    );
     final data = JournalData(
       coffees: await repo.allCoffees(),
       lots: await repo.allLots(),
@@ -37,6 +45,7 @@ void main() {
     );
     await tester.pumpWidget(
       localizedApp(
+        locale: const Locale('en'),
         home: Scaffold(
           body: SingleChildScrollView(
             child: LiveFreshnessSection(
@@ -58,11 +67,19 @@ void main() {
         .widget<FreshnessSection>(find.byType(FreshnessSection))
         .freshness
         .day;
+    Future<void> choose(String bag) async {
+      await tester.tap(find.byKey(const ValueKey('freshness-bag')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining(bag).last);
+      await tester.pumpAndSettle();
+    }
+
     expect(day(), 9);
-    await tester.tap(find.byKey(const ValueKey('freshness-bag')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.textContaining(second).last);
-    await tester.pumpAndSettle();
+    await choose(undated);
+    expect(find.text('No roast date'), findsOneWidget);
+    expect(find.byType(FreshnessSection), findsNothing);
+    await choose(second);
+    expect(find.text('No roast date'), findsNothing);
     expect(day(), 2);
     await tester.pumpWidget(const SizedBox.shrink());
   });

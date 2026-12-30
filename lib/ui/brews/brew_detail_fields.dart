@@ -16,6 +16,7 @@ class BrewDetailFields {
     required BrewMethod? method,
     required BrewPours pours,
     required List<String> tools,
+    required List<String> photoFiles,
     required Set<BrewParameter> hidden,
     required bool reveal,
     required double? cost,
@@ -97,6 +98,8 @@ class BrewDetailFields {
           brew.brix != null ? '${s.ey} ≈' : s.ey,
           '${number(ey, '0.0')} %',
         ),
+      if (brew.consumedPercent case final share?)
+        StatItem(s.caffeineShare, '$share%'),
     ];
 
     final amount = read(BrewParameter.cost, cost);
@@ -139,6 +142,7 @@ class BrewDetailFields {
         read(BrewParameter.pourDetails, pours.phases) != null;
 
     notes = read(BrewParameter.notes, trimmed(brew.notes));
+    photos = read(BrewParameter.photos, photoFiles.isEmpty ? null : photoFiles);
   }
 
   final _hidden = <BrewParameter>{};
@@ -152,4 +156,5 @@ class BrewDetailFields {
   late final double? ey;
   late final String? formattedCost;
   late final String? notes;
+  late final List<String>? photos;
 }

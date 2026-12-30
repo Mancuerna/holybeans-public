@@ -69,13 +69,49 @@ class _LiveFreshnessSectionState extends State<LiveFreshnessSection> {
         return Text(AppLocalizations.of(context).dataError);
       }
       if (!snapshot.hasData) return const LinearProgressIndicator();
+      final dated = widget.lots
+          .where((lot) => DateTime.tryParse(lot.roastDate ?? '') != null)
+          .firstOrNull;
+      if (dated == null) return const SizedBox.shrink();
       final multiple = widget.lots.length > 1;
       final selected = multiple
           ? widget.lots.where((l) => l.id == selectedBagId).firstOrNull ??
                 referenceFreshnessBag(widget.lots) ??
-                widget.lots.first
+                dated
           : null;
-      final calculation = _CalculatedFreshness(
+      final s = AppLocalizations.of(context);
+      final picker = selected == null
+          ? null
+          : DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                key: const ValueKey('freshness-bag'),
+                value: selected.id,
+                isExpanded: true,
+                isDense: true,
+                style: Theme.of(context).textTheme.bodyMedium,
+                selectedItemBuilder: (_) => [
+                  for (final lot in widget.lots)
+                    Text(
+                      '${s.bag} ${bagCode(lot.id)}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+                items: [
+                  for (final lot in widget.lots)
+                    DropdownMenuItem(
+                      value: lot.id,
+                      child: Text(
+                        detailBagLabel(lot, s),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (id) => setState(() => selectedBagId = id),
+              ),
+            );
+      return _CalculatedFreshness(
+        bagPicker: picker,
         request: (
           coffee: widget.coffee,
           lots: selected == null ? widget.lots : [selected],
@@ -93,43 +129,13 @@ class _LiveFreshnessSectionState extends State<LiveFreshnessSection> {
           now: DateUtils.dateOnly(widget.now ?? DateTime.now()),
         ),
       );
-      if (selected == null) return calculation;
-      final s = AppLocalizations.of(context);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InputDecorator(
-            decoration: InputDecoration(labelText: s.freshness),
-            child: DropdownButton<String>(
-              key: const ValueKey('freshness-bag'),
-              value: selected.id,
-              isExpanded: true,
-              items: [
-                for (final lot in widget.lots)
-                  DropdownMenuItem(
-                    value: lot.id,
-                    child: Text(
-                      detailBagLabel(lot, s),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-              ],
-              onChanged: (id) => setState(() => selectedBagId = id),
-            ),
-          ),
-          if (selected.roastDate == null)
-            Text(s.freshnessCalendarNoDate)
-          else
-            calculation,
-        ],
-      );
     },
   );
 }
 
 class _CalculatedFreshness extends StatefulWidget {
-  const _CalculatedFreshness({required this.request});
+  const _CalculatedFreshness({required this.request, required this.bagPicker});
+  final Widget? bagPicker;
   final FreshnessRequest request;
   @override
   State<_CalculatedFreshness> createState() => _CalculatedFreshnessState();
@@ -164,9 +170,32 @@ class _CalculatedFreshnessState extends State<_CalculatedFreshness> {
     }
   }
 
-  Widget _section(CoffeeFreshness? freshness) => freshness == null
-      ? const SizedBox.shrink()
-      : FreshnessSection(freshness: freshness, collapsible: true);
+  Widget _section(CoffeeFreshness? freshness) {
+    if (freshness != null) {
+      return FreshnessSection(
+        freshness: freshness,
+        collapsible: true,
+        bagPicker: widget.bagPicker,
+      );
+    }
+    if (widget.bagPicker == null) return const SizedBox.shrink();
+    final s = AppLocalizations.of(context);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 8,
+        children: [
+          Text(s.freshness),
+          if (DateTime.tryParse(widget.request.lots.single.roastDate ?? '') ==
+              null)
+            Text(s.freshnessCalendarNoDate),
+        ],
+      ),
+      subtitle: widget.bagPicker,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => future == null
       ? _section(value)

@@ -19,13 +19,11 @@ import 'package:url_launcher/url_launcher.dart';
   Coffee coffee,
   CoffeeStock stock, {
   required int brewCount,
+  required bool showBags,
   required double? dose,
 }) {
   String grams(double value) => formatGrams(value, regionalLocale.toString());
   final initial = stock.initialGrams;
-  final separatePurchases = stock.lots.any(
-    (lot) => lot.separatePurchase == true,
-  );
   final consumed = stock.consumedGrams;
   final consumption = brewCount == 0
       ? null
@@ -55,9 +53,9 @@ import 'package:url_launcher/url_launcher.dart';
     paidPriceCents: coffee.paidPriceCents,
     initialGrams: initial,
   );
-  final roastDates = [
-    for (final lot in stock.lots) ?DateTime.tryParse(lot.roastDate ?? ''),
-  ]..sort();
+  final roastDate = showBags
+      ? null
+      : DateTime.tryParse(stock.lots.singleOrNull?.roastDate ?? '');
   final deviceLocale = regionalLocale;
   final level = coffee.roastLevel;
   late final dateFormat = DateFormat.yMMMd(deviceLocale.toString());
@@ -72,7 +70,7 @@ import 'package:url_launcher/url_launcher.dart';
           grams(initial),
         );
   final paid = coffee.paidPriceCents;
-  final price = paid == null || separatePurchases
+  final price = paid == null || showBags
       ? null
       : formatEuro(paid / 100, regionalLocale.toString());
   final roast = level == null ? null : roastLevelLabel(s, level);
@@ -118,7 +116,7 @@ import 'package:url_launcher/url_launcher.dart';
           },
         ),
       if (frozen.isEmpty) ?consumption,
-      for (final roastDate in roastDates)
+      if (roastDate != null)
         StatItem(
           roast == null
               ? beanDetailLabel(s.roastDate)
@@ -131,9 +129,11 @@ import 'package:url_launcher/url_launcher.dart';
             final days? => s.daysAgo(days),
             null => null,
           },
-        ),
-      if (roastDates.isEmpty && level != null)
+        )
+      else if (level != null)
         StatItem(s.roastLevel, roastLevelLabel(s, level)),
+      if (coffee.restDays case final days?)
+        StatItem(s.beanRest, s.daysCount(days)),
       if (openedDays != null)
         StatItem(
           s.bagOpened,
@@ -161,12 +161,10 @@ class BagSummary extends StatelessWidget {
     super.key,
     required this.stream,
     required this.store,
-    required this.coffee,
     required this.items,
   });
   final Stream<List<String>> stream;
   final PhotoStore? store;
-  final Coffee coffee;
   final List<StatItem> items;
 
   @override
@@ -182,17 +180,10 @@ class BagSummary extends StatelessWidget {
             items.isNotEmpty &&
             items.length <= 3 &&
             box.maxWidth >= MediaQuery.textScalerOf(context).scale(300);
-        final facts = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            StatGrid(items: items, maxColumns: beside ? 1 : 2, compact: true),
-            if (coffee.isDecaf)
-              Text(
-                s.decaf,
-                key: const ValueKey('coffee-decaf-chip'),
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-          ],
+        final facts = StatGrid(
+          items: items,
+          maxColumns: beside ? 1 : 2,
+          compact: true,
         );
         if (files.isEmpty || store == null) return facts;
         final gallery = DetailPhotos(
@@ -216,7 +207,13 @@ class BagSummary extends StatelessWidget {
 
 /// A link can be saved even if the price is unknown or recorded per bag.
 class CoffeePurchase extends StatelessWidget {
-  const CoffeePurchase({super.key, required this.price, required this.shopUrl});
+  const CoffeePurchase({
+    super.key,
+    required this.price,
+    required this.shopUrl,
+    required this.purchaseDate,
+  });
+  final String? purchaseDate;
   final String? price;
   final String? shopUrl;
 
@@ -224,7 +221,10 @@ class CoffeePurchase extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    if (price == null && shopUrl == null) return const SizedBox.shrink();
+    final date = DateTime.tryParse(purchaseDate ?? '');
+    if (price == null && shopUrl == null && date == null) {
+      return const SizedBox.shrink();
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Column(
@@ -260,10 +260,10 @@ class CoffeePurchase extends StatelessWidget {
               ],
             ),
           ),
-          if (price case final text?) ...[
-            if (shopUrl == null) const SizedBox(height: 8),
+          if (shopUrl == null) const SizedBox(height: 8),
+          if (date != null) Text(formatRegionalDate(date, regionalLocale)),
+          if (price case final text?)
             Text(text, style: theme.textTheme.bodyLarge),
-          ],
         ],
       ),
     );

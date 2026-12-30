@@ -22,7 +22,6 @@ import 'package:holybeans/ui/core/regional_dates.dart';
 import 'package:holybeans/ui/labels/label_print_flow.dart';
 import 'package:holybeans/ui/shell/journal_actions.dart';
 import 'package:holybeans/ui/sync/journal_write_feedback.dart';
-import 'package:intl/intl.dart';
 
 /// Opens the bottom sheet with everything about [coffee].
 void showCoffeeDetailsSheet(
@@ -142,10 +141,15 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
           final components = data.componentsOf(coffee.id);
           final notes = coffee.notes?.trim() ?? '';
           final s = AppLocalizations.of(context);
+          final showBags =
+              coffee.mixedAtMs == null &&
+              (coffeeLots.length > 1 ||
+                  coffeeLots.any((lot) => lot.separatePurchase == true));
           final stats = coffeeDetailStats(
             s,
             coffee,
             stock,
+            showBags: showBags,
             brewCount: data.brewCount(coffee.id),
             dose: data.overview?.doses[coffee.id],
           );
@@ -166,13 +170,12 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
                       ),
                       CoffeeDetailProfile(
                         components: components,
-                        flavorProfile: coffee.flavorProfile,
+                        coffee: coffee,
                       ),
                       const SizedBox(height: 4),
                       BagSummary(
                         stream: photos,
                         store: actions.read.photos,
-                        coffee: coffee,
                         items: stats.bag,
                       ),
                       const SizedBox(height: 8),
@@ -189,7 +192,7 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
                             .where((r) => r.coffeeId == coffee.id)
                             .toList(),
                       ),
-                      if (coffee.mixedAtMs == null)
+                      if (showBags)
                         CoffeeBags(
                           refresh: refreshCoffee,
                           portions: portionSnapshot.data ?? const [],
@@ -197,7 +200,7 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
                           lots: coffeeLots,
                           actions: actions,
                         )
-                      else
+                      else if (coffee.mixedAtMs != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 16),
                           child: BlendComposition(
@@ -234,6 +237,9 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
                       ),
                       CoffeePurchase(
                         price: stats.price,
+                        purchaseDate: showBags
+                            ? null
+                            : coffeeLots.singleOrNull?.purchaseDate,
                         shopUrl: coffee.shopUrl,
                       ),
                       if (notes.isNotEmpty) ...[
@@ -549,7 +555,6 @@ class _CoffeeBrewHighlights extends StatelessWidget {
       }
     }
     final theme = Theme.of(context);
-    final shortDate = DateFormat.MMMd(deviceLocale.toString());
     Widget tile(Brew brew, {required bool favorite}) {
       final recipe = brewRecipeParts(
         brew,
@@ -558,7 +563,6 @@ class _CoffeeBrewHighlights extends StatelessWidget {
         hidden: journal.hiddenParameters,
       );
       final timestamp = formatBrewTimestamp(brew, deviceLocale);
-      final date = DateTime.fromMillisecondsSinceEpoch(brew.brewedAtMs);
       return KeyedSubtree(
         key: ValueKey(
           'bean-${favorite ? 'favorite' : 'recent'}-brew-${brew.id}',
@@ -584,8 +588,7 @@ class _CoffeeBrewHighlights extends StatelessWidget {
                     text: brew.methodName,
                     children: [
                       TextSpan(
-                        text: ' · ${shortDate.format(date)}',
-                        semanticsLabel: ', $timestamp',
+                        text: ' · $timestamp',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
