@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.48.1](https://github.com/Mancuerna/holybeans-public/compare/v1.48.0...v1.48.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **beans:** keep farm and harvest with the producer in bean details ([#323](https://github.com/Mancuerna/holybeans-public/issues/323)) ([30ace0e](https://github.com/Mancuerna/holybeans-public/commit/30ace0ebc8ebd9e51717e5fdaa20f896e9c1e982))
+* **journal:** keep bag and brew details complete without duplicate dates ([#325](https://github.com/Mancuerna/holybeans-public/issues/325)) ([786fe1d](https://github.com/Mancuerna/holybeans-public/commit/786fe1dbc2f3015db6f0c7b337af28438fb37f90))
+
 ## [1.48.0](https://github.com/Mancuerna/holybeans-public/compare/v1.47.0...v1.48.0) (2026-12-29)
 
 
