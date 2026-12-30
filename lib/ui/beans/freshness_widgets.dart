@@ -59,10 +59,12 @@ class FreshnessSection extends StatelessWidget {
     super.key,
     required this.freshness,
     this.collapsible = false,
+    this.bagPicker,
   });
 
   final CoffeeFreshness freshness;
   final bool collapsible;
+  final Widget? bagPicker;
 
   @override
   Widget build(BuildContext context) {
@@ -102,13 +104,16 @@ class FreshnessSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                s.freshnessBasisRest(days),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+              // The detail grid already shows the recommended number of days.
+              if (!collapsible) ...[
+                Text(
+                  s.freshnessBasisRest(days),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
+                const SizedBox(height: 4),
+              ],
               Text(s.freshnessRestExplanation, style: muted),
             ],
           ),
@@ -199,6 +204,7 @@ class FreshnessSection extends StatelessWidget {
         key: const ValueKey('freshness-section'),
         title: s.freshness,
         initiallyExpanded: false,
+        subtitle: bagPicker,
         summary: phases.values.toSet().length == 1
             ? phases.values.first
             : phases.entries

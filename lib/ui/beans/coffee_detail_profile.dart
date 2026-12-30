@@ -9,17 +9,27 @@ class CoffeeDetailProfile extends StatelessWidget {
   const CoffeeDetailProfile({
     super.key,
     required this.components,
-    required this.flavorProfile,
+    required this.coffee,
   });
 
   final List<CoffeeComponent> components;
-  final String? flavorProfile;
+  final Coffee coffee;
 
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final multiple = components.length > 1;
+    final decaf = coffee.isDecaf ? 100 : coffee.decafPercent ?? 0;
+    final robusta = coffee.robustaPercent ?? 0;
+    // Robusta is measured within the regular part, not the entire blend.
+    final composition = [
+      if (decaf == 100) s.decaf else if (decaf > 0) s.beanDecafShare(decaf),
+      if (robusta > 0 && decaf < 100)
+        decaf == 0
+            ? s.beanRobustaShare(robusta)
+            : s.beanRegularRobustaShare(robusta),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -34,7 +44,18 @@ class CoffeeDetailProfile extends StatelessWidget {
             ),
           _OriginProfile(origin: origin),
         ],
-        if (flavorProfile?.trim() case final profile? when profile.isNotEmpty)
+        if (composition.isNotEmpty)
+          Padding(
+            key: coffee.isDecaf ? const ValueKey('coffee-decaf-chip') : null,
+            padding: const EdgeInsets.only(top: 4),
+            child: _ProfileFact(
+              icon: Icons.pie_chart_outline,
+              label: s.beanComposition,
+              value: composition.join('\n'),
+            ),
+          ),
+        if (coffee.flavorProfile?.trim() case final profile?
+            when profile.isNotEmpty)
           _TastingNotes(profile: profile),
       ],
     );
@@ -78,15 +99,15 @@ class _OriginProfile extends StatelessWidget {
           if (value != null && value.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: _OriginFact(icon: icon, label: label, value: value),
+              child: _ProfileFact(icon: icon, label: label, value: value),
             ),
       ],
     );
   }
 }
 
-class _OriginFact extends StatelessWidget {
-  const _OriginFact({
+class _ProfileFact extends StatelessWidget {
+  const _ProfileFact({
     required this.icon,
     required this.label,
     required this.value,
@@ -118,7 +139,7 @@ class _OriginFact extends StatelessWidget {
         height: 1.3,
       ),
     );
-    final width = MediaQuery.textScalerOf(context).scale(108);
+    final width = MediaQuery.textScalerOf(context).scale(116);
     return MergeSemantics(
       child: LayoutBuilder(
         builder: (_, box) => box.maxWidth < width * 2.4

@@ -3,8 +3,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:holybeans/data/preferences/brew_parameter_settings.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/services/photo_store.dart';
+import 'package:holybeans/domain/brew_input.dart';
+import 'package:holybeans/domain/brew_parameters.dart';
 import 'package:holybeans/main.dart';
 import 'package:holybeans/ui/beans/coffee_form.dart';
 import 'package:holybeans/ui/core/app_services.dart';
@@ -15,6 +18,64 @@ import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
 
 void main() {
+  testWidgets('a brew counts hidden photos once and shows the recorded share', (
+    tester,
+  ) async {
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    final repo = JournalRepository(db);
+    final temp = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('holybeans-brew-photos'),
+    ))!;
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final photos = PhotoStore(temp);
+    final files = (await tester.runAsync(
+      () async => [
+        for (final byte in [7, 9])
+          await photos.add(Uint8List.fromList(List.filled(64, byte))),
+      ],
+    ))!;
+    final id = await repo.createCoffee(name: 'Shared coffee', roaster: 'R');
+    final brew = await repo.saveBrewWithOutcome(
+      BrewInput(
+        coffeeId: id,
+        methodName: 'V60',
+        doseGrams: 15,
+        consumedPercent: 50,
+      ),
+    );
+    await BrewParameterSettings(db).saveHidden({BrewParameter.photos});
+    await tester.pumpWidget(
+      HolyBeansApp(
+        services: AppServices(database: db, photos: photos),
+        initialLocale: const Locale('en'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapBottomDestination(tester, 2);
+    await tester.tap(find.text('Shared coffee').first);
+    await tester.pumpAndSettle();
+    final toggle = find.byKey(const ValueKey('brew-detail-hidden'));
+    expect(find.text('My share'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
+    expect(toggle, findsNothing);
+    await repo.setBrewPhotos(brew.id, files);
+    await tester.pumpAndSettle();
+    expect(find.text('1 hidden value, Show'), findsOneWidget);
+    expect(find.byType(DetailPhotos), findsNothing);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<DetailPhotos>(find.byType(DetailPhotos)).files, files);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.byType(DetailPhotos), findsNothing);
+    await repo.setBrewPhotos(brew.id, []);
+    await tester.pumpAndSettle();
+    expect(toggle, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 10));
+  });
+
   testWidgets('bean photos show in cards and details and can be removed', (
     tester,
   ) async {

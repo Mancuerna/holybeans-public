@@ -10,6 +10,7 @@ import 'package:holybeans/ui/beans/freshness_widgets.dart';
 import 'package:holybeans/ui/core/app_services.dart';
 import 'package:holybeans/ui/core/detail_widgets.dart';
 import 'package:holybeans/ui/core/flavor_note_chip.dart';
+import 'package:holybeans/ui/core/formatters.dart';
 import 'package:holybeans/ui/core/monochrome_emoji.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
 
@@ -149,6 +150,147 @@ void main() {
     },
   );
 
+  testWidgets('rest, composition and purchase survive an unknown roast date', (
+    tester,
+  ) async {
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    final repo = JournalRepository(db);
+    final coffee = await repo.insertCoffee(
+      const CoffeeEntryInput(
+        name: 'Half caf',
+        roaster: 'R',
+        components: [],
+        initialGrams: 250,
+        restDays: 17,
+        decafPercent: 50,
+        robustaPercent: 30,
+      ),
+    );
+    final lot = (await repo.coffeeLots(coffee.id)).single;
+    await repo.coffees.saveBag(
+      coffee.id,
+      previous: lot,
+      requestId: lot.id,
+      roastDate: null,
+      purchaseDate: '2026-03-08',
+      grams: 250,
+      priceCents: null,
+    );
+    await _openBean(tester, db, coffee.id);
+    expect(
+      find.descendant(
+        of: find.byType(CoffeeDetailProfile),
+        matching: find.text('50% decaf\n30% of the rest is robusta'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Recommended rest'), findsOneWidget);
+    expect(find.text('17 days'), findsOneWidget);
+    expect(find.byType(FreshnessSection), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(CoffeePurchase),
+        matching: find.text(
+          formatRegionalDate(DateTime(2026, 3, 8), regionalLocale),
+        ),
+      ),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 10));
+  });
+
+  testWidgets(
+    'bag dates stay with their prices and same-day recipes show their times',
+    (tester) async {
+      final db = memoryDatabase();
+      addTearDown(db.close);
+      final repo = JournalRepository(db);
+      final id = await repo.createCoffee(
+        name: 'Roasts',
+        roaster: 'R',
+        roastDate: '2026-03-01',
+        initialGrams: 250,
+        paidPriceCents: 1490,
+      );
+      final first = (await repo.coffeeLots(id)).single.id;
+      final second = await repo.coffees.saveBag(
+        id,
+        requestId: 'second',
+        roastDate: '2026-03-05',
+        purchaseDate: '2026-03-08',
+        grams: 250,
+        priceCents: 1550,
+      );
+      final method = await repo.createMethod(name: 'V60', category: 'filter');
+      final times = <String, DateTime>{};
+      for (final hour in [9, 16]) {
+        final time = DateTime(2026, 3, 23, hour);
+        final brew = await repo.createBrew(
+          coffeeId: id,
+          lotId: first,
+          methodId: method,
+          methodName: 'V60',
+          doseGrams: 15,
+          waterGrams: 250,
+          brewedAt: time,
+        );
+        if (hour == 9) await repo.setBrewFavorite(brew, favorite: true);
+        times[brew] = time;
+      }
+      await _openBean(tester, db, id);
+      Finder inBag(String lot, String text) => find.descendant(
+        of: find.byKey(ValueKey('coffee-bag-$lot')),
+        matching: find.textContaining(text),
+      );
+      String date(int day) =>
+          formatRegionalDate(DateTime(2026, 3, day), regionalLocale);
+      expect(inBag(first, 'Roast ${date(1)}'), findsOneWidget);
+      expect(
+        inBag(first, formatEuro(14.9, regionalLocale.toString())),
+        findsOneWidget,
+      );
+      expect(inBag(second, 'Roast ${date(5)}'), findsOneWidget);
+      expect(
+        inBag(
+          second,
+          'Purchase ${date(8)} · ${formatEuro(15.5, regionalLocale.toString())}',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(BagSummary),
+          matching: find.textContaining('Roast'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(CoffeeDetailsSheet),
+          matching: find.text('Freshness'),
+        ),
+        findsOneWidget,
+      );
+      for (final entry in times.entries) {
+        final section = entry.value.hour == 9 ? 'favorite' : 'recent';
+        final row = find.byKey(ValueKey('bean-$section-brew-${entry.key}'));
+        final tile = tester.widget<ListTile>(
+          find.descendant(of: row, matching: find.byType(ListTile)),
+        );
+        final title = tile.title as Text;
+        expect(
+          title.textSpan!.toPlainText(includeSemanticsLabels: false),
+          'V60 · ${formatRegionalDateTime(entry.value, regionalLocale)}',
+        );
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 10));
+    },
+  );
+
   testWidgets('a narrow blend keeps facts by origin and reveals hidden notes', (
     tester,
   ) async {
@@ -182,8 +324,18 @@ void main() {
                       harvest: 'March 2025',
                     ),
                   ],
-                  flavorProfile:
-                      'pineapple, peach, plum, orange, chocolate, kiwi, tea',
+                  coffee: Coffee(
+                    id: 'blend',
+                    name: 'Blend',
+                    roaster: 'R',
+                    isFavorite: false,
+                    isDecaf: false,
+                    robustaPercent: 35,
+                    createdAtMs: 0,
+                    updatedAtMs: 0,
+                    flavorProfile:
+                        'pineapple, peach, plum, orange, chocolate, kiwi, tea',
+                  ),
                 ),
               ),
             ),
@@ -200,6 +352,7 @@ void main() {
     expect(top('Anaerobic natural'), lessThan(top('Producer')));
     expect(top('Rigoberto Herrera'), lessThan(top('Harvest')));
     expect(top('Harvest'), lessThan(top('March 2025')));
+    expect(top('March 2025'), lessThan(top('35% robusta')));
     final more = find.textContaining(RegExp(r'^\+\d+$'));
     await tester.ensureVisible(more);
     await tester.tap(more);
@@ -208,4 +361,20 @@ void main() {
     expect(find.byType(FlavorNoteChip), findsNWidgets(7));
     expect(tester.takeException(), isNull);
   });
+}
+
+Future<void> _openBean(WidgetTester tester, AppDatabase db, String id) async {
+  tester.view.physicalSize = const Size(375, 812);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    HolyBeansApp(
+      services: AppServices(database: db),
+      initialLocale: const Locale('en'),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tapBottomDestination(tester, 1);
+  await tester.tap(find.byKey(ValueKey('bean-card-$id')));
+  await tester.pumpAndSettle();
 }

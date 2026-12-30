@@ -6,12 +6,14 @@ class BeanDetailSection extends StatelessWidget {
     super.key,
     required this.title,
     required this.summary,
+    this.subtitle,
     required this.children,
     this.initiallyExpanded = true,
   });
 
   final String title;
   final String summary;
+  final Widget? subtitle;
   final List<Widget> children;
   final bool initiallyExpanded;
 
@@ -29,6 +31,7 @@ class BeanDetailSection extends StatelessWidget {
       minTileHeight: 48,
       tilePadding: EdgeInsets.zero,
       expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      subtitle: subtitle,
       title: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
