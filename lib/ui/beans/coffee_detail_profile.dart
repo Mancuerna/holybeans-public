@@ -33,7 +33,6 @@ class CoffeeDetailProfile extends StatelessWidget {
               ),
             ),
           _OriginProfile(origin: origin),
-          if (multiple) ...extraOriginRows(s, origin),
         ],
         if (flavorProfile?.trim() case final profile? when profile.isNotEmpty)
           _TastingNotes(profile: profile),
@@ -41,14 +40,6 @@ class CoffeeDetailProfile extends StatelessWidget {
     );
   }
 }
-
-/// Extra facts about a single origin appear alongside purchase information.
-List<Widget> extraOriginRows(AppLocalizations s, CoffeeComponent origin) => [
-  if (origin.farm?.trim() case final farm? when farm.isNotEmpty)
-    DetailRow.compact(s.farm, farm),
-  if (origin.harvest?.trim() case final harvest? when harvest.isNotEmpty)
-    DetailRow.compact(s.harvest, harvest),
-];
 
 class _OriginProfile extends StatelessWidget {
   const _OriginProfile({required this.origin});
@@ -72,6 +63,8 @@ class _OriginProfile extends StatelessWidget {
       (Icons.eco_outlined, s.variety, origin.variety?.trim()),
       (Icons.bubble_chart_outlined, s.process, origin.process?.trim()),
       (Icons.person_outline, s.producer, origin.producer?.trim()),
+      (Icons.cottage_outlined, s.farm, origin.farm?.trim()),
+      (Icons.calendar_month_outlined, s.harvest, origin.harvest?.trim()),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
