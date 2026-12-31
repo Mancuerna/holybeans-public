@@ -1,14 +1,21 @@
 import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
+import 'package:holybeans/core/diagnostics.dart';
+
+export 'package:holybeans/core/diagnostics.dart' show ReportArea;
 
 void installErrorReporting() {
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
-    reportError(details.exception, details.stack ?? StackTrace.current);
+    reportAreaError(
+      details.exception,
+      details.stack ?? StackTrace.current,
+      area: ReportArea.framework,
+    );
   };
   PlatformDispatcher.instance.onError = (error, stack) {
-    reportError(error, stack);
+    reportAreaError(error, stack, area: ReportArea.async);
     return true;
   };
 }
@@ -20,7 +27,15 @@ void installErrorReporting() {
 /// the error and where it was thrown, and the whole error with its [stack]
 /// to the debugging tools. Without this, a `catch` that shows "could not
 /// save" would lose why.
-void reportError(Object error, StackTrace stack) {
+void reportError(Object error, StackTrace stack) =>
+    reportAreaError(error, stack, area: ReportArea.handled);
+
+void reportAreaError(
+  Object error,
+  StackTrace stack, {
+  required ReportArea area,
+}) {
+  Diagnostics.current?.record(error, stack, area);
   final where = stack.toString().split('\n').firstOrNull?.trim() ?? '';
   debugPrint('HolyBeans recovered from: $error ($where)');
   developer.log(

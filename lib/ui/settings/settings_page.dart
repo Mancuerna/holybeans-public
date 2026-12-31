@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:holybeans/core/diagnostics.dart';
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/preferences/rate_reminder_settings.dart';
 import 'package:holybeans/data/services/device_feedback.dart';
@@ -14,6 +15,7 @@ import 'package:holybeans/ui/scale/scale_readout.dart';
 import 'package:holybeans/ui/settings/brew_monitor_tile.dart';
 import 'package:holybeans/ui/settings/brew_parameters_page.dart';
 import 'package:holybeans/ui/settings/coffee_corrections_page.dart';
+import 'package:holybeans/ui/settings/diagnostics_page.dart';
 import 'package:holybeans/ui/settings/freeze_notification_options.dart';
 import 'package:holybeans/ui/settings/optimize_photos_tile.dart';
 import 'package:holybeans/ui/settings/portal_section.dart';
@@ -272,6 +274,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       ? Text(s.settingsAdvancedHint)
                       : Text(s.correctCoffees),
                 ),
+                if (Diagnostics.current case final reports?)
+                  entry(
+                    'reports',
+                    Icons.bug_report_outlined,
+                    s.reportsTitle,
+                    () => DiagnosticsPage.open(context, reports),
+                  ),
                 if (widget.onHomeCaffeineChanged case final onChanged?)
                   SwitchListTile(
                     key: const ValueKey('settings-home-caffeine'),

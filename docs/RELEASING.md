@@ -137,6 +137,14 @@ an application release.
 
 Before merging the release PR:
 
+- For the first release with optional error reports, verify the English and
+  Spanish privacy notices and update Play Data safety before distribution.
+  Review optional crash logs and diagnostics for analytics, including the
+  actual fields and the server's IP handling. Verify that a release trace
+  resolves to the correct Dart source line via the HTTPS receiver from
+  Spain. Check that the release's Dart symbols have been archived before
+  rolling it out. Never use a real journal to test the reporting endpoint.
+
 - Review the version and changelog, and complete any device/real-data migration
   checks required by the changes. Keep the private evidence outside GitHub.
 - Add `docs/releases/<version>.md` with concise, reviewed notes in this format

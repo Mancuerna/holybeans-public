@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:holybeans/core/diagnostics.dart';
 import 'package:holybeans/data/database/journal_write_gate.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
+import 'package:holybeans/ui/settings/diagnostics_page.dart';
 
 String journalWriteErrorText(
   BuildContext context,
@@ -15,8 +17,20 @@ String journalWriteErrorText(
 void showOperationError(BuildContext context, Object error, String fallback) {
   if (!context.mounted) return;
   if (error is! JournalReadOnlyException) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(fallback)));
+    final reports = Diagnostics.current;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(fallback),
+        action: reports != null && reports.recent.isNotEmpty
+            ? SnackBarAction(
+                label: AppLocalizations.of(context).reportsTitle,
+                onPressed: () {
+                  if (context.mounted) DiagnosticsPage.open(context, reports);
+                },
+              )
+            : null,
+      ),
+    );
     return;
   }
   final s = AppLocalizations.of(context);

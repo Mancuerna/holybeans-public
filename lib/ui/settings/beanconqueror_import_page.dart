@@ -124,7 +124,7 @@ Future<BqImportSummary?> importFromBeanconqueror(
       if (context.mounted) showMessage(context, s.bqNotAnExport);
       return null;
     } on Object catch (error, stack) {
-      reportError(error, stack);
+      reportAreaError(error, stack, area: ReportArea.importData);
       if (context.mounted) showOperationError(context, error, s.bqImportFailed);
       return null;
     }
@@ -180,7 +180,7 @@ Future<BqImportSummary?> importFromBeanstats(
       if (context.mounted) showMessage(context, s.beanstatsInvalid);
       return null;
     } on Object catch (error, stack) {
-      reportError(error, stack);
+      reportAreaError(error, stack, area: ReportArea.importData);
       if (context.mounted) showOperationError(context, error, s.bqImportFailed);
       return null;
     }
@@ -310,7 +310,7 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
       final files = await widget.pickFiles();
       if (mounted) await attachments.add(files);
     } on Object catch (error, stack) {
-      reportError(error, stack);
+      reportAreaError(error, stack, area: ReportArea.importData);
       if (mounted) {
         showOperationError(
           context,
@@ -342,7 +342,7 @@ class _BeanconquerorImportPageState extends State<BeanconquerorImportPage> {
       await attachments.close();
       if (mounted) Navigator.pop(context, summary);
     } on Object catch (error, stack) {
-      reportError(error, stack);
+      reportAreaError(error, stack, area: ReportArea.importData);
       if (!mounted) {
         await attachments.close();
         return;

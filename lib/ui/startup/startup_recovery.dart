@@ -1,12 +1,14 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:holybeans/core/diagnostics.dart';
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/services/pre_migration_copies.dart';
 import 'package:holybeans/domain/pre_migration.dart';
 import 'package:holybeans/l10n/app_localizations.dart';
 import 'package:holybeans/ui/core/app_theme.dart';
 import 'package:holybeans/ui/core/regional_dates.dart';
+import 'package:holybeans/ui/settings/diagnostics_page.dart';
 import 'package:share_plus/share_plus.dart';
 
 class StartupRecoveryApp extends StatefulWidget {
@@ -94,6 +96,11 @@ class _StartupRecoveryAppState extends State<StartupRecoveryApp> {
               title: Text(s.startupErrorDetails),
               children: [SelectableText(widget.error.toString())],
             ),
+            if (Diagnostics.current case final reports?)
+              OutlinedButton(
+                onPressed: () => DiagnosticsPage.open(context, reports),
+                child: Text(s.reportsTitle),
+              ),
             const SizedBox(height: 24),
             Text(
               s.preMigrationTitle,
