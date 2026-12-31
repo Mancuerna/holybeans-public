@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.49.0](https://github.com/Mancuerna/holybeans-public/compare/v1.48.2...v1.49.0) (2026-12-31)
+
+
+### Features
+
+* **diagnostics:** add voluntary Android error reports with a local preview ([#330](https://github.com/Mancuerna/holybeans-public/issues/330)) ([dfb3c18](https://github.com/Mancuerna/holybeans-public/commit/dfb3c189f8cbc3a43302a660e8ada83267e12df6))
+
+
+### Bug Fixes
+
+* **meticulous:** recover partial piston history and diagnose failed updates ([#328](https://github.com/Mancuerna/holybeans-public/issues/328)) ([c67030e](https://github.com/Mancuerna/holybeans-public/commit/c67030edbea3c766622825535d472aaf8244681b))
+
 ## [1.48.2](https://github.com/Mancuerna/holybeans-public/compare/v1.48.1...v1.48.2) (2026-12-30)
 
 
