@@ -125,6 +125,7 @@ class _PistonRepository extends Fake implements PistonRepository {
     PistonHistorySource source, {
     required bool Function() cancelled,
     required void Function(int) onProgress,
+    PistonSyncDiagnostics? diagnostics,
   }) async {
     if (failure == 'sync') throw StateError('sync failure');
   }

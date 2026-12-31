@@ -170,6 +170,18 @@ and machine serial. Changing the address, reinstalling or signing out devices
 on the machine may require pairing again. HTTP sends credentials in cleartext.
 Only connect on a trusted network.
 
+## Meticulous piston history
+
+HolyBeans saves each successful batch of piston readings. If a batch contains
+an incomplete shot, the app requests smaller groups to isolate it and continues
+with later shots. **Partial history** shows the number of saved shots and the
+date of the latest one. **Update history** retries pending shots and fetches new
+ones. A connection or pairing failure stops the update and keeps saved readings.
+
+If the problem persists, **Copy diagnostics** copies a summary to the clipboard.
+It includes counts, the failed step or the first pending shot time in UTC, and
+an error code. It omits the machine address, serial, credentials and shot data.
+
 ## Loffee Labs coffee catalog
 
 Loffee Labs search is optional and requires the user's API key. A search sends

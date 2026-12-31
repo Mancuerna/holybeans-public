@@ -46,6 +46,7 @@ class _Repository extends PistonRepository {
     PistonHistorySource source, {
     required bool Function() cancelled,
     required void Function(int) onProgress,
+    PistonSyncDiagnostics? diagnostics,
   }) {
     progress = onProgress;
     return done.future;

@@ -12,6 +12,7 @@ class PistonViewData {
   PistonViewData(this.snapshot);
 
   final PistonSnapshot snapshot;
+  late final latestShotMs = snapshot.readings.last.timeMs;
   late final currentSeries = pistonSeries(snapshot.readings, snapshot.services);
   late final speedSeries = pistonSeries(
     snapshot.readings,

@@ -8,6 +8,7 @@ import 'package:holybeans/ui/equipment/piston/piston_chart.dart';
 import 'package:holybeans/ui/equipment/piston/piston_credits.dart';
 import 'package:holybeans/ui/equipment/piston/piston_model.dart';
 import 'package:holybeans/ui/equipment/piston/piston_service_form.dart';
+import 'package:holybeans/ui/equipment/piston/piston_sync_status.dart';
 import 'package:holybeans/ui/equipment/piston/piston_view_data.dart';
 import 'package:intl/intl.dart';
 
@@ -98,7 +99,12 @@ class _PistonPageState extends State<PistonPage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      data.checkedAtMs == null
+                      !data.complete && data.readings.isNotEmpty
+                          ? s.pistonPartial(
+                              data.readings.length,
+                              date(_analysis.latestShotMs),
+                            )
+                          : data.checkedAtMs == null
                           ? s.pistonNeverUpdated
                           : '${s.pistonUpdated}: ${date(data.checkedAtMs!)}',
                       style: Theme.of(context).textTheme.bodySmall,
@@ -127,28 +133,7 @@ class _PistonPageState extends State<PistonPage> {
                       const SizedBox(height: 8),
                       Text('${s.pistonProgress}: ${model.processed}'),
                     ],
-                    if (model.failed ||
-                        model.loadFailed ||
-                        model.pairingFailure != null)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Text(
-                          model.loadFailed
-                              ? s.dataError
-                              : switch (model.pairingFailure) {
-                                  final failure? => pairingMessage(s, failure),
-                                  null => s.pistonOffline,
-                                },
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ),
-                    if (!data.complete && data.serial != null)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Text(s.pistonPartial),
-                      ),
+                    if (!model.busy) PistonSyncStatus(model),
                     const SizedBox(height: 16),
                     if (data.readings.isEmpty)
                       Card(

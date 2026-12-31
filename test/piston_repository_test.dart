@@ -5,6 +5,8 @@ import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/repositories/journal_repository.dart';
 import 'package:holybeans/data/repositories/piston_repository.dart';
 import 'package:holybeans/data/services/journal_backup.dart';
+import 'package:holybeans/data/services/meticulous_http.dart';
+import 'package:holybeans/data/services/piston_history_client.dart';
 import 'package:holybeans/domain/meticulous/piston_analysis.dart';
 
 import 'helpers/piston_fake.dart';
@@ -105,6 +107,143 @@ void main() {
       expect(await db.select(db.pistonMeasurements).get(), hasLength(5));
     },
   );
+  test('skips isolated gaps across pages and retries only missing shots after reopening', () async {
+    final rows = pistonFixture();
+    final pending = {'shot-2', 'shot-127', 'shot-143'};
+    final isolated = <String>[];
+    final source = FakePistonSource(
+      rows,
+      onRead: (ids) {
+        if (ids.any(pending.contains)) {
+          if (ids.length == 1) isolated.add(ids.single);
+          throw const PistonDataException(PistonDataIssue.emptyCurve);
+        }
+      },
+    );
+    final report = PistonSyncDiagnostics();
+    final progress = <int>[];
+    await repo.piston.sync(
+      method,
+      source,
+      cancelled: () => false,
+      diagnostics: report,
+      onProgress: progress.add,
+    );
+    expect(isolated, unorderedEquals(pending));
+    expect(report.pending, 3);
+    expect(report.firstPendingMs, rows[2].timeMs);
+    expect(report.firstProblem?.code, PistonDataIssue.emptyCurve.name);
+    expect(progress.last, 277);
+    final partial = await repo.piston.load(method);
+    expect(partial.complete, isFalse);
+    expect(partial.checkedAtMs, isNull);
+    expect(partial.readings, hasLength(277));
+    expect(partial.readings.last.shotId, rows.last.shotId);
+    final next = FakePistonSource(pistonFixture(count: 281));
+    repo = JournalRepository(db);
+    await sync(next);
+    expect(next.fetched, unorderedEquals([...pending, 'shot-280']));
+    final full = await repo.piston.load(method);
+    expect(full.complete, isTrue);
+    expect(full.checkedAtMs, isNotNull);
+    expect(full.readings, hasLength(281));
+  });
+
+  test(
+    'an incremental gap invalidates completion but retains the last full check',
+    () async {
+      await sync(FakePistonSource(pistonFixture(count: 10)));
+      final previous = await repo.piston.load(method);
+      final rows = pistonFixture(count: 18);
+      await sync(
+        FakePistonSource(
+          rows,
+          onRead: (ids) {
+            if (ids.contains('shot-10')) throw const FormatException();
+          },
+        ),
+      );
+      final partial = await repo.piston.load(method);
+      expect(partial.complete, isFalse);
+      expect(partial.checkedAtMs, previous.checkedAtMs);
+      expect(partial.readings, hasLength(17));
+      final next = FakePistonSource(rows);
+      await sync(next);
+      expect(next.fetched, ['shot-10']);
+      expect((await repo.piston.load(method)).complete, isTrue);
+    },
+  );
+
+  test('smaller responses recover the entire batch', () async {
+    final source = FakePistonSource(
+      pistonFixture(count: 10),
+      onRead: (ids) {
+        if (ids.length > 3) {
+          throw const MeticulousException(
+            'size',
+            kind: MeticulousFailure.tooLarge,
+          );
+        }
+      },
+    );
+    await sync(source);
+    expect(source.fetched, hasLength(10));
+    expect((await repo.piston.load(method)).complete, isTrue);
+  });
+
+  for (final (error, attempts) in [
+    (PairingFailure.denied, 1),
+    (const MeticulousException('offline'), 1),
+    (
+      const MeticulousException(
+        'busy',
+        kind: MeticulousFailure.http,
+        status: 429,
+      ),
+      1,
+    ),
+    (const MeticulousException('timeout', kind: MeticulousFailure.timeout), 2),
+  ]) {
+    test('stops recovery on $error', () async {
+      var calls = 0;
+      final source = FakePistonSource(
+        pistonFixture(),
+        onRead: (ids) {
+          calls++;
+          throw error;
+        },
+      );
+      await expectLater(sync(source), throwsA(same(error)));
+      expect(calls, attempts);
+      expect(source.closed, isTrue);
+      expect((await repo.piston.load(method)).readings, isEmpty);
+    });
+  }
+
+  test('cancellation between split requests keeps the saved half', () async {
+    final rows = pistonFixture(count: 10);
+    final source = FakePistonSource(
+      rows,
+      onRead: (ids) {
+        if (ids.length > 5) throw const FormatException();
+      },
+    );
+    var stop = false;
+    await expectLater(
+      repo.piston.sync(
+        method,
+        source,
+        cancelled: () => stop,
+        onProgress: (_) => stop = true,
+      ),
+      throwsA(isA<PistonSyncCancelled>()),
+    );
+    expect(source.fetched, hasLength(5));
+    final next = FakePistonSource(rows);
+    await sync(next);
+    expect(next.fetched, rows.skip(5).map((shot) => shot.shotId));
+  });
+
   test('backup round trip preserves cache, cursor and maintenance; older backups clear only new data', () async {
     await sync(FakePistonSource(pistonFixture(count: 4)));
     await repo.piston.saveService(

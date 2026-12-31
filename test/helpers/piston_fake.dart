@@ -7,11 +7,15 @@ class FakePistonSource implements PistonHistorySource {
     this.machine = 'machine',
     this.failAfter,
     this.offline = false,
+    this.onRead,
+    this.indexError,
   });
   final List<PistonReading> rows;
   final String machine;
   final int? failAfter;
   final bool offline;
+  final void Function(List<String>)? onRead;
+  final Exception? indexError;
   final starts = <int?>[];
   final fetched = <String>[];
   bool closed = false;
@@ -24,6 +28,7 @@ class FakePistonSource implements PistonHistorySource {
   @override
   Future<List<PistonShotIndex>> index({int? sinceMs, int limit = 128}) async {
     starts.add(sinceMs);
+    if (indexError case final error?) throw error;
     final sorted =
         rows.where((r) => sinceMs == null || r.timeMs >= sinceMs).toList()
           ..sort((a, b) => a.timeMs.compareTo(b.timeMs));
@@ -35,6 +40,7 @@ class FakePistonSource implements PistonHistorySource {
 
   @override
   Future<List<PistonReading>> readings(List<String> ids) async {
+    onRead?.call(ids);
     if (failAfter != null && fetched.length >= failAfter!) {
       throw StateError('Interrupted');
     }
