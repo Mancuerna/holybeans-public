@@ -3916,7 +3916,40 @@
   "pistonNeverUpdated": "El historial todavía no se ha descargado.",
   "pistonProgress": "Tiros analizados en esta consulta",
   "pistonOffline": "No se pudo completar la actualización. Se conservan los datos descargados. Comprueba que la Meticulous esté encendida y en tu misma red local y vuelve a intentarlo.",
-  "pistonPartial": "Historial parcial. Actualiza para continuar desde el último bloque completado.",
+  "pistonPartial": "Historial parcial · Tiros guardados: {count}. Último tiro: {date}.",
+  "@pistonPartial": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pistonPending": "Tiros pendientes: {count}. Se volverán a solicitar al actualizar el historial.",
+  "@pistonPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pistonMachineError": "No se pudo identificar la Meticulous.",
+  "pistonIndexError": "No se pudo leer la lista de tiros.",
+  "pistonReadingsError": "No se pudieron descargar los datos de los tiros.",
+  "pistonInvalidData": "La máquina devolvió datos incompletos o no válidos.",
+  "pistonTimeout": "Se agotó el tiempo de espera.",
+  "pistonTooLarge": "La respuesta supera el límite de tamaño.",
+  "pistonHttpError": "La máquina respondió con un error HTTP {status}.",
+  "@pistonHttpError": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "pistonCopyDiagnostics": "Copiar diagnóstico",
   "pistonStart": "Recupera los tiros guardados en tu Meticulous para ver cómo evoluciona el esfuerzo del pistón. La primera lectura puede tardar; después solo se buscan tiros nuevos. Podrás consultar la gráfica sin conexión.",
   "pistonCurrent": "Corriente",
   "pistonSpeed": "Velocidad",

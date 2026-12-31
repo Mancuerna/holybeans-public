@@ -8,8 +8,23 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:holybeans/domain/machine_address.dart';
 
+enum MeticulousFailure { connection, timeout, tooLarge, invalidData, http }
+
 class MeticulousException implements Exception {
-  const MeticulousException(this.message);
+  const MeticulousException(
+    this.message, {
+    this.kind = MeticulousFailure.connection,
+    this.status,
+  });
+
+  final MeticulousFailure kind;
+  final int? status;
+
+  bool get canSplit => switch (kind) {
+    MeticulousFailure.connection => false,
+    MeticulousFailure.http => const {404, 413, 422, 500}.contains(status),
+    _ => true,
+  };
 
   final String message;
 
@@ -46,7 +61,7 @@ class MeticulousHttp {
        _client = client ?? HttpClient();
 
   final Uri base;
-  final HttpClient _client;
+  HttpClient _client;
   final PairMeticulous? onPair;
   final Duration timeout;
   static const _storage = FlutterSecureStorage();
@@ -76,6 +91,7 @@ class MeticulousHttp {
     String path,
     Map<String, dynamic> query, {
     bool missingIsNull = false,
+    bool allowBatchRetry = false,
   }) async {
     final uri = base.replace(
       path: path,
@@ -90,7 +106,13 @@ class MeticulousHttp {
       try {
         return await read();
       } on _Unauthorized {
-        if (path == _machine) throw const MeticulousException('HTTP 401');
+        if (path == _machine) {
+          throw const MeticulousException(
+            'HTTP 401',
+            kind: MeticulousFailure.http,
+            status: 401,
+          );
+        }
       }
       // Bind credentials to both the configured origin and machine identity.
       // An address can be reassigned to a different machine by DHCP.
@@ -127,9 +149,28 @@ class MeticulousHttp {
     } on PairingFailure {
       close();
       rethrow;
-    } on MeticulousException {
-      close();
+    } on MeticulousException catch (error) {
+      if (!allowBatchRetry || !error.canSplit) close();
       rethrow;
+    } on TimeoutException {
+      // Abort the outstanding request before retrying a smaller batch.
+      if (allowBatchRetry && !_closed) {
+        _client.close(force: true);
+        _client = HttpClient();
+      } else {
+        close();
+      }
+      throw const MeticulousException(
+        'History request timed out',
+        kind: MeticulousFailure.timeout,
+      );
+    } on FormatException {
+      if (!allowBatchRetry) close();
+      // Never include the raw JSON in a diagnostic.
+      throw const MeticulousException(
+        'Invalid history response',
+        kind: MeticulousFailure.invalidData,
+      );
     } on Object {
       close();
       throw const MeticulousException('History request failed');
@@ -250,17 +291,27 @@ class MeticulousHttp {
       if (status == 404 && missingIsNull) return null;
       if (auth && (status == 409 || status == 429)) throw PairingFailure.busy;
       if (status == 401) throw const _Unauthorized();
-      throw MeticulousException('HTTP $status');
+      throw MeticulousException(
+        'HTTP $status',
+        kind: MeticulousFailure.http,
+        status: status,
+      );
     }
     final limit = auth ? 64 * 1024 : 16 * 1024 * 1024;
     if (response.contentLength > limit) {
       await response.listen(null).cancel();
-      throw const FormatException('Response too large');
+      throw const MeticulousException(
+        'Response too large',
+        kind: MeticulousFailure.tooLarge,
+      );
     }
     final bytes = BytesBuilder(copy: false);
     await for (final chunk in response) {
       if (bytes.length + chunk.length > limit) {
-        throw const FormatException('Response too large');
+        throw const MeticulousException(
+          'Response too large',
+          kind: MeticulousFailure.tooLarge,
+        );
       }
       bytes.add(chunk);
     }

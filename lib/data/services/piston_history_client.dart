@@ -6,6 +6,24 @@ import 'package:holybeans/domain/meticulous/piston_analysis.dart';
 
 typedef PistonShotIndex = ({String id, int timeMs});
 
+enum PistonDataIssue {
+  missingHistory,
+  invalidRow,
+  invalidIdentity,
+  emptyCurve,
+  incompleteBatch,
+  invalidPage,
+  repeatedTimestamp,
+}
+
+class PistonDataException extends FormatException {
+  const PistonDataException(this.issue);
+  final PistonDataIssue issue;
+
+  @override
+  String toString() => 'Invalid piston history (${issue.name})';
+}
+
 abstract interface class PistonHistorySource {
   Future<String> serial();
   Future<List<PistonShotIndex>> index({int? sinceMs, int limit = 128});
@@ -21,11 +39,12 @@ class PistonHistoryClient implements PistonHistorySource {
     String address, {
     HttpClient? client,
     PairMeticulous? onPair,
+    Duration timeout = const Duration(seconds: 30),
   }) : _http = MeticulousHttp(
          address,
          client: client,
          onPair: onPair,
-         timeout: const Duration(seconds: 30),
+         timeout: timeout,
        );
 
   final MeticulousHttp _http;
@@ -36,13 +55,27 @@ class PistonHistoryClient implements PistonHistorySource {
   Future<List<Map<String, dynamic>>> _history(
     Map<String, dynamic> query,
   ) async {
-    final body = await _http.get('/api/v1/history', query);
+    final body = await _http.get(
+      '/api/v1/history',
+      query,
+      allowBatchRetry: query.containsKey('ids'),
+    );
     if (body is! Map || body['history'] is! List) {
-      throw const FormatException('Missing history');
+      throw const PistonDataException(PistonDataIssue.missingHistory);
     }
     return (body['history'] as List).map((r) {
       if (r is! Map<String, dynamic>) {
-        throw const FormatException('Invalid history row');
+        throw const PistonDataException(PistonDataIssue.invalidRow);
+      }
+      final time = pistonNumber(r['time']);
+      // Both the partial-history header and diagnostics display a DateTime.
+      const maxSeconds = 100000000 * Duration.secondsPerDay;
+      if (r['id'] is! String ||
+          (r['id'] as String).isEmpty ||
+          time == null ||
+          time < 0 ||
+          time > maxSeconds) {
+        throw const PistonDataException(PistonDataIssue.invalidIdentity);
       }
       return r;
     }).toList();
@@ -57,12 +90,10 @@ class PistonHistoryClient implements PistonHistorySource {
       if (sinceMs != null) 'start_date': '${sinceMs / 1000}',
     });
     return rows.map((r) {
-      final id = r['id'];
-      final time = pistonNumber(r['time']);
-      if (id is! String || id.isEmpty || time == null || time < 0) {
-        throw const FormatException('Invalid history identity');
-      }
-      return (id: id, timeMs: (time * 1000).round());
+      return (
+        id: r['id'] as String,
+        timeMs: (pistonNumber(r['time'])! * 1000).round(),
+      );
     }).toList()..sort((a, b) => a.timeMs.compareTo(b.timeMs));
   }
 
@@ -77,12 +108,12 @@ class PistonHistoryClient implements PistonHistorySource {
       'dump_data': 'true',
     });
     if (rows.any((r) => r['data'] is! List || (r['data'] as List).isEmpty)) {
-      throw const FormatException('Shot not fully available yet');
+      throw const PistonDataException(PistonDataIssue.emptyCurve);
     }
     final result = await _analyzeHistory(rows);
     if (result.map((r) => r.shotId).toSet().length != ids.length ||
         !result.every((r) => ids.contains(r.shotId))) {
-      throw const FormatException('Incomplete history batch');
+      throw const PistonDataException(PistonDataIssue.incompleteBatch);
     }
     return result;
   }

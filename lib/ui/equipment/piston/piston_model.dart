@@ -15,7 +15,19 @@ class PistonModel extends ChangeNotifier {
   PistonSnapshot data = const PistonSnapshot();
   bool loading = true;
   bool busy = false;
-  bool failed = false;
+  PistonSyncDiagnostics diagnostics = PistonSyncDiagnostics();
+  PistonProblem? problem;
+  bool get failed => problem != null;
+
+  String get diagnosticText => [
+    'HolyBeans · Meticulous · piston',
+    'processed=$processed pending=${diagnostics.pending}',
+    if (problem case final failure?)
+      'stage=${diagnostics.stage.name} error=${failure.description}',
+    if (diagnostics.firstPendingMs case final time?)
+      'firstPending=${DateTime.fromMillisecondsSinceEpoch(time, isUtc: true).toIso8601String()} error=${diagnostics.firstProblem?.description}',
+  ].join('\n');
+
   bool loadFailed = false;
   int processed = 0;
   bool _disposed = false;
@@ -41,7 +53,8 @@ class PistonModel extends ChangeNotifier {
   Future<void> refresh() async {
     if (busy || _disposed) return;
     busy = true;
-    failed = false;
+    problem = null;
+    diagnostics = PistonSyncDiagnostics();
     pairingFailure = null;
     processed = 0;
     _cancelled = false;
@@ -51,6 +64,7 @@ class PistonModel extends ChangeNotifier {
       await repository.sync(
         methodId,
         _source!,
+        diagnostics: diagnostics,
         cancelled: () => _cancelled || _disposed,
         onProgress: (count) {
           processed = count;
@@ -62,7 +76,7 @@ class PistonModel extends ChangeNotifier {
     } on Object catch (error, stack) {
       if (!_cancelled && !_disposed) {
         reportError(error, stack);
-        failed = true;
+        problem = PistonProblem.from(error);
       }
     } finally {
       _source?.close();
