@@ -119,6 +119,17 @@ class MainActivity : FlutterActivity() {
                         )
                         result.success(null)
                     }
+                    "diagnostics" -> {
+                        val prefs = getSharedPreferences("diagnostics", MODE_PRIVATE)
+                        result.success(mapOf(
+                            "sdk" to Build.VERSION.SDK_INT,
+                            "enabled" to prefs.getBoolean("automatic_v1", false),
+                        ))
+                    }
+                    "setDiagnostics" -> {
+                        val prefs = getSharedPreferences("diagnostics", MODE_PRIVATE)
+                        result.success(prefs.edit().putBoolean("automatic_v1", call.arguments == true).commit())
+                    }
                     "appVersion" -> {
                         // Read only: the installed version, for Settings.
                         val info = packageManager.getPackageInfo(packageName, 0)

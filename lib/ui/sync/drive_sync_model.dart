@@ -60,7 +60,7 @@ class DriveSyncModel extends ChangeNotifier {
         try {
           await model._service!.load();
         } catch (error, stack) {
-          reportError(error, stack);
+          reportAreaError(error, stack, area: ReportArea.drive);
           model.status = DriveSyncStatus.unavailable;
           model.lastError = DriveFailure.from(error, stack);
         }
@@ -68,7 +68,7 @@ class DriveSyncModel extends ChangeNotifier {
       await model._saveConfig();
       return model;
     } catch (error, stack) {
-      reportError(error, stack);
+      reportAreaError(error, stack, area: ReportArea.drive);
       // Keep unreadable old files for recovery, but never make the diary read-only.
       return DriveSyncModel._(
           backup,
@@ -169,7 +169,7 @@ class DriveSyncModel extends ChangeNotifier {
     try {
       await action();
     } catch (error, stack) {
-      reportError(error, stack);
+      reportAreaError(error, stack, area: ReportArea.drive);
       status = DriveSyncStatus.unavailable;
       lastError = DriveFailure.from(error, stack);
       _dirty = true;
@@ -226,7 +226,7 @@ class DriveSyncModel extends ChangeNotifier {
       try {
         await client.disconnect();
       } catch (error, stack) {
-        reportError(error, stack);
+        reportAreaError(error, stack, area: ReportArea.drive);
       }
       copies = [];
       copiesLoaded = false;

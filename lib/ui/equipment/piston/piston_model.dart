@@ -42,7 +42,7 @@ class PistonModel extends ChangeNotifier {
       data = await repository.load(methodId);
       loadFailed = false;
     } on Object catch (error, stack) {
-      reportError(error, stack);
+      reportAreaError(error, stack, area: ReportArea.piston);
       loadFailed = true;
     }
     loading = false;
@@ -75,7 +75,7 @@ class PistonModel extends ChangeNotifier {
       if (!_cancelled && !_disposed) pairingFailure = failure;
     } on Object catch (error, stack) {
       if (!_cancelled && !_disposed) {
-        reportError(error, stack);
+        reportAreaError(error, stack, area: ReportArea.piston);
         problem = PistonProblem.from(error);
       }
     } finally {
@@ -86,7 +86,7 @@ class PistonModel extends ChangeNotifier {
           data = await repository.load(methodId);
           loadFailed = false;
         } on Object catch (error, stack) {
-          reportError(error, stack);
+          reportAreaError(error, stack, area: ReportArea.piston);
           loadFailed = true;
         }
         busy = false;
@@ -107,7 +107,7 @@ class PistonModel extends ChangeNotifier {
       _notify();
       return true;
     } on Object catch (error, stack) {
-      reportError(error, stack);
+      reportAreaError(error, stack, area: ReportArea.piston);
       return false;
     }
   }
@@ -119,7 +119,7 @@ class PistonModel extends ChangeNotifier {
       _notify();
       return true;
     } on Object catch (error, stack) {
-      reportError(error, stack);
+      reportAreaError(error, stack, area: ReportArea.piston);
       return false;
     }
   }

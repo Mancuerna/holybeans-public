@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:holybeans/app/startup_services.dart';
+import 'package:holybeans/core/diagnostics.dart';
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/data/database/app_database.dart';
 import 'package:holybeans/data/preferences/language_setting.dart';
@@ -51,6 +52,7 @@ Stream<LicenseEntry> bundledAppLicenses() async* {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   installErrorReporting();
+  await Diagnostics.initialize();
   LicenseRegistry.addLicense(bundledAppLicenses);
   runApp(await prepareApp());
 }
@@ -69,7 +71,7 @@ Future<Widget> prepareApp({
     photos = await services.openPhotos();
     await services.recover(database, photos);
   } catch (error, stack) {
-    reportError(error, stack);
+    reportAreaError(error, stack, area: ReportArea.startup);
     if (opened != null) await optionalStartup(opened.close);
     return StartupRecoveryApp(error: error);
   }
