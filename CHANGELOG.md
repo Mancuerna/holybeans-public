@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.48.2](https://github.com/Mancuerna/holybeans-public/compare/v1.48.1...v1.48.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **brews:** group cost with brew metrics and remove row dividers ([#326](https://github.com/Mancuerna/holybeans-public/issues/326)) ([fc5b6ef](https://github.com/Mancuerna/holybeans-public/commit/fc5b6ef3c26b5e8f26d2d612bc13b21c8dd4e4c0))
+
 ## [1.48.1](https://github.com/Mancuerna/holybeans-public/compare/v1.48.0...v1.48.1) (2026-12-30)
 
 
