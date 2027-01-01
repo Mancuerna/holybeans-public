@@ -29,6 +29,7 @@ class BrewInput {
     this.doseSourceCorrection,
     this.waterGrams,
     this.beverageGrams,
+    this.bypassGrams,
     this.timeSeconds,
     this.temperatureC,
     this.tdsPercent,
@@ -70,6 +71,7 @@ class BrewInput {
   final FrozenBrewSource? frozenSource;
   final double? waterGrams;
   final double? beverageGrams;
+  final double? bypassGrams;
   final int? timeSeconds;
   final double? temperatureC;
   final double? tdsPercent;
@@ -109,6 +111,7 @@ class BrewInput {
     _checkPositive(doseGrams, 'doseGrams');
     _checkPositive(waterGrams, 'waterGrams');
     _checkPositive(beverageGrams, 'beverageGrams');
+    _checkPositive(bypassGrams, 'bypassGrams');
     if (timeSeconds != null && timeSeconds <= 0) {
       throw ArgumentError.value(timeSeconds, 'timeSeconds');
     }

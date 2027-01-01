@@ -227,6 +227,7 @@ class BrewWriter {
       extraFrozenDosesJson: encodeExtraDoses(source),
       waterGrams: input.waterGrams,
       beverageGrams: input.beverageGrams,
+      bypassGrams: input.bypassGrams,
       recipientId: input.replaceRecipient || input.recipient != null
           ? input.recipient?.id
           : previous?.recipientId,

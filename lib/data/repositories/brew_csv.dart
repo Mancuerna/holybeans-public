@@ -16,6 +16,7 @@ String brewsCsv({
         aftertaste: row.aftertaste,
         archivedAtMs: row.archivedAtMs,
         beverageGrams: row.beverageGrams,
+        bypassGrams: row.bypassGrams,
         bitterness: row.bitterness,
         bloomSeconds: row.bloomSeconds,
         body: row.body,

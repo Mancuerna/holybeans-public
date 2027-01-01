@@ -211,6 +211,21 @@ class BrewShareText {
           ? percent(brew.tdsPercent)
           : '≈ ${percent(brew.tdsPercent)} (${brew.brix} °Bx × ${brew.brixFactor})',
     );
+    if (fields.contains(BrewParameter.bypass) && brew.bypassGrams != null) {
+      add(brewLines, BrewParameter.bypass, grams(brew.bypassGrams));
+      final cup = afterBypass(
+        beverageGrams: brew.beverageGrams,
+        bypassGrams: brew.bypassGrams,
+        tdsPercent: brew.tdsPercent,
+      );
+      if (cup != null && fields.contains(BrewParameter.beverage)) {
+        brewLines.add((strings.inCup, grams(cup.grams)!));
+      }
+      if (cup?.tdsPercent case final tds?
+          when fields.contains(BrewParameter.tds)) {
+        brewLines.add((strings.finalTds, '≈ ${percent(tds)}'));
+      }
+    }
     final ey = brewExtractionYield(brew);
     add(
       brewLines,

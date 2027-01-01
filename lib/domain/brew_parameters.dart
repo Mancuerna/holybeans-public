@@ -52,6 +52,7 @@ enum BrewParameter {
   pourDetails(BrewParameterGroup.pours),
   // Result.
   tds(BrewParameterGroup.result),
+  bypass(BrewParameterGroup.result),
   ey(BrewParameterGroup.result),
   rating(BrewParameterGroup.result),
   consumedPercent(BrewParameterGroup.result, canHide: false, canShare: false),
@@ -114,6 +115,7 @@ const repeatableParameters = {
   BrewParameter.firstDrip,
   BrewParameter.pourDetails,
   BrewParameter.tds,
+  BrewParameter.bypass,
   BrewParameter.rating,
   BrewParameter.consumedPercent,
 };
@@ -135,6 +137,7 @@ const Set<BrewParameter> essentialHiddenParameters = {
   BrewParameter.pourCount,
   BrewParameter.pourDetails,
   BrewParameter.tds,
+  BrewParameter.bypass,
   BrewParameter.ey,
 };
 

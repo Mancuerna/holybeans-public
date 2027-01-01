@@ -10926,6 +10926,17 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, Brew> {
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _bypassGramsMeta = const VerificationMeta(
+    'bypassGrams',
+  );
+  @override
+  late final GeneratedColumn<double> bypassGrams = GeneratedColumn<double>(
+    'bypass_grams',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _recipientIdMeta = const VerificationMeta(
     'recipientId',
   );
@@ -11340,6 +11351,7 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, Brew> {
     extraFrozenDosesJson,
     waterGrams,
     beverageGrams,
+    bypassGrams,
     recipientId,
     recipientName,
     recipientGrams,
@@ -11544,6 +11556,15 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, Brew> {
         beverageGrams.isAcceptableOrUnknown(
           data['beverage_grams']!,
           _beverageGramsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('bypass_grams')) {
+      context.handle(
+        _bypassGramsMeta,
+        bypassGrams.isAcceptableOrUnknown(
+          data['bypass_grams']!,
+          _bypassGramsMeta,
         ),
       );
     }
@@ -11912,6 +11933,10 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, Brew> {
         DriftSqlType.double,
         data['${effectivePrefix}beverage_grams'],
       ),
+      bypassGrams: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}bypass_grams'],
+      ),
       recipientId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}recipient_id'],
@@ -12089,6 +12114,7 @@ class Brew extends DataClass implements Insertable<Brew> {
   final String? extraFrozenDosesJson;
   final double? waterGrams;
   final double? beverageGrams;
+  final double? bypassGrams;
   final String? recipientId;
   final String? recipientName;
   final double? recipientGrams;
@@ -12166,6 +12192,7 @@ class Brew extends DataClass implements Insertable<Brew> {
     this.extraFrozenDosesJson,
     this.waterGrams,
     this.beverageGrams,
+    this.bypassGrams,
     this.recipientId,
     this.recipientName,
     this.recipientGrams,
@@ -12256,6 +12283,9 @@ class Brew extends DataClass implements Insertable<Brew> {
     }
     if (!nullToAbsent || beverageGrams != null) {
       map['beverage_grams'] = Variable<double>(beverageGrams);
+    }
+    if (!nullToAbsent || bypassGrams != null) {
+      map['bypass_grams'] = Variable<double>(bypassGrams);
     }
     if (!nullToAbsent || recipientId != null) {
       map['recipient_id'] = Variable<String>(recipientId);
@@ -12409,6 +12439,9 @@ class Brew extends DataClass implements Insertable<Brew> {
       beverageGrams: beverageGrams == null && nullToAbsent
           ? const Value.absent()
           : Value(beverageGrams),
+      bypassGrams: bypassGrams == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bypassGrams),
       recipientId: recipientId == null && nullToAbsent
           ? const Value.absent()
           : Value(recipientId),
@@ -12535,6 +12568,7 @@ class Brew extends DataClass implements Insertable<Brew> {
       ),
       waterGrams: serializer.fromJson<double?>(json['waterGrams']),
       beverageGrams: serializer.fromJson<double?>(json['beverageGrams']),
+      bypassGrams: serializer.fromJson<double?>(json['bypassGrams']),
       recipientId: serializer.fromJson<String?>(json['recipientId']),
       recipientName: serializer.fromJson<String?>(json['recipientName']),
       recipientGrams: serializer.fromJson<double?>(json['recipientGrams']),
@@ -12602,6 +12636,7 @@ class Brew extends DataClass implements Insertable<Brew> {
       'extraFrozenDosesJson': serializer.toJson<String?>(extraFrozenDosesJson),
       'waterGrams': serializer.toJson<double?>(waterGrams),
       'beverageGrams': serializer.toJson<double?>(beverageGrams),
+      'bypassGrams': serializer.toJson<double?>(bypassGrams),
       'recipientId': serializer.toJson<String?>(recipientId),
       'recipientName': serializer.toJson<String?>(recipientName),
       'recipientGrams': serializer.toJson<double?>(recipientGrams),
@@ -12661,6 +12696,7 @@ class Brew extends DataClass implements Insertable<Brew> {
     Value<String?> extraFrozenDosesJson = const Value.absent(),
     Value<double?> waterGrams = const Value.absent(),
     Value<double?> beverageGrams = const Value.absent(),
+    Value<double?> bypassGrams = const Value.absent(),
     Value<String?> recipientId = const Value.absent(),
     Value<String?> recipientName = const Value.absent(),
     Value<double?> recipientGrams = const Value.absent(),
@@ -12735,6 +12771,7 @@ class Brew extends DataClass implements Insertable<Brew> {
     beverageGrams: beverageGrams.present
         ? beverageGrams.value
         : this.beverageGrams,
+    bypassGrams: bypassGrams.present ? bypassGrams.value : this.bypassGrams,
     recipientId: recipientId.present ? recipientId.value : this.recipientId,
     recipientName: recipientName.present
         ? recipientName.value
@@ -12838,6 +12875,9 @@ class Brew extends DataClass implements Insertable<Brew> {
       beverageGrams: data.beverageGrams.present
           ? data.beverageGrams.value
           : this.beverageGrams,
+      bypassGrams: data.bypassGrams.present
+          ? data.bypassGrams.value
+          : this.bypassGrams,
       recipientId: data.recipientId.present
           ? data.recipientId.value
           : this.recipientId,
@@ -12951,6 +12991,7 @@ class Brew extends DataClass implements Insertable<Brew> {
           ..write('extraFrozenDosesJson: $extraFrozenDosesJson, ')
           ..write('waterGrams: $waterGrams, ')
           ..write('beverageGrams: $beverageGrams, ')
+          ..write('bypassGrams: $bypassGrams, ')
           ..write('recipientId: $recipientId, ')
           ..write('recipientName: $recipientName, ')
           ..write('recipientGrams: $recipientGrams, ')
@@ -13012,6 +13053,7 @@ class Brew extends DataClass implements Insertable<Brew> {
     extraFrozenDosesJson,
     waterGrams,
     beverageGrams,
+    bypassGrams,
     recipientId,
     recipientName,
     recipientGrams,
@@ -13072,6 +13114,7 @@ class Brew extends DataClass implements Insertable<Brew> {
           other.extraFrozenDosesJson == this.extraFrozenDosesJson &&
           other.waterGrams == this.waterGrams &&
           other.beverageGrams == this.beverageGrams &&
+          other.bypassGrams == this.bypassGrams &&
           other.recipientId == this.recipientId &&
           other.recipientName == this.recipientName &&
           other.recipientGrams == this.recipientGrams &&
@@ -13130,6 +13173,7 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
   final Value<String?> extraFrozenDosesJson;
   final Value<double?> waterGrams;
   final Value<double?> beverageGrams;
+  final Value<double?> bypassGrams;
   final Value<String?> recipientId;
   final Value<String?> recipientName;
   final Value<double?> recipientGrams;
@@ -13187,6 +13231,7 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
     this.extraFrozenDosesJson = const Value.absent(),
     this.waterGrams = const Value.absent(),
     this.beverageGrams = const Value.absent(),
+    this.bypassGrams = const Value.absent(),
     this.recipientId = const Value.absent(),
     this.recipientName = const Value.absent(),
     this.recipientGrams = const Value.absent(),
@@ -13245,6 +13290,7 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
     this.extraFrozenDosesJson = const Value.absent(),
     this.waterGrams = const Value.absent(),
     this.beverageGrams = const Value.absent(),
+    this.bypassGrams = const Value.absent(),
     this.recipientId = const Value.absent(),
     this.recipientName = const Value.absent(),
     this.recipientGrams = const Value.absent(),
@@ -13308,6 +13354,7 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
     Expression<String>? extraFrozenDosesJson,
     Expression<double>? waterGrams,
     Expression<double>? beverageGrams,
+    Expression<double>? bypassGrams,
     Expression<String>? recipientId,
     Expression<String>? recipientName,
     Expression<double>? recipientGrams,
@@ -13368,6 +13415,7 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
         'extra_frozen_doses_json': extraFrozenDosesJson,
       if (waterGrams != null) 'water_grams': waterGrams,
       if (beverageGrams != null) 'beverage_grams': beverageGrams,
+      if (bypassGrams != null) 'bypass_grams': bypassGrams,
       if (recipientId != null) 'recipient_id': recipientId,
       if (recipientName != null) 'recipient_name': recipientName,
       if (recipientGrams != null) 'recipient_grams': recipientGrams,
@@ -13430,6 +13478,7 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
     Value<String?>? extraFrozenDosesJson,
     Value<double?>? waterGrams,
     Value<double?>? beverageGrams,
+    Value<double?>? bypassGrams,
     Value<String?>? recipientId,
     Value<String?>? recipientName,
     Value<double?>? recipientGrams,
@@ -13489,6 +13538,7 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
       extraFrozenDosesJson: extraFrozenDosesJson ?? this.extraFrozenDosesJson,
       waterGrams: waterGrams ?? this.waterGrams,
       beverageGrams: beverageGrams ?? this.beverageGrams,
+      bypassGrams: bypassGrams ?? this.bypassGrams,
       recipientId: recipientId ?? this.recipientId,
       recipientName: recipientName ?? this.recipientName,
       recipientGrams: recipientGrams ?? this.recipientGrams,
@@ -13595,6 +13645,9 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
     }
     if (beverageGrams.present) {
       map['beverage_grams'] = Variable<double>(beverageGrams.value);
+    }
+    if (bypassGrams.present) {
+      map['bypass_grams'] = Variable<double>(bypassGrams.value);
     }
     if (recipientId.present) {
       map['recipient_id'] = Variable<String>(recipientId.value);
@@ -13732,6 +13785,7 @@ class BrewsCompanion extends UpdateCompanion<Brew> {
           ..write('extraFrozenDosesJson: $extraFrozenDosesJson, ')
           ..write('waterGrams: $waterGrams, ')
           ..write('beverageGrams: $beverageGrams, ')
+          ..write('bypassGrams: $bypassGrams, ')
           ..write('recipientId: $recipientId, ')
           ..write('recipientName: $recipientName, ')
           ..write('recipientGrams: $recipientGrams, ')
@@ -30720,6 +30774,7 @@ typedef $$BrewsTableCreateCompanionBuilder = BrewsCompanion Function({
   Value<String?> extraFrozenDosesJson,
   Value<double?> waterGrams,
   Value<double?> beverageGrams,
+  Value<double?> bypassGrams,
   Value<String?> recipientId,
   Value<String?> recipientName,
   Value<double?> recipientGrams,
@@ -30778,6 +30833,7 @@ typedef $$BrewsTableUpdateCompanionBuilder = BrewsCompanion Function({
   Value<String?> extraFrozenDosesJson,
   Value<double?> waterGrams,
   Value<double?> beverageGrams,
+  Value<double?> bypassGrams,
   Value<String?> recipientId,
   Value<String?> recipientName,
   Value<double?> recipientGrams,
@@ -31108,6 +31164,11 @@ class $$BrewsTableFilterComposer extends Composer<_$AppDatabase, $BrewsTable> {
 
   ColumnFilters<double> get beverageGrams => $composableBuilder(
     column: $table.beverageGrams,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get bypassGrams => $composableBuilder(
+    column: $table.bypassGrams,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -31640,6 +31701,11 @@ class $$BrewsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get bypassGrams => $composableBuilder(
+    column: $table.bypassGrams,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get recipientName => $composableBuilder(
     column: $table.recipientName,
     builder: (column) => ColumnOrderings(column),
@@ -32062,6 +32128,11 @@ class $$BrewsTableAnnotationComposer
 
   GeneratedColumn<double> get beverageGrams => $composableBuilder(
     column: $table.beverageGrams,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get bypassGrams => $composableBuilder(
+    column: $table.bypassGrams,
     builder: (column) => column,
   );
 
@@ -32565,6 +32636,7 @@ class $$BrewsTableTableManager
                 Value<String?> extraFrozenDosesJson = const Value.absent(),
                 Value<double?> waterGrams = const Value.absent(),
                 Value<double?> beverageGrams = const Value.absent(),
+                Value<double?> bypassGrams = const Value.absent(),
                 Value<String?> recipientId = const Value.absent(),
                 Value<String?> recipientName = const Value.absent(),
                 Value<double?> recipientGrams = const Value.absent(),
@@ -32622,6 +32694,7 @@ class $$BrewsTableTableManager
                 extraFrozenDosesJson: extraFrozenDosesJson,
                 waterGrams: waterGrams,
                 beverageGrams: beverageGrams,
+                bypassGrams: bypassGrams,
                 recipientId: recipientId,
                 recipientName: recipientName,
                 recipientGrams: recipientGrams,
@@ -32681,6 +32754,7 @@ class $$BrewsTableTableManager
                 Value<String?> extraFrozenDosesJson = const Value.absent(),
                 Value<double?> waterGrams = const Value.absent(),
                 Value<double?> beverageGrams = const Value.absent(),
+                Value<double?> bypassGrams = const Value.absent(),
                 Value<String?> recipientId = const Value.absent(),
                 Value<String?> recipientName = const Value.absent(),
                 Value<double?> recipientGrams = const Value.absent(),
@@ -32738,6 +32812,7 @@ class $$BrewsTableTableManager
                 extraFrozenDosesJson: extraFrozenDosesJson,
                 waterGrams: waterGrams,
                 beverageGrams: beverageGrams,
+                bypassGrams: bypassGrams,
                 recipientId: recipientId,
                 recipientName: recipientName,
                 recipientGrams: recipientGrams,

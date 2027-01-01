@@ -55,7 +55,7 @@ void main() {
           ],
           lots: const [],
         );
-        final expected = List.filled(35, '');
+        final expected = List.filled(38, '');
         expected[0] = '2026-01-02 03:04';
         for (final index in [1, 2, 3, 4, 5, 6, 7, 29, 30]) {
           expected[index] = encoded;
@@ -89,6 +89,7 @@ void main() {
       waterGrams: 288,
       beverageGrams: 250,
       tdsPercent: 1.35,
+      bypassGrams: 20,
       rating: 7.5,
       notes: 'Juicy\nbright',
       brewedAt: DateTime(2026, 9, 29, 8, 5),
@@ -109,14 +110,14 @@ void main() {
     expect(csv, startsWith('﻿brewed_at,coffee,roaster,'));
     final lines = csv.substring(1).split('\r\n');
     // Rows end in CRLF; the line break inside the quoted notes is a bare LF.
-    expect(lines.first.split(',').length, 35);
+    expect(lines.first.split(',').length, 38);
     expect(
       lines[1],
       startsWith(
         '2026-09-28 07:30,"Kenya, ""AA""",Roaster,light,Espresso,,,,,17.5,',
       ),
     );
-    expect(lines[1], endsWith(',1.05,,,yes,,,'));
+    expect(lines[1], endsWith(',1.05,,,yes,,,,,,'));
     expect(
       lines[2],
       startsWith(
@@ -124,7 +125,7 @@ void main() {
       ),
     );
     expect(lines[2], contains(',1.35,18.75,7.5,'));
-    expect(lines[2], endsWith(',1.08,,"Juicy\nbright",,,,'));
+    expect(lines[2], endsWith(',1.08,,"Juicy\nbright",,,,,20,270,1.25'));
     expect(lines, hasLength(4));
     expect(lines.last, isEmpty);
   });

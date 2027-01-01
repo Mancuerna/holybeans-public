@@ -163,6 +163,7 @@ Map<String, String> sampleShareTemplateValues(
     timeSeconds: espresso ? 28 : 180,
     temperatureC: 93,
     tdsPercent: espresso ? 9.5 : 1.35,
+    bypassGrams: espresso ? 80 : 30,
     pressureBar: espresso ? 9 : null,
     preinfusionSeconds: espresso ? 6 : null,
     firstDripSeconds: espresso ? 8 : null,

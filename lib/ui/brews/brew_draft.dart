@@ -63,6 +63,9 @@ class BrewDraft {
     durationSeconds = TextEditingController(
       text: seconds == null ? '' : _twoDigits(seconds % 60),
     );
+    bypass = TextEditingController(
+      text: _number(source(BrewParameter.bypass)?.bypassGrams),
+    );
     final reading = source(BrewParameter.tds);
     brixMode = reading?.brix != null;
     brix = TextEditingController(text: _number(reading?.brix));
@@ -107,6 +110,7 @@ class BrewDraft {
   late final TextEditingController brix;
   late final TextEditingController brixFactor;
   late final TextEditingController tds;
+  late final TextEditingController bypass;
   late final TextEditingController grindRpm;
   late final TextEditingController feederRpm;
   late final TextEditingController pressure;
@@ -160,6 +164,7 @@ class BrewDraft {
     durationMinutes,
     durationSeconds,
     tds,
+    bypass,
     brix,
     brixFactor,
     grindRpm,

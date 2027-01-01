@@ -1,8 +1,8 @@
 # Data and compatibility
 
 HolyBeans stores its journal in SQLite through Drift. Photos are stored as files
-and included in exported ZIP backups. The current database schema is **47** and
-the current backup format is **45**. Historical database migrations from schema
+and included in exported ZIP backups. The current database schema is **48** and
+the current backup format is **46**. Historical database migrations from schema
 19 and backup readers from version 5 must remain compatible.
 
 `lib/data/database/` defines tables and migrations. `drift_schemas/` contains
@@ -49,6 +49,12 @@ original payload so the same visit can be imported again. Migration and
 restore also clean up mappings left by previously deleted visits.
 
 The optional freezing reminder belongs to its lot. Existing lots start with reminders off. Backups preserve the choice and the phone rebuilds future notifications from the restored journal.
+
+Schema 48 and backup 46 add optional bypass water to a brew. The beverage
+weight and TDS describe the drink before dilution. The final weight and
+estimated TDS are calculated from those measurements and the added water.
+Extraction yield and recipe ratios still use the original measurements.
+Older records have no bypass.
 
 Schema 47 and backup 45 retain the ordered contributions of additional
 frozen portions in a brew. The original portion and its grams stay in their

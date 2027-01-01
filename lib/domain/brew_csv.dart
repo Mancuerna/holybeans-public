@@ -5,6 +5,7 @@ typedef ExportBrew = ({
   int? aftertaste,
   int? archivedAtMs,
   double? beverageGrams,
+  double? bypassGrams,
   int? bitterness,
   int? bloomSeconds,
   int? body,
@@ -91,6 +92,9 @@ String brewRecordsCsv(List<ExportBrew> brews) {
     'feeder_rpm',
     'brix',
     'brix_factor',
+    'bypass_g',
+    'final_weight_g',
+    'final_tds_percent',
   ];
   final sorted = [...brews]
     ..sort((a, b) => a.brewedAtMs.compareTo(b.brewedAtMs));
@@ -98,6 +102,11 @@ String brewRecordsCsv(List<ExportBrew> brews) {
     header,
     for (final brew in sorted)
       () {
+        final cup = afterBypass(
+          beverageGrams: brew.beverageGrams,
+          bypassGrams: brew.bypassGrams,
+          tdsPercent: brew.tdsPercent,
+        );
         final at = DateTime.fromMillisecondsSinceEpoch(brew.brewedAtMs);
         final date = '${at.year}-${two(at.month)}-${two(at.day)}';
         final time = '${two(at.hour)}:${two(at.minute)}';
@@ -143,6 +152,9 @@ String brewRecordsCsv(List<ExportBrew> brews) {
           number(brew.feederRpm),
           number(brew.brix),
           number(brew.brixFactor),
+          number(brew.bypassGrams),
+          number(cup?.grams),
+          number(cup?.tdsPercent),
         ];
       }(),
   ];

@@ -27,6 +27,8 @@ void main() {
       BrewInput(coffeeId: 'c', methodName: 'V60', doseGrams: 0),
       BrewInput(coffeeId: 'c', methodName: 'V60', waterGrams: -1),
       BrewInput(coffeeId: 'c', methodName: 'V60', beverageGrams: double.nan),
+      BrewInput(coffeeId: 'c', methodName: 'V60', bypassGrams: -1),
+      BrewInput(coffeeId: 'c', methodName: 'V60', bypassGrams: double.infinity),
       BrewInput(coffeeId: 'c', methodName: 'V60', timeSeconds: 0),
       BrewInput(
         coffeeId: 'c',

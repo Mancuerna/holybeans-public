@@ -41,6 +41,7 @@ extension BrewParameterLabels on BrewParameter {
     BrewParameter.pourCount => s.pourCount,
     BrewParameter.pourDetails => s.pourDetails,
     BrewParameter.tds => s.tds,
+    BrewParameter.bypass => s.bypassWater,
     BrewParameter.ey => s.ey,
     BrewParameter.rating => s.rating,
     BrewParameter.notes => s.notes,

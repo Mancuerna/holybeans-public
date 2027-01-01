@@ -589,6 +589,10 @@ class _RestoredJournal {
     final portions = {for (final p in frozenPortions) p.id: p};
     for (final brew in brews) {
       _checkBrewRelations(brew);
+      if (brew.bypassGrams case final grams?
+          when !grams.isFinite || grams <= 0) {
+        throw const FormatException('Invalid bypass weight');
+      }
       if (brew.brix != null || brew.brixFactor != null) {
         final computed = brixToTds(brew.brix, brew.brixFactor);
         if (computed == null ||
