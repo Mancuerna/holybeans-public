@@ -55,6 +55,12 @@ class BrewDetailFields {
         value == null || value.trim().isEmpty ? null : value.trim();
     tds = read(BrewParameter.tds, brew.tdsPercent);
     ey = read(BrewParameter.ey, brewExtractionYield(brew));
+    final bypass = read(BrewParameter.bypass, brew.bypassGrams);
+    final cup = afterBypass(
+      beverageGrams: brew.beverageGrams,
+      bypassGrams: bypass,
+      tdsPercent: tds,
+    );
     stats = [
       if (brew.doseGrams case final dose?)
         StatItem(s.dose, formatGrams(dose, locale)),
@@ -93,6 +99,11 @@ class BrewDetailFields {
           brew.brix != null ? s.estimatedTds : s.tds,
           '${number(tds, '0.##')} %',
         ),
+      if (bypass != null) StatItem(s.bypassWater, formatGrams(bypass, locale)),
+      if (cup != null && beverage != null)
+        StatItem(s.inCup, formatGrams(cup.grams, locale)),
+      if (cup?.tdsPercent case final finalTds?)
+        StatItem(s.finalTds, '≈ ${number(finalTds, '0.00')} %'),
       if (ey case final ey?)
         StatItem(
           brew.brix != null ? '${s.ey} ≈' : s.ey,

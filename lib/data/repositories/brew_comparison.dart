@@ -14,6 +14,7 @@ bool hasSensoryComparison(Brew a, Brew b) =>
 
 rules.ComparisonBrew comparisonBrew(Brew row) => (
   beverageGrams: row.beverageGrams,
+  bypassGrams: row.bypassGrams,
   bloomCount: row.bloomCount,
   bloomSeconds: row.bloomSeconds,
   doseGrams: row.doseGrams,

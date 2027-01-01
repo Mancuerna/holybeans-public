@@ -295,6 +295,22 @@
   "optionalMeasure": "Results (optional)",
   "temperature": "Temperature",
   "tds": "TDS",
+  "bypassWater": "Bypass water",
+  "@bypassWater": {
+    "description": "Water added to the beverage after extraction."
+  },
+  "preBypassTds": "Pre-bypass TDS",
+  "@preBypassTds": {
+    "description": "Measured total dissolved solids before adding bypass water."
+  },
+  "inCup": "In cup",
+  "@inCup": {
+    "description": "Final drink weight after adding bypass water."
+  },
+  "finalTds": "Final TDS",
+  "@finalTds": {
+    "description": "Estimated total dissolved solids after dilution."
+  },
   "ey": "EY",
   "openSensoryMap": "View sensory map",
   "sensoryMap": "Sensory map",

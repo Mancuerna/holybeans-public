@@ -19,6 +19,29 @@ double? extractionYieldPercent({
   return beverageGrams * tdsPercent / doseGrams;
 }
 
+/// Bypass water dilutes the drink without changing the extracted solids.
+/// Keep using the original beverage and TDS for yield, even after rounding.
+({double grams, double? tdsPercent})? afterBypass({
+  required double? beverageGrams,
+  required double? bypassGrams,
+  required double? tdsPercent,
+}) {
+  if (beverageGrams == null ||
+      beverageGrams <= 0 ||
+      bypassGrams == null ||
+      bypassGrams <= 0) {
+    return null;
+  }
+  final grams = beverageGrams + bypassGrams;
+  if (!grams.isFinite) return null;
+  return (
+    grams: grams,
+    tdsPercent: tdsPercent != null && tdsPercent > 0 && tdsPercent <= 100
+        ? tdsPercent * (beverageGrams / grams)
+        : null,
+  );
+}
+
 /// Current recipe ratio, without rounding or changing manually entered water.
 double? filterRecipeRatio(double? dose, double? water) =>
     dose != null &&

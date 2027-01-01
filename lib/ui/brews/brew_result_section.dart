@@ -63,6 +63,19 @@ class BrewResultSection extends StatelessWidget {
                 : null,
           )
         : null;
+    final bypass = model.shows(BrewParameter.bypass)
+        ? numberField(
+            context,
+            draft.bypass,
+            '${s.bypassWater} (g)',
+            positive: false,
+          )
+        : null;
+    final cup = afterBypass(
+      beverageGrams: parseNumber(draft.beverage.text),
+      bypassGrams: bypass == null ? null : parseNumber(draft.bypass.text),
+      tdsPercent: draft.effectiveTds,
+    );
     final refractometer = model.devices.refractometer;
     Widget tdsField() => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,32 +108,37 @@ class BrewResultSection extends StatelessWidget {
             '${s.estimatedTds}: ${draft.effectiveTds == null ? '—' : formatDecimal(draft.effectiveTds, pattern: '0.00', locale: regionalLocale.toString())} %',
           ),
           Text(s.brixHint),
+          if (bypass != null) ...[const SizedBox(height: 16), bypass],
         ] else
-          numberField(
-            context,
-            draft.tds,
-            '${s.tds} (%)',
-            max: 100,
-            helperText: switch (model.devices.measureProblem.value) {
-              R2Failed() => s.refractometerFailed,
-              R2Result(:final tdsPercent) => s.refractometerBelowZero(
-                formatDecimal(
-                  tdsPercent,
-                  pattern: '0.00',
-                  locale: regionalLocale.toString(),
+          FieldPair(
+            numberField(
+              context,
+              draft.tds,
+              '${cup == null ? s.tds : s.preBypassTds} (%)',
+              max: 100,
+              helperText: switch (model.devices.measureProblem.value) {
+                R2Failed() => s.refractometerFailed,
+                R2Result(:final tdsPercent) => s.refractometerBelowZero(
+                  formatDecimal(
+                    tdsPercent,
+                    pattern: '0.00',
+                    locale: regionalLocale.toString(),
+                  ),
                 ),
-              ),
-              _ => null,
-            },
-            // With the refractometer connected, a button measures the sample.
-            suffix: refractometer != null && refractometer.connected
-                ? RefractometerButton(refractometer: refractometer)
-                : null,
+                _ => null,
+              },
+              // With the refractometer connected, a button measures the sample.
+              suffix: refractometer != null && refractometer.connected
+                  ? RefractometerButton(refractometer: refractometer)
+                  : null,
+            ),
+            bypass,
+            minimumRowWidth: refractometer?.connected == true ? 420 : 320,
           ),
       ],
     );
     final tds = !model.shows(BrewParameter.tds)
-        ? null
+        ? bypass
         : refractometer == null
         ? tdsField()
         : ListenableBuilder(
@@ -130,6 +148,20 @@ class BrewResultSection extends StatelessWidget {
             ]),
             builder: (context, _) => tdsField(),
           );
+    final summary = <Widget>[
+      if (cup != null && model.shows(BrewParameter.beverage))
+        Text(
+          '${s.inCup} ${formatDecimal(cup.grams, pattern: '0.##', locale: fieldLocale)} g',
+        ),
+      if (cup?.tdsPercent case final tds? when model.shows(BrewParameter.tds))
+        Text(
+          '${s.tds} ≈ ${formatDecimal(tds, pattern: '0.00', locale: fieldLocale)} %',
+        ),
+      if (ey != null && model.shows(BrewParameter.ey))
+        Text(
+          '${s.ey}${draft.brixMode ? ' ≈' : ''}: ${formatDecimal(ey, pattern: '0.#', locale: fieldLocale)} %',
+        ),
+    ];
     final measurements = <Widget>[
       if (!espresso && model.shows(BrewParameter.beverage))
         RecipientPicker(
@@ -171,10 +203,8 @@ class BrewResultSection extends StatelessWidget {
         ),
       if (espresso && ratio != null && model.shows(BrewParameter.ratio))
         Text('${s.ratio}: $ratio'),
-      if (ey != null && model.shows(BrewParameter.ey))
-        Text(
-          '${s.ey}${draft.brixMode ? ' ≈' : ''}: ${formatDecimal(ey, pattern: '0.#', locale: regionalLocale.toString())} %',
-        ),
+      if (summary.isNotEmpty)
+        Wrap(spacing: 16, runSpacing: 4, children: summary),
     ];
     final tasting = <Widget>[
       if (model.shows(BrewParameter.rating))

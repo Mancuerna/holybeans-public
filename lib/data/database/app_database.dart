@@ -331,6 +331,7 @@ class Brews extends Table {
   TextColumn get extraFrozenDosesJson => text().nullable()();
   RealColumn get waterGrams => real().nullable()();
   RealColumn get beverageGrams => real().nullable()();
+  RealColumn get bypassGrams => real().nullable()();
   TextColumn get recipientId => text().nullable().references(
     Recipients,
     #id,
@@ -542,7 +543,7 @@ class AppDatabase extends _$AppDatabase {
   late final $BrewsTable displayBrews = _BrewDisplayRows(this);
 
   /// The schema this version of the app writes.
-  static const currentSchema = 47;
+  static const currentSchema = 48;
 
   /// Where the journal lives.
   static Future<File> file() async {
@@ -630,6 +631,8 @@ class AppDatabase extends _$AppDatabase {
                 schema.waterProfiles.recipeJson,
               );
             },
+            from47To48: (m, schema) =>
+                m.addColumn(schema.brews, schema.brews.bypassGrams),
             from46To47: (m, schema) =>
                 m.addColumn(schema.brews, schema.brews.extraFrozenDosesJson),
             from45To46: (m, schema) async {

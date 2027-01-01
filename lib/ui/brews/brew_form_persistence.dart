@@ -94,6 +94,7 @@ class BrewFormPersistence {
             hasCurve: hasCurve,
           );
     final reading = draft.reading;
+    final bypass = parseNumber(draft.bypass.text);
     final profile = draft.profileSnapshot;
     final outcome = await repository.saveBrewWithOutcome(
       BrewInput(
@@ -118,6 +119,7 @@ class BrewFormPersistence {
         beverageGrams: parseNumber(draft.beverage.text),
         timeSeconds: draft.timeSeconds,
         tdsPercent: reading.tdsPercent,
+        bypassGrams: bypass == 0 ? null : bypass,
         brix: reading.brix,
         brixFactor: reading.brixFactor,
         feederRpm: !isPreGround && grinder?.hasAdjustableFeederRpm == true

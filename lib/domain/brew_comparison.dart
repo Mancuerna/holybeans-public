@@ -4,6 +4,7 @@ import 'package:holybeans/domain/shot_curve.dart';
 
 typedef ComparisonBrew = ({
   double? beverageGrams,
+  double? bypassGrams,
   int? bloomCount,
   int? bloomSeconds,
   double? doseGrams,
@@ -96,6 +97,7 @@ class BrewComparison {
       BrewParameter.firstDrip,
       BrewParameter.pressure,
       BrewParameter.tds,
+      BrewParameter.bypass,
       BrewParameter.ey,
       BrewParameter.rating,
     };
@@ -230,6 +232,12 @@ class BrewComparison {
       a.pourCount?.toDouble(),
       b.pourCount?.toDouble(),
       '',
+    ),
+    BrewComparisonValue(
+      BrewParameter.bypass,
+      a.bypassGrams,
+      b.bypassGrams,
+      'g',
     ),
     BrewComparisonValue(BrewParameter.tds, a.tdsPercent, b.tdsPercent, '%'),
     BrewComparisonValue(

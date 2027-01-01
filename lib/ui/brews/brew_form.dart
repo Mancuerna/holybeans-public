@@ -392,6 +392,7 @@ class _BrewFormState extends State<BrewForm> {
           draft.water,
           draft.beverage,
           draft.tds,
+          draft.bypass,
           draft.brix,
           draft.brixFactor,
         ]),

@@ -44,6 +44,7 @@ const shareTemplateTags = <String, BrewParameter?>{
   'pour_count': BrewParameter.pourCount,
   'pour_details': BrewParameter.pourDetails,
   'tds': BrewParameter.tds,
+  'bypass': BrewParameter.bypass,
   'ey': BrewParameter.ey,
   'caffeine': null,
   'rating': BrewParameter.rating,
