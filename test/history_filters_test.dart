@@ -53,7 +53,8 @@ void main() {
     'History filters combine, archived brews have their own button, and dates and unrated brews are handled',
     (tester) async {
       final database = memoryDatabase();
-      tester.view.physicalSize = const Size(360, 800);
+      // Keep all four cards built even when yesterday has its own month header.
+      tester.view.physicalSize = const Size(360, 1000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -121,6 +122,7 @@ void main() {
       await tester.tap(archivedButton);
       await tester.pumpAndSettle();
       expect(find.byType(Card), findsNWidgets(4));
+      expect(find.byKey(ValueKey('brew-card-$archivedId')), findsOneWidget);
       expect(
         tester.widget<IconButton>(archivedButton).tooltip,
         'Hide archived',
@@ -269,7 +271,7 @@ void main() {
       final field = find.byKey(const ValueKey('history-method-search'));
       await tester.enterText(field, 'v');
       addTearDown(tester.view.resetViewInsets);
-      tester.view.viewInsets = const FakeViewPadding(bottom: 510);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 710);
       await tester.pumpAndSettle();
       final searchY = tester.getTopLeft(field).dy;
       expect(find.text('v'), findsOneWidget);
