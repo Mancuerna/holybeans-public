@@ -51,6 +51,15 @@ class Diagnostic {
       TimeoutException() => 'timeout',
       FileSystemException() => 'storage',
       FormatException() => 'invalidData',
+      // Only emit fixed categories. A plugin's code may contain arbitrary text.
+      PlatformException(:final code) when area == ReportArea.drive =>
+        switch (code) {
+          'network' => 'platform.network',
+          'not_connected' => 'platform.not_connected',
+          'busy' => 'platform.busy',
+          'cancelled' => 'platform.cancelled',
+          _ => 'platform',
+        },
       PlatformException() => 'platform',
       SocketException() || HttpException() => 'network',
       FlutterError() => 'flutter',

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/core/diagnostics.dart';
 import 'package:holybeans/core/error_report.dart';
@@ -75,6 +76,74 @@ void main() {
       expect(reports.recent, isEmpty);
     },
   );
+  group('Drive platform errors', () {
+    void record(String code, {ReportArea area = ReportArea.drive}) {
+      reports.record(
+        PlatformException(
+          code: code,
+          message: 'private message',
+          details: {'token': 'private token'},
+          stacktrace: 'private stack',
+        ),
+        _trace(),
+        area,
+      );
+    }
+
+    test(
+      'only fixed Drive categories reach the preview and manual upload',
+      () async {
+        for (final code in ['network', 'not_connected', 'busy', 'cancelled']) {
+          record(code);
+          final report = reports.recent.first;
+          final preview = report.payload(automatic: false);
+          expect(requests, isEmpty);
+          expect(jsonDecode(preview), {
+            'build': _build,
+            'frames': [0x445240, 0x445200],
+            'area': 'drive',
+            'kind': 'platform.$code',
+            'sdk': 35,
+            'mode': 'manual',
+          });
+          expect(await reports.sendManual(report), _id);
+          expect(requests.single.body, preview);
+          requests.clear();
+        }
+      },
+    );
+
+    test('unknown codes and other features stay generic', () {
+      for (final code in ['network/private', 'BUSY', 'busy\n', 'private', '']) {
+        record(code);
+      }
+      record('network', area: ReportArea.piston);
+      for (final report in reports.recent) {
+        expect(report.kind, 'platform');
+        expect(report.payload(automatic: true), isNot(contains('private')));
+      }
+    });
+
+    test(
+      'automatic reports distinguish codes at the same stack frame',
+      () async {
+        await reports.setAutomatic(true);
+        for (final code in ['network', 'network', 'busy', 'private', 'other']) {
+          record(code);
+          await Future<void>.delayed(Duration.zero);
+        }
+        expect(requests.map((r) => jsonDecode(r.body)['kind']), [
+          'platform.network',
+          'platform.busy',
+          'platform',
+        ]);
+        for (final request in requests) {
+          expect(request.body, contains('"mode":"automatic"'));
+          expect(request.body, isNot(contains('private')));
+        }
+      },
+    );
+  });
   test('opt-in covers new events only and deduplicates until exit', () async {
     void record(int pc) =>
         reports.record(StateError('private'), _trace(pc), ReportArea.drive);
