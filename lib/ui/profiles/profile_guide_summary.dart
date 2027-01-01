@@ -22,6 +22,16 @@ class ProfileGuideSummary extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final n = NumberFormat('0.0', Localizations.localeOf(context).toString());
     String value(double? v) => v == null ? '—' : n.format(v);
+    final channels = [
+      for (final flow in [profile.primary == 'flow', profile.primary != 'flow'])
+        if ((flow ? profile.flow : profile.pressure).isNotEmpty) flow,
+    ];
+    final ahead = [
+      if (profile.flow.isNotEmpty)
+        '${value(profile.targetAt(profile.flow, elapsedMs + 2000))} g/s',
+      if (profile.pressure.isNotEmpty)
+        '${value(profile.targetAt(profile.pressure, elapsedMs + 2000))} bar',
+    ];
     Widget cell(String text, {TextStyle? style}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 4),
       child: Text(text, style: style),
@@ -44,10 +54,7 @@ class ProfileGuideSummary extends StatelessWidget {
                 cell(s.curveFlowCurrent),
               ],
             ),
-            for (final flow in [
-              profile.primary == 'flow',
-              profile.primary != 'flow',
-            ])
+            for (final flow in channels)
               TableRow(
                 children: [
                   cell(
@@ -75,7 +82,7 @@ class ProfileGuideSummary extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          '${s.pressureGuideAhead}: ${value(profile.targetAt(profile.flow, elapsedMs + 2000))} g/s · ${value(profile.targetAt(profile.pressure, elapsedMs + 2000))} bar',
+          '${s.pressureGuideAhead}: ${ahead.join(' · ')}',
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],

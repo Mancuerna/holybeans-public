@@ -25,7 +25,7 @@ en Google Drive y las conexiones con dispositivos son opcionales.
 
 ## De los granos a la taza
 
-- **Perfiles de extracción:** crea curvas de flujo en taza, presión o ambas desde Equipo o desde un tiro guardado. Edítalas por puntos, guarda favoritos y úsalas en el asistente con un reloj común. Puedes compartirlas como JSON; la biblioteca y la referencia usada en cada tiro se incluyen en el backup.
+- **Perfiles de extracción:** crea curvas de flujo en taza, presión o ambas desde Equipo o desde un tiro guardado. Edítalas por puntos, guarda favoritos y úsalas en el asistente con un reloj común. Gira el móvil o pulsa el botón de ampliar para seguir la guía en horizontal. Al detener el cronómetro, pulsa «Volver al tiro» para revisar y guardar la preparación. Puedes compartirlas como JSON. La biblioteca y la referencia usada en cada tiro se incluyen en el backup.
 - **Tus cafés:** tostadores, orígenes, fechas de tueste, existencias y porciones congeladas.
   Pulsa **Disponible** en Inicio para estimar cuánto te durará el café.
   Elige 7 o 30 días completos, incluye el congelado si quieres y desliza

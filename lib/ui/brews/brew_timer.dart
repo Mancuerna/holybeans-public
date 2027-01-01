@@ -55,6 +55,9 @@ class BrewTimer extends ChangeNotifier {
   bool get canStart => allowStart?.call() ?? true;
 
   bool get running => _ticker != null;
+
+  /// A stopped clock at 0:00 still has a reading until Reset clears it.
+  bool get isReset => !running && minutes.text.isEmpty && seconds.text.isEmpty;
   bool get hasValidDuration =>
       isValidBrewDurationPart(minutes.text) &&
       isValidBrewDurationPart(seconds.text, maximum: 59);

@@ -25,19 +25,33 @@ class PressureAssistantButton extends StatelessWidget {
     key: const ValueKey('pressure-assistant'),
     onPressed: model.timer.running
         ? null
-        : () => Navigator.of(context).push<void>(
-            MaterialPageRoute(
-              builder: (_) => PressureReferencePage(model: model),
-            ),
-          ),
+        : () {
+            final navigator = Navigator.of(context);
+            final brew = ModalRoute.of(context)!;
+            navigator.push<void>(
+              MaterialPageRoute(
+                builder: (_) => PressureReferencePage(
+                  model: model,
+                  onReturnToBrew: () {
+                    if (brew.isActive) navigator.popUntil((r) => r == brew);
+                  },
+                ),
+              ),
+            );
+          },
     icon: const Icon(Icons.show_chart),
     label: Text(AppLocalizations.of(context).shotAssistant),
   );
 }
 
 class PressureReferencePage extends StatefulWidget {
-  const PressureReferencePage({super.key, required this.model});
+  const PressureReferencePage({
+    super.key,
+    required this.model,
+    this.onReturnToBrew,
+  });
   final BrewFormModel model;
+  final VoidCallback? onReturnToBrew;
 
   @override
   State<PressureReferencePage> createState() => _PressureReferencePageState();
@@ -123,6 +137,11 @@ class _PressureReferencePageState extends State<PressureReferencePage> {
                             ),
                           ),
                         );
+                        // Applying a profile resets the clock. Until it starts
+                        // (or after Reset), Back still lets us pick another.
+                        if (mounted && !widget.model.timer.isReset) {
+                          widget.onReturnToBrew?.call();
+                        }
                       },
                     ),
                   ),

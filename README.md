@@ -25,7 +25,7 @@ backups and device connections are optional.
 
 ## Make every cup your own
 
-- **Extraction profiles:** create cup-flow curves, pressure curves or both from Equipment or a saved shot. Edit control points, keep favorites and follow them in the assistant on one clock. Combined profiles open on one chart with separate flow and pressure axes, live readouts and an optional separate-chart view. Share profiles as JSON; backups include the library and the reference used for each shot.
+- **Extraction profiles:** create cup-flow curves, pressure curves or both from Equipment or a saved shot. Edit control points, keep favorites and follow them in the assistant on one clock. Combined profiles open on one chart with separate flow and pressure axes, live readouts and an optional separate-chart view. Turn your phone sideways or tap the expand button to follow the guide in landscape. After stopping the timer, tap “Back to shot” to review and save the brew. Share profiles as JSON. Backups include the library and the reference used for each shot.
 - **Know your beans.** Track roasters, origins, roast dates, remaining coffee,
   frozen portions and the coffees you have finished.
   Tap **Available** on Home to estimate how long your coffee will last.
