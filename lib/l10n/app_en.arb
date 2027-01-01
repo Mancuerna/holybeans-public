@@ -3372,6 +3372,7 @@
   "profileFavorite": "Favorite",
   "profileSearch": "Search profiles",
   "profileCombined": "Combined",
+  "profileBackToShot": "Back to shot",
   "profileSeparate": "Separate",
   "profileGuideLegend": "Dashed line and circle: reference. Solid line and diamond: live reading. Flow on the left axis (g/s); pressure on the right (bar). Gaps indicate missing readings.",
   "labelPm240PrinterHint": "Turn the PM240 on and disconnect it from Labelnize before searching.",

@@ -4244,6 +4244,7 @@
   "profileFavorite": "Favorito",
   "profileSearch": "Buscar perfiles",
   "profileCombined": "Juntas",
+  "profileBackToShot": "Volver al tiro",
   "profileSeparate": "Separadas",
   "profileGuideLegend": "Discontinua y círculo: referencia. Continua y rombo: lectura real. Caudal en el eje izquierdo (g/s); presión en el derecho (bar). Los huecos indican ausencia de lecturas.",
   "labelPm240PrinterHint": "Enciende la PM240 y desconéctala de Labelnize antes de buscar.",

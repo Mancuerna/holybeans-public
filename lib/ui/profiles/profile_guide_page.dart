@@ -12,6 +12,7 @@ import 'package:holybeans/ui/brews/brew_timer.dart';
 import 'package:holybeans/ui/brews/pressure_assistant/pressure_readouts.dart';
 import 'package:holybeans/ui/brews/pressure_assistant/shot_guide_chart.dart';
 import 'package:holybeans/ui/profiles/profile_guide_chart.dart';
+import 'package:holybeans/ui/profiles/profile_guide_monitor.dart';
 import 'package:holybeans/ui/profiles/profile_guide_summary.dart';
 import 'package:intl/intl.dart';
 
@@ -40,7 +41,25 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
   double? pressure;
   late ProfileSync sync = ProfileSync(widget.profile);
   bool combined = true;
-  final controls = ValueNotifier((running: false, canStart: true));
+  bool expanded = false;
+  bool? wide;
+  final controls = ValueNotifier((
+    running: false,
+    canStart: true,
+    recorded: false,
+  ));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final size = MediaQuery.sizeOf(context);
+    final landscape = size.width >= 1.5 * size.height;
+    if (wide != landscape) {
+      wide = landscape;
+      expanded = landscape;
+    }
+  }
+
   int get elapsed =>
       widget.timer.elapsedSeconds * 1000 +
       tick.elapsedMilliseconds.clamp(0, 999);
@@ -48,14 +67,13 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
     controls.value = (
       running: widget.timer.running,
       canStart: widget.timer.canStart,
+      recorded: !widget.timer.running && !widget.timer.isReset,
     );
     updates.value++;
   }
 
   void clockChanged() {
-    if (!widget.timer.running &&
-        widget.timer.minutes.text.isEmpty &&
-        widget.timer.seconds.text.isEmpty) {
+    if (widget.timer.isReset) {
       sync = ProfileSync(widget.profile);
     }
     tick
@@ -155,56 +173,99 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
         : null;
     final n = NumberFormat('0.0', Localizations.localeOf(context).toString());
     String value(double? v) => v == null ? '—' : n.format(v);
+    final buttons = ValueListenableBuilder(
+      valueListenable: controls,
+      builder: (context, state, _) => Wrap(
+        spacing: 12,
+        children: [
+          FilledButton.icon(
+            key: const ValueKey('profile-guide-toggle'),
+            onPressed: state.running || state.canStart
+                ? widget.timer.toggle
+                : null,
+            icon: Icon(state.running ? Icons.stop : Icons.play_arrow),
+            label: Text(state.running ? s.stopTimer : s.startTimer),
+          ),
+          if (!state.running)
+            IconButton.outlined(
+              onPressed: widget.timer.reset,
+              tooltip: s.resetTimer,
+              icon: const Icon(Icons.restart_alt),
+            ),
+        ],
+      ),
+    );
+    final back = ValueListenableBuilder(
+      valueListenable: controls,
+      builder: (context, state, _) => state.recorded
+          ? TextButton.icon(
+              onPressed: () => Navigator.maybePop(context),
+              icon: const Icon(Icons.arrow_back),
+              label: Text(s.profileBackToShot),
+            )
+          : const BackButton(),
+    );
+    final expand = IconButton(
+      tooltip: expanded ? s.minimizeExtraction : s.expandExtraction,
+      icon: Icon(
+        expanded ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
+      ),
+      onPressed: () => setState(() => expanded = !expanded),
+    );
+    Widget clock() => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '${n.format(elapsed / 1000)} s',
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        if (p.predictedGrams != null || p.targetGrams != null)
+          Text(
+            '${value(widget.scale?.guideWeightGrams)} / ${value(p.predictedGrams ?? p.targetGrams)} g',
+          ),
+      ],
+    );
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) widget.timer.stop(completed: false);
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(p.name)),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: ListenableBuilder(
-              listenable: updates,
-              child: ValueListenableBuilder(
-                valueListenable: controls,
-                builder: (context, state, _) => Wrap(
-                  spacing: 12,
+        appBar: expanded
+            ? null
+            : AppBar(
+                automaticallyImplyLeading: false,
+                titleSpacing: 4,
+                title: Row(
                   children: [
-                    FilledButton.icon(
-                      key: const ValueKey('profile-guide-toggle'),
-                      onPressed: state.running || state.canStart
-                          ? widget.timer.toggle
-                          : null,
-                      icon: Icon(state.running ? Icons.stop : Icons.play_arrow),
-                      label: Text(state.running ? s.stopTimer : s.startTimer),
-                    ),
-                    if (!state.running)
-                      IconButton.outlined(
-                        onPressed: widget.timer.reset,
-                        tooltip: s.resetTimer,
-                        icon: const Icon(Icons.restart_alt),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width * .65,
                       ),
+                      child: FittedBox(fit: BoxFit.scaleDown, child: back),
+                    ),
+                    Expanded(
+                      child: Text(p.name, overflow: TextOverflow.ellipsis),
+                    ),
                   ],
                 ),
+                actions: [expand],
               ),
-              builder: (context, buttons) => Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${n.format(elapsed / 1000)} s',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  if (p.predictedGrams != null || p.targetGrams != null)
-                    Text(
-                      '${value(widget.scale?.guideWeightGrams)} / ${value(p.predictedGrams ?? p.targetGrams)} g',
+        bottomNavigationBar: expanded
+            ? null
+            : SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: ListenableBuilder(
+                    listenable: updates,
+                    child: buttons,
+                    builder: (context, buttons) => Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [clock(), buttons!],
                     ),
-                  buttons!,
-                ],
+                  ),
+                ),
               ),
-            ),
-          ),
-        ),
         body: ListenableBuilder(
           listenable: updates,
           builder: (context, _) {
@@ -220,41 +281,95 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
               );
             }
             final guideMs = frameMs - sync.offsetMs;
+            final flowActual = widget.timer.running
+                ? widget.scale?.flowGramsPerSecond
+                : null;
+            final pressureActual = widget.timer.running ? pressure : null;
+            final summary = ProfileGuideSummary(
+              profile: p,
+              elapsedMs: guideMs,
+              flowActual: flowActual,
+              pressureActual: pressureActual,
+            );
+            final status = <Widget>[
+              if (sync.event case final event?)
+                Text(
+                  'Smart Sync · ${event == ProfileSyncEvent.pressure ? s.curvePressure : s.curveFlow} · ${sync.offsetMs >= 0 ? "+" : ""}${n.format(sync.offsetMs / 1000)} s',
+                ),
+              if (guideMs > p.durationMs) Text(s.pressureGuideComplete),
+            ];
+            final channels = [
+              for (final channel in [
+                p.primary,
+                p.primary == 'flow' ? 'pressure' : 'flow',
+              ])
+                if ((channel == 'flow' ? p.flow : p.pressure).isNotEmpty)
+                  channel,
+            ];
+            Widget combinedChart() => ProfileGuideChart(
+              profile: p,
+              elapsedMs: frameMs,
+              referenceOffsetMs: sync.offsetMs,
+              flowTrace: flow,
+              pressureTrace: bars,
+              flowActual: flowActual,
+              pressureActual: pressureActual,
+            );
+            Widget chart(String channel) {
+              final isFlow = channel == 'flow';
+              final points = isFlow ? p.flow : p.pressure;
+              return ShotGuideChart(
+                height: both ? 145 : 250,
+                reference: shiftedReference(p, points, sync.offsetMs),
+                target: p.targetAt(points, guideMs),
+                elapsedMs: frameMs,
+                actual: isFlow ? flowActual : pressureActual,
+                trace: isFlow ? flow : bars,
+                unit: isFlow ? 'g/s' : 'bar',
+              );
+            }
+
+            if (expanded) {
+              return ProfileGuideMonitor(
+                back: back,
+                clock: clock(),
+                buttons: buttons,
+                minimize: expand,
+                charts: [
+                  if (both && combined)
+                    combinedChart()
+                  else
+                    for (final channel in channels) chart(channel),
+                ],
+                readouts: [
+                  Text(
+                    p.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  ?selector,
+                  summary,
+                  ...status,
+                  if (p.weightAt(guideMs) case final weight?)
+                    Text(s.flowGuideExpectedWeight(value(weight))),
+                ],
+              );
+            }
             return SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ...instructions,
-                  if (sync.event case final event?)
-                    Text(
-                      'Smart Sync · ${event == ProfileSyncEvent.pressure ? s.curvePressure : s.curveFlow} · ${sync.offsetMs >= 0 ? "+" : ""}${n.format(sync.offsetMs / 1000)} s',
-                    ),
-                  if (guideMs > p.durationMs) Text(s.pressureGuideComplete),
+                  ...status,
                   if (both) ...[
                     selector!,
                     const SizedBox(height: 12),
                     if (combined) ...[
-                      ProfileGuideSummary(
-                        profile: p,
-                        elapsedMs: guideMs,
-                        flowActual: widget.timer.running
-                            ? widget.scale?.flowGramsPerSecond
-                            : null,
-                        pressureActual: widget.timer.running ? pressure : null,
-                      ),
+                      summary,
                       const SizedBox(height: 8),
-                      ProfileGuideChart(
-                        profile: p,
-                        elapsedMs: frameMs,
-                        referenceOffsetMs: sync.offsetMs,
-                        flowTrace: flow,
-                        pressureTrace: bars,
-                        flowActual: widget.timer.running
-                            ? widget.scale?.flowGramsPerSecond
-                            : null,
-                        pressureActual: widget.timer.running ? pressure : null,
-                      ),
+                      combinedChart(),
                       Text(
                         s.profileGuideLegend,
                         style: Theme.of(context).textTheme.bodySmall,
@@ -262,18 +377,13 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
                       const SizedBox(height: 12),
                     ],
                   ],
-                  for (final channel in [
-                    p.primary,
-                    p.primary == 'flow' ? 'pressure' : 'flow',
-                  ])
-                    if ((!both || !combined) &&
-                        (channel == 'flow' ? p.flow : p.pressure)
-                            .isNotEmpty) ...[
+                  if (!both || !combined)
+                    for (final channel in channels) ...[
                       Text(
                         channel == 'flow' ? s.curveFlow : s.curvePressure,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      if (p.flow.isEmpty || p.pressure.isEmpty)
+                      if (!both)
                         PressureReadouts(
                           target: value(
                             p.targetAt(
@@ -282,19 +392,15 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
                             ),
                           ),
                           actual: value(
-                            !widget.timer.running
-                                ? null
-                                : channel == 'flow'
-                                ? widget.scale?.flowGramsPerSecond
-                                : pressure,
+                            channel == 'flow' ? flowActual : pressureActual,
                           ),
                           unit: channel == 'flow' ? 'g/s' : 'bar',
                           keyPrefix: 'profile-$channel',
                           actualLabel: channel == 'flow'
                               ? s.flowGuideActual
                               : null,
-                        ),
-                      if (p.flow.isNotEmpty && p.pressure.isNotEmpty)
+                        )
+                      else
                         Wrap(
                           spacing: 20,
                           runSpacing: 4,
@@ -304,11 +410,7 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             Text(
-                              '${channel == 'flow' ? s.flowGuideActual : s.pressureGuideActual}: ${value(!widget.timer.running
-                                  ? null
-                                  : channel == 'flow'
-                                  ? widget.scale?.flowGramsPerSecond
-                                  : pressure)} ${channel == 'flow' ? 'g/s' : 'bar'}',
+                              '${channel == 'flow' ? s.flowGuideActual : s.pressureGuideActual}: ${value(channel == 'flow' ? flowActual : pressureActual)} ${channel == 'flow' ? 'g/s' : 'bar'}',
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                           ],
@@ -316,29 +418,7 @@ class _ProfileGuidePageState extends State<ProfileGuidePage> {
                       Text(
                         '${s.pressureGuideAhead}: ${value(p.targetAt(channel == 'flow' ? p.flow : p.pressure, guideMs + 2000))} ${channel == 'flow' ? 'g/s' : 'bar'}',
                       ),
-                      if (!both || !combined)
-                        ShotGuideChart(
-                          height: p.flow.isNotEmpty && p.pressure.isNotEmpty
-                              ? 145
-                              : 250,
-                          reference: shiftedReference(
-                            p,
-                            channel == 'flow' ? p.flow : p.pressure,
-                            sync.offsetMs,
-                          ),
-                          target: p.targetAt(
-                            channel == 'flow' ? p.flow : p.pressure,
-                            guideMs,
-                          ),
-                          elapsedMs: frameMs,
-                          actual: !widget.timer.running
-                              ? null
-                              : channel == 'flow'
-                              ? widget.scale?.flowGramsPerSecond
-                              : pressure,
-                          trace: channel == 'flow' ? flow : bars,
-                          unit: channel == 'flow' ? 'g/s' : 'bar',
-                        ),
+                      chart(channel),
                       if (channel == 'flow' &&
                           widget.scale?.scale.connected != true)
                         Text(s.flowGuideConnect),
