@@ -144,6 +144,11 @@ Before merging the release PR:
   resolves to the correct Dart source line via the HTTPS receiver from
   Spain. Check that the release's Dart symbols have been archived before
   rolling it out. Never use a real journal to test the reporting endpoint.
+- When changing diagnostic categories, check that the receiver accepts both
+  the new categories and the previous release's reports before distribution.
+  Only Drive uses `platform.network`, `platform.not_connected`, `platform.busy`
+  and `platform.cancelled`. Other platform errors use `platform`. Never send
+  arbitrary plugin codes, messages or details.
 
 - Review the version and changelog, and complete any device/real-data migration
   checks required by the changes. Keep the private evidence outside GitHub.
