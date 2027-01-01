@@ -1,7 +1,7 @@
 name: holybeans
 description: A coffee journal with BeanConqueror import
 publish_to: none
-version: 1.49.0+215
+version: 1.50.0+216
 
 environment:
   sdk: ^3.13.4

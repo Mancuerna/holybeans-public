@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.50.0](https://github.com/Mancuerna/holybeans-public/compare/v1.49.0...v1.50.0) (2027-01-01)
+
+
+### Features
+
+* **brews:** record bypass water and estimate final TDS ([#334](https://github.com/Mancuerna/holybeans-public/issues/334)) ([d0bf90b](https://github.com/Mancuerna/holybeans-public/commit/d0bf90b87b367476cc77f90977857e4a9913a0ad))
+* **diagnostics:** distinguish safe Drive platform errors ([#331](https://github.com/Mancuerna/holybeans-public/issues/331)) ([a7b066e](https://github.com/Mancuerna/holybeans-public/commit/a7b066e00ecbfcfa4bec3834c4ddf5c89a7aa2f9))
+* **profiles:** follow shots in landscape and return directly to the brew ([#333](https://github.com/Mancuerna/holybeans-public/issues/333)) ([0cc7ada](https://github.com/Mancuerna/holybeans-public/commit/0cc7ada45aa99f0446e718b8d38d5e2cdd72ea42))
+
 ## [1.49.0](https://github.com/Mancuerna/holybeans-public/compare/v1.48.2...v1.49.0) (2026-12-31)
 
 
