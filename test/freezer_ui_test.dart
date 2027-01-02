@@ -76,11 +76,9 @@ void main() {
       expect(find.text('Frozen (1)'), findsOneWidget);
 
       final thaw = find.byKey(ValueKey('thaw-${portion.id}'));
-      expect(thaw, findsNothing);
-      await tester.ensureVisible(row);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(portion.label));
-      await tester.pumpAndSettle();
+      expect(thaw, findsOneWidget);
+      expect(find.text('Brew with this bean'), findsOneWidget);
+      expect(find.byKey(const ValueKey('thaw-only-button')), findsNothing);
       await tester.ensureVisible(thaw);
       await tester.pumpAndSettle();
       await tester.tap(thaw);
@@ -202,7 +200,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
   });
 
-  testWidgets('frozen coffee shows the age at which freezing paused it', (
+  testWidgets('a single frozen portion shows its age and can thaw in full', (
     tester,
   ) async {
     final database = memoryDatabase();
@@ -238,14 +236,29 @@ void main() {
     await tester.pumpAndSettle();
     final portion = await database.select(database.frozenPortions).getSingle();
     final age = find.byKey(ValueKey('frozen-age-${portion.id}'));
-    expect(age, findsNothing);
     expect(find.text('1 × 250 g'), findsOneWidget);
-    await tester.ensureVisible(find.text(portion.label));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(portion.label));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(age);
     expect(tester.widget<Text>(age).data, 'Frozen 4 days after roasting');
+    expect(find.text('Thaw'), findsOneWidget);
+    expect(find.text('Thaw and brew'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('thaw-only-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('choose-portion')), findsNothing);
+    expect(find.byKey(const ValueKey('thaw-note')), findsNothing);
+    final grams = find.byKey(const ValueKey('thaw-grams'));
+    expect(tester.widget<TextFormField>(grams).controller!.text, '250');
+    await tester.tap(find.byKey(const ValueKey('thaw-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BrewForm), findsNothing);
+    expect(find.text('Brew with this bean'), findsOneWidget);
+    expect(find.text('Thaw and brew'), findsNothing);
+    expect(find.text('Thaw'), findsNothing);
+    expect((await repository.coffeeLot(portion.lotId))!.remainingGrams, 250);
+    expect(
+      (await repository.frozenPortionsForLot(portion.lotId))
+          .single
+          .remainingGrams,
+      0,
+    );
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -295,11 +308,22 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('2 ×'), findsNothing);
-      expect(find.text('Frozen on'), findsNothing);
+
       final header = find.text('2 portions');
       expect(header, findsOneWidget);
       final row = find.byKey(ValueKey('frozen-portion-$newer'));
-      expect(row, findsOneWidget);
+      final details = find.descendant(
+        of: row,
+        matching: find.textContaining('Frozen '),
+      );
+      expect(details, findsNothing);
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(details, findsOneWidget);
+      expect(find.text('Thaw'), findsOneWidget);
+      expect(find.text('Thaw and brew'), findsOneWidget);
       await tester.ensureVisible(header);
       await tester.tap(header);
       await tester.pumpAndSettle();
@@ -347,7 +371,7 @@ void main() {
     },
   );
 
-  testWidgets('used-up portions are not offered in coffee details', (
+  testWidgets('thawing one portion reveals the remaining portion', (
     tester,
   ) async {
     final database = memoryDatabase();
@@ -360,7 +384,7 @@ void main() {
     final coffeeId = await repository.createCoffee(
       name: 'Mixed freezer',
       roaster: 'Test roaster',
-      initialGrams: 100,
+      initialGrams: 50,
     );
     final lotId = (await repository.coffeeLots(coffeeId)).single.id;
     final active = await repository.freezeCoffee(
@@ -373,7 +397,6 @@ void main() {
       grams: 25,
       frozenDate: '2026-10-02',
     );
-    await repository.thawCoffee(exhausted, 25);
 
     await tester.pumpWidget(
       HolyBeansApp(
@@ -383,9 +406,25 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tapBottomDestination(tester, 1);
+    await tester.tap(find.text('Frozen (1)'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Mixed freezer'));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('thaw-only-button')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SimpleDialogOption), findsNWidgets(2));
+    expect(find.textContaining('to brew it'), findsNothing);
+    await tester.tap(find.byKey(ValueKey('choose-portion-$exhausted')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('thaw-note')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('thaw-confirm')));
+    await tester.pumpAndSettle();
 
+    expect(find.byType(BrewForm), findsNothing);
+    expect(find.text('Brew with this bean'), findsOneWidget);
+    expect(find.byKey(const ValueKey('thaw-only-button')), findsNothing);
+    expect(find.byKey(ValueKey('thaw-$active')), findsOneWidget);
+    expect(find.byKey(ValueKey('thaw-brew-$active')), findsOneWidget);
     expect(find.byKey(ValueKey('frozen-portion-$active')), findsOneWidget);
     expect(find.byKey(ValueKey('frozen-portion-$exhausted')), findsNothing);
     expect(
@@ -393,6 +432,8 @@ void main() {
       findsNothing,
     );
     final stored = await repository.frozenPortionsForLot(lotId);
+    expect((await repository.coffeeLot(lotId))!.remainingGrams, 25);
+    expect(stored.singleWhere((p) => p.id == active).remainingGrams, 25);
     expect(stored.singleWhere((p) => p.id == exhausted).remainingGrams, 0);
     expect(tester.takeException(), isNull);
 

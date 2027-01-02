@@ -266,7 +266,7 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
                         horizontal: 16,
                         vertical: 10,
                       ),
-                      child: _BrewButton(
+                      child: _CoffeeActions(
                         actions: actions,
                         coffee: coffee,
                         data: data,
@@ -283,9 +283,9 @@ class _CoffeeDetailsSheetState extends State<CoffeeDetailsSheet> {
   }
 }
 
-/// Active beans can be brewed directly, including from the freezer.
-class _BrewButton extends StatelessWidget {
-  const _BrewButton({
+/// Offers both thaw actions in the footer when all remaining coffee is frozen.
+class _CoffeeActions extends StatelessWidget {
+  const _CoffeeActions({
     required this.actions,
     required this.coffee,
     required this.data,
@@ -297,47 +297,79 @@ class _BrewButton extends StatelessWidget {
   final JournalData data;
   final CoffeeStock stock;
 
-  /// Brews this coffee; when all of it is frozen, thaws a portion first,
-  /// as the portion's own "Thaw and brew" does, so the dose comes out of
-  /// the freezer and not out of an empty bag.
-  Future<void> _brew(BuildContext context) async {
-    if (!stock.onlyFrozen) {
-      Navigator.pop(context);
-      await actions.navigation.openBrewForm(
-        data.coffees,
-        initialCoffeeId: coffee.id,
-      );
-      return;
-    }
+  Future<void> _fromFreezer(BuildContext context, {required bool brew}) async {
     final portions = stock.frozenOldestFirst;
+    final note = brew ? AppLocalizations.of(context).onlyFrozenLeft : null;
     final portion = portions.length == 1
         ? portions.single
-        : await _choosePortion(context, portions);
+        : await _choosePortion(context, portions, note: note);
     if (portion == null || !context.mounted) return;
-    await _thawThenBrew(
-      context,
-      actions,
-      data,
-      coffee,
-      portion,
-      note: AppLocalizations.of(context).onlyFrozenLeft,
-    );
+    if (brew) {
+      await _thawThenBrew(context, actions, data, coffee, portion, note: note);
+    } else {
+      await _thawOnly(context, actions, portion);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
-    return FilledButton(
-      key: const ValueKey('brew-with-bean-button'),
-      onPressed: () => _brew(context),
-      child: Text(stock.onlyFrozen ? s.thawAndBrew : s.brewWithBean),
+    const brewKey = ValueKey('brew-with-bean-button');
+    if (!stock.onlyFrozen) {
+      return FilledButton(
+        key: brewKey,
+        onPressed: () async {
+          Navigator.pop(context);
+          await actions.navigation.openBrewForm(
+            data.coffees,
+            initialCoffeeId: coffee.id,
+          );
+        },
+        child: Text(s.brewWithBean),
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton(
+          key: const ValueKey('thaw-only-button'),
+          onPressed: () => _fromFreezer(context, brew: false),
+          child: Text(s.thaw),
+        ),
+        const SizedBox(height: 4),
+        FilledButton(
+          key: brewKey,
+          onPressed: () => _fromFreezer(context, brew: true),
+          child: Text(s.thawAndBrew),
+        ),
+      ],
     );
   }
 }
 
-/// Thaws the grams of [portion] the user picks and opens a new brew of
-/// [coffee] with them as the dose; [note] says why when the user did not
-/// ask to thaw.
+Future<void> _thawOnly(
+  BuildContext context,
+  JournalActions actions,
+  FrozenPortion portion,
+) async {
+  final s = AppLocalizations.of(context);
+  final grams = await showThawDialog(context, portion);
+  if (grams == null) return;
+  try {
+    await actions.commands.freezer.thawCoffee(portion.id, grams);
+  } catch (error, stack) {
+    reportError(error, stack);
+    if (context.mounted) showOperationError(context, error, s.saveFailed);
+    return;
+  }
+  actions.navigation.message(
+    s.thawedSaved(formatGrams(grams, regionalLocale.toString())),
+  );
+}
+
+/// Opens a brew with the selected dose. Saving the brew deducts the grams
+/// from the frozen portion.
 Future<void> _thawThenBrew(
   BuildContext context,
   JournalActions actions,
@@ -366,8 +398,9 @@ Future<void> _thawThenBrew(
 /// Asks which of several frozen portions to thaw, the oldest first.
 Future<FrozenPortion?> _choosePortion(
   BuildContext context,
-  List<FrozenPortion> portions,
-) {
+  List<FrozenPortion> portions, {
+  String? note,
+}) {
   final s = AppLocalizations.of(context);
   final locale = regionalLocale;
   return showDialog<FrozenPortion>(
@@ -376,10 +409,11 @@ Future<FrozenPortion?> _choosePortion(
       key: const ValueKey('choose-portion'),
       title: Text(s.thawWhichPortion),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-          child: Text(s.onlyFrozenLeft),
-        ),
+        if (note != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(note),
+          ),
         for (final portion in portions)
           SimpleDialogOption(
             key: ValueKey('choose-portion-${portion.id}'),
@@ -421,25 +455,6 @@ class _FreezerSection extends StatefulWidget {
 class _FreezerSectionState extends State<_FreezerSection> {
   JournalActions get actions => widget.actions;
   FreezerRepository get repository => widget.actions.commands.freezer;
-
-  /// Thaws grams the user picks; returns them, or null when cancelled or
-  /// failed.
-  Future<double?> _thaw(FrozenPortion portion) async {
-    final s = AppLocalizations.of(context);
-    final grams = await showThawDialog(context, portion);
-    if (grams == null) return null;
-    try {
-      await repository.thawCoffee(portion.id, grams);
-      return grams;
-    } catch (error, stack) {
-      reportError(error, stack);
-      if (mounted) showOperationError(context, error, s.saveFailed);
-      return null;
-    }
-  }
-
-  Future<void> _thawAndBrew(FrozenPortion portion) =>
-      _thawThenBrew(context, actions, widget.data, widget.coffee, portion);
 
   Future<void> _edit(FrozenPortion portion) async {
     final lot = await actions.read.queries.coffeeLot(portion.lotId);
@@ -489,6 +504,8 @@ class _FreezerSectionState extends State<_FreezerSection> {
     final s = AppLocalizations.of(context);
     final stock = widget.stock;
     final active = widget.coffee.archivedAtMs == null;
+    final actionsInFooter = active && stock.onlyFrozen;
+    final single = stock.frozen.length == 1;
     if (stock.frozen.isEmpty) return const SizedBox.shrink();
     return BeanDetailSection(
       title: s.freezer,
@@ -496,18 +513,23 @@ class _FreezerSectionState extends State<_FreezerSection> {
       children: [
         for (final portion in stock.frozen)
           FrozenPortionCard(
-            key: ValueKey(portion.id),
+            // Reset expansion when switching between one and several portions.
+            key: ValueKey((portion.id, single)),
+            initiallyExpanded: single,
             portion: portion,
             roastDate: stock.roastDateOf(portion),
-            onThaw: () async {
-              final grams = await _thaw(portion);
-              if (grams != null) {
-                actions.navigation.message(
-                  s.thawedSaved(formatGrams(grams, regionalLocale.toString())),
-                );
-              }
-            },
-            onThawAndBrew: active ? () => _thawAndBrew(portion) : null,
+            onThaw: actionsInFooter
+                ? null
+                : () => _thawOnly(context, actions, portion),
+            onThawAndBrew: active && !actionsInFooter
+                ? () => _thawThenBrew(
+                    context,
+                    actions,
+                    widget.data,
+                    widget.coffee,
+                    portion,
+                  )
+                : null,
             onPrint: () => showCoffeeLabelPage(
               context,
               actions,
