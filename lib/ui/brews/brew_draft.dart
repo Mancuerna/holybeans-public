@@ -56,6 +56,9 @@ class BrewDraft {
     beverage = TextEditingController(
       text: _number(source(BrewParameter.beverage)?.beverageGrams),
     );
+    beverage.addListener(() {
+      if (beverage.text != _profileYield) _profileYield = null;
+    });
     final seconds = source(BrewParameter.time)?.timeSeconds;
     durationMinutes = TextEditingController(
       text: seconds == null ? '' : '${seconds ~/ 60}',
@@ -104,6 +107,7 @@ class BrewDraft {
   late final TextEditingController water;
   late final TextEditingController temperature;
   late final TextEditingController beverage;
+  String? _profileYield;
   late final TextEditingController durationMinutes;
   late final TextEditingController durationSeconds;
   late bool brixMode;
@@ -310,6 +314,20 @@ class BrewDraft {
       durationMinutes.text = '${totalSeconds ~/ 60}';
       durationSeconds.text = _twoDigits(totalSeconds % 60);
     }
+  }
+
+  /// The profile suggests a yield until the scale records one or the user
+  /// edits the field. Moving the cursor alone keeps the suggestion active.
+  void suggestProfileYield(double grams) {
+    final suggestion = grams.toStringAsFixed(1);
+    _profileYield = suggestion;
+    beverage.text = suggestion;
+  }
+
+  void recordEspressoYield(double grams) {
+    if (beverage.text.trim().isNotEmpty && _profileYield == null) return;
+    _profileYield = null;
+    beverage.text = fieldNumber(grams, decimals: 1);
   }
 
   /// Writes a scale's [grams] into [field], to a tenth of a gram.

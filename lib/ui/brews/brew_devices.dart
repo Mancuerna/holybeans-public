@@ -160,9 +160,8 @@ class BrewDevices {
       draft.pressure.text = fieldNumber(peak, decimals: 1);
     }
     // Accepted load, keeping the beverage when the cup is lifted off.
-    if (scale?.beverageGrams case final grams?
-        when draft.beverage.text.trim().isEmpty && grams >= 0.5) {
-      draft.beverage.text = fieldNumber(grams, decimals: 1);
+    if (scale?.beverageGrams case final grams? when grams >= 0.5) {
+      draft.recordEspressoYield(grams);
     }
   }
 

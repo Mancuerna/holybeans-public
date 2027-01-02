@@ -16,6 +16,8 @@ import 'package:holybeans/ui/profiles/profile_guide_summary.dart';
 import 'package:holybeans/ui/profiles/profile_library_page.dart';
 
 import 'helpers/fake_pressure_sensor.dart';
+import 'helpers/fake_scale.dart';
+import 'helpers/manual_stopwatch.dart';
 import 'helpers/test_database.dart';
 import 'helpers/ui_test_support.dart';
 
@@ -42,6 +44,9 @@ void main() {
         addTearDown(db.close);
         final sensor = FakePressureSensor(name: 'Sensor', connected: true);
         addTearDown(sensor.dispose);
+        final scale = FakeScale(name: 'Scale', connected: true);
+        addTearDown(scale.dispose);
+        final clock = ManualStopwatch();
         final repo = JournalRepository(db);
         final coffee = await repo.createCoffee(
           name: 'Coffee',
@@ -57,7 +62,9 @@ void main() {
             repo,
             parameterSettings: BrewParameterSettings(db),
             pressureSensor: sensor,
+            scale: scale,
           ),
+          scaleStopwatch: clock,
           coffees: await repo.allCoffees(),
           initialCoffeeId: coffee,
           initialMethodId: method,
@@ -88,7 +95,7 @@ void main() {
         await settleWithWorkers(tester);
         await tester.tap(find.text('Perfiles de extracción'));
         await settleWithWorkers(tester);
-        await tester.enterText(find.byType(TextField), 'ExDos');
+        await tester.enterText(find.byType(TextField), 'Modern 6 Bar');
         await tester.pumpAndSettle();
         Future<void> useProfile() async {
           final use = find.text('Usar en esta extracción');
@@ -104,7 +111,12 @@ void main() {
         expect(find.byType(ProfileLibraryPage), findsOneWidget);
         await useProfile();
         await tester.tap(toggle);
-        await tester.pump(const Duration(seconds: 2));
+        scale.emit(0);
+        for (final grams in [12.0, 30.0, 45.0, 53.2]) {
+          clock.elapsed += const Duration(seconds: 6);
+          await tester.pump(const Duration(seconds: 6));
+          scale.emit(grams);
+        }
         sensor.emit(6.3);
         await tester.pump();
         tester.view.physicalSize = const Size(740, 360);
@@ -149,12 +161,15 @@ void main() {
         expect(assistant, findsOneWidget);
         expect(model.timer.running, isFalse);
         expect(model.draft.timeSeconds, elapsed);
-        expect(model.draft.profile.text, 'ExDos');
+        expect(model.draft.profile.text, 'Modern 6 Bar');
         expect(model.pressureSession!.peakBar, 6.3);
         expect(await db.select(db.brews).get(), isEmpty);
         expect(await model.save(), isNotNull);
         final shot = await db.select(db.brews).getSingle();
         expect(shot.pressureBar, 6.3);
+        expect(shot.doseGrams, 18);
+        expect((await repo.brewCurve(shot.id))!.curve.weight.last, 53.2);
+        expect(shot.beverageGrams, 53.2);
         expect(shot.extractionProfileJson, model.draft.extractionProfileJson);
         await tester.pumpWidget(const SizedBox());
       },
