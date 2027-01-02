@@ -476,6 +476,7 @@ class FrozenPortionCard extends StatelessWidget {
   const FrozenPortionCard({
     super.key,
     required this.portion,
+    this.initiallyExpanded = false,
     required this.onThaw,
     required this.onThawAndBrew,
     required this.onEdit,
@@ -485,6 +486,7 @@ class FrozenPortionCard extends StatelessWidget {
   });
 
   final FrozenPortion portion;
+  final bool initiallyExpanded;
   final VoidCallback? onThaw;
   final VoidCallback? onThawAndBrew;
   final VoidCallback onEdit;
@@ -510,6 +512,7 @@ class FrozenPortionCard extends StatelessWidget {
     final frozenDate = DateTime.tryParse(portion.frozenDate);
     final ageWhenFrozen = frozenAtRoastAge(portion, roastDate);
     return ExpansionTile(
+      initiallyExpanded: initiallyExpanded,
       key: ValueKey('frozen-portion-${portion.id}'),
       shape: const Border(),
       collapsedShape: const Border(),
@@ -620,23 +623,25 @@ class FrozenPortionCard extends StatelessWidget {
             ),
           ),
         if (portion.notes != null) Text(portion.notes!),
-        if (!thawed)
+        if (!thawed && (onThaw != null || onThawAndBrew != null))
           Wrap(
             spacing: 8,
             runSpacing: 4,
             children: [
-              FilledButton.tonalIcon(
-                key: ValueKey('thaw-brew-${portion.id}'),
-                onPressed: onThawAndBrew,
-                icon: const Icon(Icons.coffee_maker_outlined),
-                label: Text(s.thawAndBrew),
-              ),
-              OutlinedButton.icon(
-                key: ValueKey('thaw-${portion.id}'),
-                onPressed: onThaw,
-                icon: const Icon(Icons.thermostat_rounded),
-                label: Text(s.thaw),
-              ),
+              if (onThawAndBrew != null)
+                FilledButton.tonalIcon(
+                  key: ValueKey('thaw-brew-${portion.id}'),
+                  onPressed: onThawAndBrew,
+                  icon: const Icon(Icons.coffee_maker_outlined),
+                  label: Text(s.thawAndBrew),
+                ),
+              if (onThaw != null)
+                OutlinedButton.icon(
+                  key: ValueKey('thaw-${portion.id}'),
+                  onPressed: onThaw,
+                  icon: const Icon(Icons.thermostat_rounded),
+                  label: Text(s.thaw),
+                ),
             ],
           ),
       ],
