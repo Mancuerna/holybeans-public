@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.51.0](https://github.com/Mancuerna/holybeans-public/compare/v1.50.0...v1.51.0) (2027-01-02)
+
+
+### Features
+
+* **diagnostics:** report Drive HTTP failure status codes ([#338](https://github.com/Mancuerna/holybeans-public/issues/338)) ([0ffa37e](https://github.com/Mancuerna/holybeans-public/commit/0ffa37e79395de507586e0a7bf092e4973e1d07a))
+
+
+### Bug Fixes
+
+* **beans:** show both thaw actions without duplicating buttons ([#337](https://github.com/Mancuerna/holybeans-public/issues/337)) ([2b0f1fa](https://github.com/Mancuerna/holybeans-public/commit/2b0f1fa35aa63ea3df21adfee111126f6ae9d012))
+* **brews:** save measured espresso yield over profile targets ([#335](https://github.com/Mancuerna/holybeans-public/issues/335)) ([72a5594](https://github.com/Mancuerna/holybeans-public/commit/72a55943cfc17fa501fd9093186bc9a94487fcea))
+
 ## [1.50.0](https://github.com/Mancuerna/holybeans-public/compare/v1.49.0...v1.50.0) (2027-01-01)
 
 
