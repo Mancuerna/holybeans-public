@@ -588,7 +588,7 @@ class BrewFormModel extends ChangeNotifier {
     draft.dose.text = '${profile.doseGrams}';
     draft.temperature.text = '${profile.temperatureC}';
     if (profile.predictedGrams ?? profile.targetGrams case final grams?) {
-      draft.beverage.text = grams.toStringAsFixed(1);
+      draft.suggestProfileYield(grams);
     }
     draft.extractionProfileJson = profile.encode();
     draft.profile.text = profile.name;

@@ -125,6 +125,29 @@ void main() {
     filter.dispose();
   });
 
+  test('editing a profile yield takes precedence over the scale', () async {
+    draft.suggestProfileYield(45);
+    draft.beverage.text = '49.5';
+    final devices = await shot(53.2, espresso: true);
+    addTearDown(devices.dispose);
+    expect(draft.beverage.text, '49.5');
+  });
+
+  test('a profile yield survives a stop without a valid weight', () {
+    draft.suggestProfileYield(45);
+    final devices = BrewDevices(
+      draft: draft,
+      timer: timer,
+      isEspresso: () => true,
+      scale: scale,
+    );
+    addTearDown(devices.dispose);
+    devices.timerStarted(0);
+    scale.emit(0);
+    devices.timerStopped();
+    expect(draft.beverage.text, '45.0');
+  });
+
   test(
     'a transient load cannot replace espresso yield or inflate its curve',
     () async {
