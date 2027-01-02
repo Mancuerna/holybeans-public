@@ -148,7 +148,9 @@ Before merging the release PR:
   the new categories and the previous release's reports before distribution.
   Only Drive uses `platform.network`, `platform.not_connected`, `platform.busy`
   and `platform.cancelled`. Other platform errors use `platform`. Never send
-  arbitrary plugin codes, messages or details.
+  arbitrary plugin codes, messages or details. For Drive HTTP failures, verify
+  that a category such as `http.403` yields the `http_status` tag `403`.
+  Accept only 100–199 and 300–599 in Drive. Exclude URLs, headers and bodies.
 
 - Review the version and changelog, and complete any device/real-data migration
   checks required by the changes. Keep the private evidence outside GitHub.

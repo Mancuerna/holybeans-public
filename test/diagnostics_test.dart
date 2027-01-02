@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:holybeans/core/diagnostics.dart';
+import 'package:holybeans/core/drive_http_exception.dart';
 import 'package:holybeans/core/error_report.dart';
 import 'package:holybeans/ui/settings/diagnostics_page.dart';
 import 'package:http/http.dart' as http;
@@ -76,6 +77,55 @@ void main() {
       expect(reports.recent, isEmpty);
     },
   );
+  group('Drive HTTP errors', () {
+    void record(int status, {ReportArea area = ReportArea.drive}) {
+      reports.record(DriveHttpException(status), _trace(), area);
+    }
+
+    test('manual reports include only the status in the category', () async {
+      record(403);
+      final report = reports.recent.single;
+      final preview = report.payload(automatic: false);
+      expect(jsonDecode(preview), {
+        'build': _build,
+        'frames': [0x445240, 0x445200],
+        'area': 'drive',
+        'kind': 'http.403',
+        'sdk': 35,
+        'mode': 'manual',
+      });
+      expect(await reports.sendManual(report), _id);
+      expect(requests.single.body, preview);
+    });
+
+    test('only non-success HTTP statuses in Drive get a category', () {
+      for (final status in [100, 199, 300, 401, 599]) {
+        record(status);
+        expect(reports.recent.first.kind, 'http.$status');
+      }
+      for (final status in [-1, 0, 99, 200, 299, 600, 123456]) {
+        record(status);
+        expect(reports.recent.first.kind, 'unexpected');
+      }
+      record(403, area: ReportArea.handled);
+      expect(reports.recent.first.kind, 'unexpected');
+    });
+
+    test(
+      'automatic reports deduplicate per status at the same frame',
+      () async {
+        await reports.setAutomatic(true);
+        for (final status in [429, 429, 503]) {
+          record(status);
+          await Future<void>.delayed(Duration.zero);
+        }
+        expect(requests.map((r) => jsonDecode(r.body)['kind']), [
+          'http.429',
+          'http.503',
+        ]);
+      },
+    );
+  });
   group('Drive platform errors', () {
     void record(String code, {ReportArea area = ReportArea.drive}) {
       reports.record(
