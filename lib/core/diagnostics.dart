@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:holybeans/core/drive_http_exception.dart';
 import 'package:http/http.dart' as http;
 
 enum ReportArea {
@@ -51,6 +52,11 @@ class Diagnostic {
       TimeoutException() => 'timeout',
       FileSystemException() => 'storage',
       FormatException() => 'invalidData',
+      DriveHttpException(:final status)
+          when area == ReportArea.drive &&
+              (status >= 100 && status < 200 ||
+                  status >= 300 && status < 600) =>
+        'http.$status',
       // Only emit fixed categories. A plugin's code may contain arbitrary text.
       PlatformException(:final code) when area == ReportArea.drive =>
         switch (code) {

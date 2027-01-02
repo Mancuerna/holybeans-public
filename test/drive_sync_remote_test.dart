@@ -76,6 +76,20 @@ void main() {
     );
   }
 
+  test('reserving a Drive ID preserves the HTTP failure status', () async {
+    messenger.setMockMethodCallHandler(
+      channel,
+      (_) async => {
+        'status': 403,
+        'body': Uint8List.fromList('private response'.codeUnits),
+      },
+    );
+    await expectLater(
+      remote.reserveId(),
+      throwsA(isA<DriveHttpException>().having((e) => e.status, 'status', 403)),
+    );
+  });
+
   test(
     'publishes verified journal and photos, lists metadata, reuses photos',
     () async {
